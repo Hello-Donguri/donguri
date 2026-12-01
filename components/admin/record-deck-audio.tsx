@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -32,6 +32,9 @@ const PRE_ROLL_SECONDS = 0.35;
 const TAIL_MS = 250;
 // Shorter than this (Space tapped, not held) isn't a take.
 const MIN_TAKE_SECONDS = 0.3;
+// A take is stopped by itself after this long, in case letting go of
+// Space never arrives (the window lost focus while it was held).
+const MAX_TAKE_MS = 30_000;
 
 const AUTO_NEXT_STORAGE_KEY = "record-deck-audio-auto-next";
 
@@ -111,6 +114,10 @@ export function RecordDeckAudio({
   const chunksRef = useRef<Float32Array[]>([]);
   const preRollRef = useRef<Float32Array[]>([]);
   const stopTimerRef = useRef<number | null>(null);
+  // The microphone level, from every chunk; shown by the 100ms timer below
+  // rather than set as state each chunk, which re-rendered the whole
+  // window ~25 times a second while recording.
+  const levelRef = useRef(0);
 
   // The background uploads, one at a time, in order — so a redone take
   // always lands after the one it replaces.
@@ -168,8 +175,11 @@ export function RecordDeckAudio({
     }
     uploadingRef.current = false;
     setPending(0);
-    // The deck page's counts and players catch up once everything's in.
-    router.refresh();
+    // The deck page's counts and players catch up once everything's in —
+    // but not while the window's open: refreshing re-renders the whole deck
+    // page, which held up the next take (Space let go, still recording).
+    // Closing it refreshes instead.
+    if (!dialogRef.current?.open) router.refresh();
   }, [router, voice]);
 
   const enqueue = (item: RecordingItem, newTake: Take) => {
@@ -231,7 +241,7 @@ export function RecordDeckAudio({
           chunksRef.current.push(chunk);
           let sum = 0;
           for (const sample of chunk) sum += sample * sample;
-          setLevel(Math.min(1, Math.sqrt(sum / chunk.length) * 6));
+          levelRef.current = Math.min(1, Math.sqrt(sum / chunk.length) * 6);
         } else {
           preRollRef.current.push(chunk);
           if (preRollRef.current.length > preRollChunks) preRollRef.current.shift();
@@ -254,6 +264,7 @@ export function RecordDeckAudio({
   const startRecording = () => {
     if (!current || mic !== "ready" || recordingRef.current || processing) return;
     if (stopTimerRef.current) window.clearTimeout(stopTimerRef.current);
+    stopTimerRef.current = null;
     playerRef.current?.pause();
     chunksRef.current = [...preRollRef.current];
     recordingRef.current = true;
@@ -264,9 +275,14 @@ export function RecordDeckAudio({
 
   const finishRecording = () => {
     if (!recordingRef.current || !current) return;
+    // Let go twice (Space and the pointer) still finishes once.
+    if (stopTimerRef.current) window.clearTimeout(stopTimerRef.current);
     stopTimerRef.current = window.setTimeout(() => {
+      stopTimerRef.current = null;
+      if (!recordingRef.current) return;
       recordingRef.current = false;
       setRecording(false);
+      levelRef.current = 0;
       setLevel(0);
       const sampleRate = contextRef.current?.sampleRate ?? 48000;
       const raw = concat(chunksRef.current);
@@ -302,6 +318,12 @@ export function RecordDeckAudio({
       }, 30);
     }, TAIL_MS);
   };
+
+  // The latest finishRecording, for timers set up in an earlier render.
+  const finishRecordingRef = useRef(finishRecording);
+  useEffect(() => {
+    finishRecordingRef.current = finishRecording;
+  });
 
   const play = (url: string | null) => {
     const player = playerRef.current;
@@ -346,19 +368,31 @@ export function RecordDeckAudio({
       event.preventDefault();
       finishRecording();
     };
+    // Space let go while the page didn't have focus never arrives here,
+    // so leaving the window (another app, a notification) finishes the take.
+    const blur = () => finishRecording();
     document.addEventListener("keydown", down, true);
     document.addEventListener("keyup", up, true);
+    window.addEventListener("blur", blur);
     return () => {
       document.removeEventListener("keydown", down, true);
       document.removeEventListener("keyup", up, true);
+      window.removeEventListener("blur", blur);
     };
   });
 
-  // The recording timer.
+  // The recording timer and level meter, and the longest a take can run.
   useEffect(() => {
     if (!recording) return;
-    const timer = window.setInterval(() => setNow(timestamp()), 100);
-    return () => window.clearInterval(timer);
+    const timer = window.setInterval(() => {
+      setNow(timestamp());
+      setLevel(levelRef.current);
+    }, 100);
+    const limit = window.setTimeout(() => finishRecordingRef.current(), MAX_TAKE_MS);
+    return () => {
+      window.clearInterval(timer);
+      window.clearTimeout(limit);
+    };
   }, [recording]);
 
   // --- Opening and closing -----------------------------------------------
@@ -384,6 +418,8 @@ export function RecordDeckAudio({
     stopMicrophone();
     playerRef.current?.pause();
     dialogRef.current?.close();
+    // Uploads still going refresh the page when they're done (see pump).
+    if (!uploadingRef.current && Object.keys(takes).length > 0) router.refresh();
   };
 
   const toggleAutoNext = (on: boolean) => {
@@ -397,14 +433,11 @@ export function RecordDeckAudio({
     voice === "female" ? t("record_audio.female", "Female voice") : t("record_audio.male", "Male voice");
   const elapsed = recording && recordStartedAt ? Math.max(0, (now - recordStartedAt) / 1000) : 0;
 
-  const statusIcon = (item: RecordingItem) => {
-    const entry = takes[itemKey(item)];
-    if (entry?.status === "uploading" || entry?.status === "queued")
-      return <CloudUpload aria-hidden className="h-3.5 w-3.5 shrink-0 text-ai" />;
-    if (entry?.status === "failed") return <AlertTriangle aria-hidden className="h-3.5 w-3.5 shrink-0 text-shu" />;
-    if (isDone(item)) return <Check aria-hidden className="h-3.5 w-3.5 shrink-0 text-matcha-dark" strokeWidth={3} />;
-    return <CircleDashed aria-hidden className="h-3.5 w-3.5 shrink-0 text-sumi-soft/50" />;
-  };
+  // Picking from the list (not mid-take); stable, so the list (which can
+  // be thousands long) only re-renders when it changes.
+  const pick = useCallback((position: number) => {
+    if (!recordingRef.current) setIndex(position);
+  }, []);
 
   return (
     <>
@@ -503,27 +536,7 @@ export function RecordDeckAudio({
           <div className="grid gap-4 md:grid-cols-[16rem_minmax(0,1fr)]">
             {/* Everything in this session, to jump around. */}
             <ol className="flex max-h-[60dvh] flex-col gap-0.5 overflow-y-auto rounded-2xl border border-card-border bg-washi-soft p-1.5">
-              {list.map((item, position) => (
-                <li key={itemKey(item)}>
-                  <button
-                    type="button"
-                    onClick={() => !recording && setIndex(position)}
-                    aria-current={position === index ? "step" : undefined}
-                    className={cn(
-                      "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition",
-                      position === index ? "bg-ai-soft font-semibold text-ai-dark" : "text-sumi hover:bg-ghost-hover",
-                    )}
-                  >
-                    {item.target === "word" ? (
-                      <Type aria-hidden className="h-3.5 w-3.5 shrink-0 text-sumi-soft" />
-                    ) : (
-                      <MessageSquareText aria-hidden className="h-3.5 w-3.5 shrink-0 text-sumi-soft" />
-                    )}
-                    <span className="min-w-0 flex-1 truncate">{item.text}</span>
-                    {statusIcon(item)}
-                  </button>
-                </li>
-              ))}
+              <TakeList list={list} index={index} takes={takes} voice={voice} onPick={pick} />
               {list.length === 0 && (
                 <li className="p-3 text-center text-xs text-sumi-soft">
                   {t("record_audio.nothing_missing", "Nothing's missing — switch to Everything to redo any.")}
@@ -716,3 +729,53 @@ export function RecordDeckAudio({
     </>
   );
 }
+
+// The session's items down the side of the recording window, to jump
+// around. Memoised: the window re-renders ten times a second while
+// recording (the timer and level meter), and with a long list that kept the
+// browser too busy to notice Space being let go.
+const TakeList = memo(function TakeList({
+  list,
+  index,
+  takes,
+  voice,
+  onPick,
+}: {
+  list: RecordingItem[];
+  index: number;
+  takes: Record<string, Take>;
+  voice: RecordingVoice;
+  onPick: (position: number) => void;
+}) {
+  const statusIcon = (item: RecordingItem) => {
+    const entry = takes[itemKey(item)];
+    if (entry?.status === "uploading" || entry?.status === "queued")
+      return <CloudUpload aria-hidden className="h-3.5 w-3.5 shrink-0 text-ai" />;
+    if (entry?.status === "failed") return <AlertTriangle aria-hidden className="h-3.5 w-3.5 shrink-0 text-shu" />;
+    if (entry?.status === "saved" || (!entry && item.audio[voice]))
+      return <Check aria-hidden className="h-3.5 w-3.5 shrink-0 text-matcha-dark" strokeWidth={3} />;
+    return <CircleDashed aria-hidden className="h-3.5 w-3.5 shrink-0 text-sumi-soft/50" />;
+  };
+
+  return list.map((item, position) => (
+    <li key={itemKey(item)}>
+      <button
+        type="button"
+        onClick={() => onPick(position)}
+        aria-current={position === index ? "step" : undefined}
+        className={cn(
+          "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition",
+          position === index ? "bg-ai-soft font-semibold text-ai-dark" : "text-sumi hover:bg-ghost-hover",
+        )}
+      >
+        {item.target === "word" ? (
+          <Type aria-hidden className="h-3.5 w-3.5 shrink-0 text-sumi-soft" />
+        ) : (
+          <MessageSquareText aria-hidden className="h-3.5 w-3.5 shrink-0 text-sumi-soft" />
+        )}
+        <span className="min-w-0 flex-1 truncate">{item.text}</span>
+        {statusIcon(item)}
+      </button>
+    </li>
+  ));
+});
