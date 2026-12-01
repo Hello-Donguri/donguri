@@ -19,7 +19,13 @@ import {
   X,
 } from "lucide-react";
 import type { RecordingItem, RecordingVoice } from "@/lib/definitions";
-import { MICROPHONE_CONSTRAINTS, captureWorkletUrl, processRecording } from "@/lib/recording-audio";
+import {
+  MICROPHONE_CONSTRAINTS,
+  captureWorkletUrl,
+  processRecording,
+  type ProcessedRecording,
+} from "@/lib/recording-audio";
+import type { RecordingJob, RecordingResult } from "@/lib/recording-worker";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
@@ -38,12 +44,14 @@ const MAX_TAKE_MS = 30_000;
 
 const AUTO_NEXT_STORAGE_KEY = "record-deck-audio-auto-next";
 
+// A take is "processing" (cleaned up and encoded in the background — see
+// lib/recording-worker.ts) before it has a file to play and upload.
 type Take = {
   id: number;
-  url: string;
-  blob: Blob;
-  seconds: number;
-  status: "queued" | "uploading" | "saved" | "failed";
+  url: string | null;
+  blob: Blob | null;
+  seconds: number | null;
+  status: "processing" | "queued" | "uploading" | "saved" | "failed";
   error?: string;
 };
 
@@ -103,7 +111,6 @@ export function RecordDeckAudio({
   const [recording, setRecording] = useState(false);
   const [recordStartedAt, setRecordStartedAt] = useState<number | null>(null);
   const [level, setLevel] = useState(0);
-  const [processing, setProcessing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [now, setNow] = useState(0);
 
@@ -114,6 +121,16 @@ export function RecordDeckAudio({
   const chunksRef = useRef<Float32Array[]>([]);
   const preRollRef = useRef<Float32Array[]>([]);
   const stopTimerRef = useRef<number | null>(null);
+
+  // The background worker the takes are processed in, what each is
+  // waiting for, and the newest take of each item (an older one still
+  // processing when it's redone is dropped).
+  const workerRef = useRef<Worker | null>(null);
+  const waitingRef = useRef(
+    new Map<number, { job: RecordingJob; resolve: (result: ProcessedRecording | null) => void }>(),
+  );
+  const latestTakeRef = useRef<Record<string, number>>({});
+  const useWorkerRef = useRef(true);
   // The microphone level, from every chunk; shown by the 100ms timer below
   // rather than set as state each chunk, which re-rendered the whole
   // window ~25 times a second while recording.
@@ -158,7 +175,7 @@ export function RecordDeckAudio({
       form.set("target", job.item.target);
       form.set("id", job.item.id);
       form.set("voice", voice);
-      form.set("file", new File([job.take.blob], "recording.mp3", { type: "audio/mpeg" }));
+      form.set("file", new File([job.take.blob!], "recording.mp3", { type: "audio/mpeg" }));
       try {
         const response = await fetch("/api/admin/recordings", { method: "POST", body: form });
         if (!response.ok) {
@@ -259,10 +276,58 @@ export function RecordDeckAudio({
   // Stop listening when the page goes.
   useEffect(() => () => stopMicrophone(), []);
 
+  // Cleans up and encodes a take in the worker — or here, if a worker
+  // can't be started.
+  const processInBackground = (raw: Float32Array, sampleRate: number, id: number) =>
+    new Promise<ProcessedRecording | null>((resolve) => {
+      if (!useWorkerRef.current) {
+        window.setTimeout(() => resolve(processRecording(raw, sampleRate)), 0);
+        return;
+      }
+      if (!workerRef.current) {
+        try {
+          const worker = new Worker(new URL("../../lib/recording-worker.ts", import.meta.url), { type: "module" });
+          worker.onmessage = (event: MessageEvent<RecordingResult>) => {
+            waitingRef.current.get(event.data.id)?.resolve(event.data.result);
+            waitingRef.current.delete(event.data.id);
+          };
+          // A worker that won't run: whatever it had is done here instead,
+          // and so is everything after.
+          worker.onerror = () => {
+            worker.terminate();
+            workerRef.current = null;
+            useWorkerRef.current = false;
+            for (const { job, resolve } of waitingRef.current.values()) {
+              resolve(processRecording(job.raw, job.sampleRate));
+            }
+            waitingRef.current.clear();
+          };
+          workerRef.current = worker;
+        } catch {
+          useWorkerRef.current = false;
+          window.setTimeout(() => resolve(processRecording(raw, sampleRate)), 0);
+          return;
+        }
+      }
+      // Copied, not transferred, so it can still be done here if the
+      // worker fails.
+      const job: RecordingJob = { id, raw, sampleRate };
+      waitingRef.current.set(id, { job, resolve });
+      workerRef.current.postMessage(job);
+    });
+
+  useEffect(
+    () => () => {
+      workerRef.current?.terminate();
+      workerRef.current = null;
+    },
+    [],
+  );
+
   // --- Recording ----------------------------------------------------------
 
   const startRecording = () => {
-    if (!current || mic !== "ready" || recordingRef.current || processing) return;
+    if (!current || mic !== "ready" || recordingRef.current) return;
     if (stopTimerRef.current) window.clearTimeout(stopTimerRef.current);
     stopTimerRef.current = null;
     playerRef.current?.pause();
@@ -291,31 +356,43 @@ export function RecordDeckAudio({
         setNotice(t("record_audio.too_short", "Too short — hold Space while you speak."));
         return;
       }
-      setProcessing(true);
-      // Let the "Cleaning up" state paint before the (brief) work.
-      window.setTimeout(() => {
-        const result = processRecording(raw, sampleRate);
-        setProcessing(false);
+      // The take is processed in the background while the next one is
+      // recorded: it shows as "processing" until it's ready to upload.
+      const item = current;
+      const key = itemKey(item);
+      const id = nextTakeId++;
+      const previous = takes[key];
+      latestTakeRef.current[key] = id;
+      setTakes((all) => ({ ...all, [key]: { id, url: null, blob: null, seconds: null, status: "processing" } }));
+      if (autoNext) setIndex((position) => Math.min(position + 1, list.length));
+      void processInBackground(raw, sampleRate, id).then((result) => {
+        if (latestTakeRef.current[key] !== id) return;
         if (!result) {
-          setNotice(t("record_audio.no_voice", "Didn't hear anything — check the microphone and try again."));
+          // Back to what it had before, with a word about which one.
+          setTakes((all) => {
+            const next = { ...all };
+            if (previous) next[key] = previous;
+            else delete next[key];
+            return next;
+          });
+          setNotice(
+            t("record_audio.no_voice_for", "Didn't hear anything in “{{text}}” — check the microphone and record it again.", {
+              text: item.text,
+            }),
+          );
           return;
         }
-        const item = current;
-        const key = itemKey(item);
+        if (previous?.url) URL.revokeObjectURL(previous.url);
         const newTake: Take = {
-          id: nextTakeId++,
+          id,
           url: URL.createObjectURL(result.mp3),
           blob: result.mp3,
           seconds: result.seconds,
           status: "queued",
         };
-        setTakes((all) => {
-          if (all[key]) URL.revokeObjectURL(all[key].url);
-          return { ...all, [key]: newTake };
-        });
+        setTakes((all) => ({ ...all, [key]: newTake }));
         enqueue(item, newTake);
-        if (autoNext) setIndex((position) => Math.min(position + 1, list.length));
-      }, 30);
+      });
     }, TAIL_MS);
   };
 
@@ -584,7 +661,7 @@ export function RecordDeckAudio({
                   {/* The recorder. Space anywhere, or hold this. */}
                   <button
                     type="button"
-                    disabled={mic !== "ready" || processing}
+                    disabled={mic !== "ready"}
                     onPointerDown={(event) => {
                       event.preventDefault();
                       startRecording();
@@ -606,11 +683,6 @@ export function RecordDeckAudio({
                         <span className="font-semibold">
                           {t("record_audio.mic_starting", "Starting the microphone…")}
                         </span>
-                      </>
-                    ) : processing ? (
-                      <>
-                        <Loader2 aria-hidden className="h-8 w-8 animate-spin text-ai" />
-                        <span className="font-semibold">{t("record_audio.processing", "Cleaning up the recording…")}</span>
                       </>
                     ) : recording ? (
                       <>
@@ -656,11 +728,13 @@ export function RecordDeckAudio({
                         {t("record_audio.play", "Play (P)")}
                       </Button>
                       <span className="mr-auto text-sumi-soft">
-                        {take
-                          ? t("record_audio.new_take", "New take · {{seconds}}s", { seconds: take.seconds.toFixed(1) })
+                        {take?.status === "processing"
+                          ? t("record_audio.processing", "Cleaning up the recording…")
+                          : take
+                          ? t("record_audio.new_take", "New take · {{seconds}}s", { seconds: (take.seconds ?? 0).toFixed(1) })
                           : t("record_audio.existing", "Already recorded")}
                       </span>
-                      {take?.status === "queued" || take?.status === "uploading" ? (
+                      {take?.status === "processing" || take?.status === "queued" || take?.status === "uploading" ? (
                         <span className="flex items-center gap-1 font-semibold text-ai-dark">
                           <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
                           {t("record_audio.take_uploading", "Uploading")}
@@ -749,6 +823,7 @@ const TakeList = memo(function TakeList({
 }) {
   const statusIcon = (item: RecordingItem) => {
     const entry = takes[itemKey(item)];
+    if (entry?.status === "processing") return <Loader2 aria-hidden className="h-3.5 w-3.5 shrink-0 animate-spin text-ai" />;
     if (entry?.status === "uploading" || entry?.status === "queued")
       return <CloudUpload aria-hidden className="h-3.5 w-3.5 shrink-0 text-ai" />;
     if (entry?.status === "failed") return <AlertTriangle aria-hidden className="h-3.5 w-3.5 shrink-0 text-shu" />;
