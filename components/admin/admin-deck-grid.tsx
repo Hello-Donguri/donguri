@@ -155,7 +155,10 @@ function AudioGroup({
           {voices.map(({ key, label, count, VoiceIcon }) => (
             <li key={key} className="flex items-center justify-between gap-2 text-sm text-sumi">
               <span className="flex items-center gap-2">
-                <VoiceIcon className="h-3.5 w-3.5 text-sumi-soft" aria-hidden />
+                <VoiceIcon
+                  className={cn("h-3.5 w-3.5", key === "female" ? "text-sakura-dark" : "text-ai-dark")}
+                  aria-hidden
+                />
                 {label}
               </span>
               <Pill complete={count === total}>
@@ -169,12 +172,37 @@ function AudioGroup({
   );
 }
 
+// One voice's recordings so far — pink for female, blue for male.
+function VoicePill({ voice, count, total }: { voice: "female" | "male"; count: number; total: number }) {
+  const t = useTranslations();
+  const VoiceIcon = voice === "female" ? Venus : Mars;
+  return (
+    <span
+      title={
+        voice === "female"
+          ? t("admin_course_decks.media_female", "Female voice")
+          : t("admin_course_decks.media_male", "Male voice")
+      }
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
+        voice === "female" ? "bg-sakura-soft text-sakura-dark" : "bg-ai-soft text-ai-dark",
+      )}
+    >
+      <VoiceIcon aria-hidden className="h-3 w-3" />
+      {count}
+      <span className="font-normal opacity-70">/ {total}</span>
+    </span>
+  );
+}
+
 // One deck's media, a row each: images, then word and sentence recordings
 // with both voices together — "Empty" until any are uploaded.
 function DeckMediaRows({ media }: { media: Media }) {
   const t = useTranslations();
   const empty = t("admin_course_decks.empty", "Empty");
 
+  // Recordings: one green pill once both voices are done, "Empty" before
+  // either has any, and in between a pink (female) and a blue (male) count.
   const audio = (female: number, male: number, total: number, unit: string) => ({
     complete: total > 0 && female === total && male === total,
     value:
@@ -182,7 +210,8 @@ function DeckMediaRows({ media }: { media: Media }) {
         ? empty
         : female === total && male === total
           ? `${total} / ${total} ${unit}`
-          : `♀ ${female} · ♂ ${male} / ${total} ${unit}`,
+          : null,
+    voices: { female, male, total },
   });
 
   const rows = [
@@ -192,6 +221,7 @@ function DeckMediaRows({ media }: { media: Media }) {
       Icon: ImageIcon,
       complete: media.total > 0 && media.svgImages === media.total,
       value: media.svgImages === 0 ? empty : `${media.svgImages} / ${media.total}`,
+      voices: null,
     },
     {
       key: "word-audio",
@@ -218,13 +248,20 @@ function DeckMediaRows({ media }: { media: Media }) {
 
   return (
     <ul className="flex flex-col divide-y divide-card-border border-y border-card-border">
-      {rows.map(({ key, label, Icon, complete, value }) => (
+      {rows.map(({ key, label, Icon, complete, value, voices }) => (
         <li key={key} className="flex items-center justify-between gap-2 py-2 text-sm text-sumi">
           <span className="flex min-w-0 items-center gap-2">
             <Icon className="h-4 w-4 shrink-0 text-sumi-soft" aria-hidden />
             <span className="truncate">{label}</span>
           </span>
-          <Pill complete={complete}>{value}</Pill>
+          {value !== null || !voices ? (
+            <Pill complete={complete}>{value}</Pill>
+          ) : (
+            <span className="flex shrink-0 items-center gap-1.5">
+              <VoicePill voice="female" count={voices.female} total={voices.total} />
+              <VoicePill voice="male" count={voices.male} total={voices.total} />
+            </span>
+          )}
         </li>
       ))}
     </ul>

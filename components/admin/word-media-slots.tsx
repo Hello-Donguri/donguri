@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ImageIcon, Loader2, Pause, Play, Upload, X } from "lucide-react";
+import { ImageIcon, Loader2, Mars, MoreHorizontal, Pause, Play, Trash2, Upload, Venus, type LucideIcon } from "lucide-react";
+import { useDismissableMenu } from "@/components/ui/use-dismissable-menu";
 import { removeWordMedia, uploadWordMedia, type WordMediaKind } from "@/lib/actions/word-media";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { toast } from "@/components/ui/toast";
@@ -40,8 +41,8 @@ export function WordMediaSlots({
   const [error, setError] = useState<string | null>(null);
   const slots = [
     { kind: "image" as const, symbol: null, label: t("admin_word_media.image", "Image"), url: imageUrl },
-    { kind: "audioFemale" as const, symbol: "♀", label: t("admin_word_media.female", "♀ Female"), url: audio?.female ?? null },
-    { kind: "audioMale" as const, symbol: "♂", label: t("admin_word_media.male", "♂ Male"), url: audio?.male ?? null },
+    { kind: "audioFemale" as const, symbol: Venus, label: t("admin_word_media.female", "♀ Female"), url: audio?.female ?? null },
+    { kind: "audioMale" as const, symbol: Mars, label: t("admin_word_media.male", "♂ Male"), url: audio?.male ?? null },
   ];
 
   return (
@@ -64,8 +65,11 @@ export function WordMediaSlots({
 }
 
 // One compact pill: what's there (a thumbnail, or a play button for a
-// recording), an upload button that sends the picked file straight away,
-// and × to clear it.
+// recording) and an upload button that sends the picked file straight
+// away. Once there's something, replacing and deleting it are in a ⋯ menu
+// at the far end — away from play, so a recording isn't deleted by a
+// near-miss — and deleting still asks first. Recordings are pink (female)
+// and blue (male), like the deck's media round-up.
 function Slot({
   wordId,
   kind,
@@ -79,7 +83,7 @@ function Slot({
   wordId: string;
   sharedWith: SharedImageUse[];
   kind: WordMediaKind;
-  symbol: string | null;
+  symbol: LucideIcon | null;
   label: string;
   term: string;
   url: string | null;
@@ -90,6 +94,8 @@ function Slot({
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useDismissableMenu(menuOpen, () => setMenuOpen(false));
   const name = label.toLowerCase();
 
   // A picked replacement for a shared picture, waiting on the dialog.
@@ -118,6 +124,7 @@ function Slot({
   };
 
   const remove = () => {
+    setMenuOpen(false);
     if (!confirm(t("admin_word_media.confirm_remove", "Remove the {{label}} for \"{{term}}\"?", { label: name, term }))) {
       return;
     }
@@ -140,13 +147,21 @@ function Slot({
   };
 
   const iconButton = "flex h-5 w-5 items-center justify-center rounded-full transition disabled:cursor-wait";
+  const tone =
+    kind === "audioFemale"
+      ? { filled: "border-sakura/30 bg-sakura-soft/60 text-sakura-dark", play: "bg-sakura text-washi hover:bg-sakura-dark", hover: "hover:bg-sakura/15" }
+      : { filled: "border-ai/30 bg-ai-soft/50 text-ai-dark", play: "bg-ai text-washi hover:bg-ai-dark", hover: "hover:bg-ai/15" };
+  const VoiceIcon = symbol;
+  const menuItem =
+    "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold transition disabled:opacity-60";
 
   return (
     <div
+      ref={menuRef}
       title={label}
       className={cn(
-        "inline-flex h-7 items-center gap-0.5 rounded-full border px-1 text-xs font-semibold",
-        url ? "border-ai/30 bg-ai-soft/50 text-ai-dark" : "border-dashed border-sumi/20 text-sumi-soft",
+        "relative inline-flex h-7 items-center gap-0.5 rounded-full border px-1 text-xs font-semibold",
+        url ? tone.filled : "border-dashed border-sumi/20 text-sumi-soft",
       )}
     >
       {kind === "image" ? (
@@ -160,9 +175,7 @@ function Slot({
         )
       ) : (
         <>
-          <span aria-hidden className="px-0.5">
-            {symbol}
-          </span>
+          {VoiceIcon && <VoiceIcon aria-hidden className="mx-0.5 h-3.5 w-3.5" />}
           {url && (
             <>
               <audio
@@ -177,7 +190,7 @@ function Slot({
                 type="button"
                 onClick={togglePlay}
                 aria-label={t("admin_word_media.play", "Play the {{label}} recording", { label: name })}
-                className={cn(iconButton, "bg-ai text-washi hover:bg-ai-dark")}
+                className={cn(iconButton, tone.play)}
               >
                 {playing ? <Pause aria-hidden className="h-2.5 w-2.5" /> : <Play aria-hidden className="h-2.5 w-2.5" />}
               </button>
@@ -198,30 +211,61 @@ function Slot({
           if (file) picked(file);
         }}
       />
-      <button
-        type="button"
-        disabled={pending}
-        onClick={() => inputRef.current?.click()}
-        aria-label={
-          url
-            ? t("admin_word_media.replace_label", "Replace the {{label}}", { label: name })
-            : t("admin_word_media.upload_label", "Upload the {{label}}", { label: name })
-        }
-        className={cn(iconButton, "hover:bg-ai/15")}
-      >
-        {/* Spins while the file uploads; the card refreshes with it after. */}
-        {pending ? <Loader2 aria-hidden className="h-3 w-3 animate-spin" /> : <Upload aria-hidden className="h-3 w-3" />}
-      </button>
-
-      {url && (
+      {url ? (
+        <>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => setMenuOpen((current) => !current)}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-label={t("admin_word_media.more", "More for the {{label}}", { label: name })}
+            className={cn(iconButton, "ml-1", tone.hover)}
+          >
+            {pending ? <Loader2 aria-hidden className="h-3 w-3 animate-spin" /> : <MoreHorizontal aria-hidden className="h-3 w-3" />}
+          </button>
+          {menuOpen && (
+            <div
+              role="menu"
+              className="absolute right-0 top-full z-30 mt-1 w-44 rounded-xl border border-card-border bg-washi p-1 text-sumi shadow-xl"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  inputRef.current?.click();
+                }}
+                className={cn(menuItem, "hover:bg-sumi/5")}
+              >
+                <Upload aria-hidden className="h-3.5 w-3.5 shrink-0 text-sumi-soft" />
+                {t("admin_word_media.replace", "Replace…")}
+              </button>
+              <div className="my-1 border-t border-card-border" />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={remove}
+                className={cn(menuItem, "text-shu-dark hover:bg-shu/10")}
+              >
+                <Trash2 aria-hidden className="h-3.5 w-3.5 shrink-0" />
+                {kind === "image"
+                  ? t("admin_word_media.delete_image", "Delete picture")
+                  : t("admin_word_media.delete_recording", "Delete recording")}
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
         <button
           type="button"
           disabled={pending}
-          onClick={remove}
-          aria-label={t("admin_word_media.remove", "Remove the {{label}}", { label: name })}
-          className={cn(iconButton, "hover:bg-shu/10 hover:text-shu")}
+          onClick={() => inputRef.current?.click()}
+          aria-label={t("admin_word_media.upload_label", "Upload the {{label}}", { label: name })}
+          className={cn(iconButton, "hover:bg-ai/15")}
         >
-          <X aria-hidden className="h-3 w-3" />
+          {/* Spins while the file uploads; the card refreshes with it after. */}
+          {pending ? <Loader2 aria-hidden className="h-3 w-3 animate-spin" /> : <Upload aria-hidden className="h-3 w-3" />}
         </button>
       )}
       {pendingFile && (

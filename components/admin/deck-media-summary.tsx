@@ -38,12 +38,12 @@ export function DeckMediaSummary({
 
   const stats = [
     { key: "female", label: t("admin_deck_media.female", "♀ Female voice"), Icon: Mic, count: female, total, tone: "bg-sakura", tile: "bg-sakura-soft text-sakura-dark" },
-    { key: "male", label: t("admin_deck_media.male", "♂ Male voice"), Icon: Mic, count: male, total, tone: "bg-matcha", tile: "bg-matcha-soft text-matcha-dark" },
+    { key: "male", label: t("admin_deck_media.male", "♂ Male voice"), Icon: Mic, count: male, total, tone: "bg-ai", tile: "bg-ai-soft text-ai-dark" },
     { key: "svg", label: t("admin_deck_media.svg", "SVG images"), Icon: FileCheck2, count: svgs, total, tone: "bg-kin", tile: "bg-kin/20 text-acorn" },
     ...(sentences.total > 0
       ? [
           { key: "sentence-female", label: t("admin_deck_media.sentence_female", "♀ Sentences"), Icon: MessageSquareText, count: sentences.female, total: sentences.total, tone: "bg-sakura", tile: "bg-sakura-soft text-sakura-dark" },
-          { key: "sentence-male", label: t("admin_deck_media.sentence_male", "♂ Sentences"), Icon: MessageSquareText, count: sentences.male, total: sentences.total, tone: "bg-matcha", tile: "bg-matcha-soft text-matcha-dark" },
+          { key: "sentence-male", label: t("admin_deck_media.sentence_male", "♂ Sentences"), Icon: MessageSquareText, count: sentences.male, total: sentences.total, tone: "bg-ai", tile: "bg-ai-soft text-ai-dark" },
         ]
       : []),
   ];
