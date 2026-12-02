@@ -1264,6 +1264,7 @@
   "record_audio.new_take": "New take · {{seconds}}s",
   "record_audio.next": "Next",
   "record_audio.no_voice": "Didn't hear anything — check the microphone and try again.",
+  "record_audio.no_voice_for": "Didn't hear anything in “{{text}}” — check the microphone and record it again.",
   "record_audio.nothing_missing": "Nothing's missing — switch to Everything to redo any.",
   "record_audio.nothing_to_record": "Nothing left to record.",
   "record_audio.play": "Play (P)",
