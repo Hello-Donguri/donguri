@@ -31,7 +31,12 @@ import { FollowCounts } from "@/components/social/follow-counts";
 import { TodaySummary } from "@/components/dashboard/today-summary";
 import { AppTour } from "@/components/tour/app-tour";
 import { TourButton } from "@/components/tour/tour-button";
-import { levelForXp, parseDonguriConfig, formatXp, type AccessoryId } from "@/lib/levels";
+import {
+  levelForXp,
+  parseDonguriConfig,
+  formatXp,
+  type AccessoryId,
+} from "@/lib/levels";
 import { getCourseGreeting } from "@/lib/course-greetings";
 import { LeaderboardTabs } from "@/components/leaderboard/leaderboard-tabs";
 import { DeckCompleteCelebration } from "@/components/vocab/deck-complete-celebration";
@@ -50,12 +55,13 @@ import ReadingRabbit from "@/components/icons/ReadingRabbit";
 import { FakeButton } from "@/components/ui/fake-button";
 import { ReviewCard } from "@/components/vocab/review-card";
 import { CountBadge } from "@/components/ui/count-badge";
-import { SleepingDuck } from "@/components/icons/SleepingDuck";
+import SleepingDuck from "@/components/icons/SleepingDuck";
 import { WordShortcuts } from "@/components/vocab/word-shortcuts";
 import { WorldShortcuts } from "@/components/world/world-shortcuts";
 import { DevModeOnly } from "@/components/dashboard/dev-mode-only";
 import { getRoomItemCount } from "@/lib/world";
 import { SectionHeading } from "@/components/ui/page-heading";
+import DuckOnThePhone from "@/components/icons/DuckOnPhone";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -174,7 +180,11 @@ export default async function CourseHomePage({ params }: PageProps) {
     },
     { t },
     courseGreeting,
-  ] = await Promise.all([loadCourseHome(slug), getTranslator(), getCourseGreeting(slug)]);
+  ] = await Promise.all([
+    loadCourseHome(slug),
+    getTranslator(),
+    getCourseGreeting(slug),
+  ]);
 
   // Mirrors the learn queue: an active deck with any word not yet started —
   // or, for a guest, the starter words. No active decks at all counts as
@@ -182,19 +192,25 @@ export default async function CourseHomePage({ params }: PageProps) {
   const activeDeckSet = new Set(activeDeckIds);
   const hasNewWords = profile.is_guest
     ? starter.learnt < starter.words
-    : decks.some((deck) => activeDeckSet.has(deck.id) && deck.learntWords < deck.totalWords);
-  const noActiveDecks = !profile.is_guest && !decks.some((deck) => activeDeckSet.has(deck.id));
+    : decks.some(
+        (deck) =>
+          activeDeckSet.has(deck.id) && deck.learntWords < deck.totalWords,
+      );
+  const noActiveDecks =
+    !profile.is_guest && !decks.some((deck) => activeDeckSet.has(deck.id));
 
   // Just signed up after the starter words: asked how they'd like to carry
   // on until they've picked a deck (see StartChoiceModal). The welcome
   // tour waits meanwhile — then, if they didn't take it from there, it
   // asks whether they'd like it once they've learnt another round of
   // words. Everyone else (bar guests) gets it by itself, as before.
-  const showStartChoice = !profile.is_guest && starter.done && !starter.decksChosen;
+  const showStartChoice =
+    !profile.is_guest && starter.done && !starter.decksChosen;
   const tourAutoStart =
     !profile.tour_seen &&
     !profile.is_guest &&
-    (!starter.done || (starter.decksChosen && wordCounts.learnt > starter.learnt));
+    (!starter.done ||
+      (starter.decksChosen && wordCounts.learnt > starter.learnt));
   const challengesLeft = Math.max(
     challengeStatus.maxAttemptsPerDay - challengeStatus.attemptsToday,
     0,
@@ -209,14 +225,20 @@ export default async function CourseHomePage({ params }: PageProps) {
 
   // Beside the greeting: the learner's Donguri and profile stats.
   const equippedAccessory =
-    (parseDonguriConfig(profile.donguriConfig).equippedAccessory as AccessoryId | undefined) ?? null;
+    (parseDonguriConfig(profile.donguriConfig).equippedAccessory as
+      | AccessoryId
+      | undefined) ?? null;
   const level = levelForXp(profile.xp);
   // The activity chart's last day is today; its pills only once there's
   // something to show, so the card keeps no room for them otherwise.
   const todayActivity = dailyActivity.at(-1);
   const doneToday =
     !!todayActivity &&
-    todayActivity.vocab + todayActivity.grammar + todayActivity.review + todayActivity.challenge > 0;
+    todayActivity.vocab +
+      todayActivity.grammar +
+      todayActivity.review +
+      todayActivity.challenge >
+      0;
 
   // Under the greeting: how far their streak has come, with the milestones
   // (day one, a week, a month) called out — and, when today's lesson is
@@ -225,24 +247,49 @@ export default async function CourseHomePage({ params }: PageProps) {
     currentStreak === 0
       ? t("course_home.streak_none", "Let's start a new streak today! 🌱")
       : !activeToday
-        ? t("course_home.streak_keep", "{{count}}-day streak — learn today to keep it going!", {
-            count: currentStreak,
-          })
+        ? t(
+            "course_home.streak_keep",
+            "{{count}}-day streak — learn today to keep it going!",
+            {
+              count: currentStreak,
+            },
+          )
         : currentStreak === 1
-          ? t("course_home.streak_day_one", "Day 1! Thanks for coming today! 🌱")
+          ? t(
+              "course_home.streak_day_one",
+              "Day 1! Thanks for coming today! 🌱",
+            )
           : currentStreak < 7
-            ? t("course_home.streak_days", "You've been learning for {{count}} days!", { count: currentStreak })
+            ? t(
+                "course_home.streak_days",
+                "You've been learning for {{count}} days!",
+                { count: currentStreak },
+              )
             : currentStreak === 7
-              ? t("course_home.streak_week", "You made it to one week! Let's keep growing together!")
+              ? t(
+                  "course_home.streak_week",
+                  "You made it to one week! Let's keep growing together!",
+                )
               : currentStreak < 30
-                ? t("course_home.streak_weeks", "{{count}} days in a row — you're on a roll!", {
-                    count: currentStreak,
-                  })
-                : currentStreak === 30
-                  ? t("course_home.streak_month", "A whole month of learning! Your garden is thriving! 🌳")
-                  : t("course_home.streak_long", "{{count}} days in a row — truly unstoppable!", {
+                ? t(
+                    "course_home.streak_weeks",
+                    "{{count}} days in a row — you're on a roll!",
+                    {
                       count: currentStreak,
-                    });
+                    },
+                  )
+                : currentStreak === 30
+                  ? t(
+                      "course_home.streak_month",
+                      "A whole month of learning! Your garden is thriving! 🌳",
+                    )
+                  : t(
+                      "course_home.streak_long",
+                      "{{count}} days in a row — truly unstoppable!",
+                      {
+                        count: currentStreak,
+                      },
+                    );
 
   const learnCardClassName =
     "group cursor-pointer relative flex min-h-[220px] flex-col overflow-hidden rounded-2xl border border-card-border bg-cover bg-center p-5 sm:min-h-[240px] sm:p-6 shadow-sm transition duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-[1.015] hover:brightness-105 hover:shadow-md";
@@ -306,7 +353,8 @@ export default async function CourseHomePage({ params }: PageProps) {
   // The daily challenge is for members only (see lib/access.ts) — everyone
   // else sees it locked, pointing at sign-up (guests) or membership.
   const challengeLocked = profile.tier !== "member";
-  const challengeLockedHref = profile.tier === "guest" ? "/signup" : "/dashboard/billing";
+  const challengeLockedHref =
+    profile.tier === "guest" ? "/signup" : "/dashboard/billing";
   const challengesDone = !challengeLocked && challengesLeft === 0;
   const challengeCardContent = (
     <>
@@ -329,20 +377,23 @@ export default async function CourseHomePage({ params }: PageProps) {
 
           <h2 className="mt-0.5 text-lg font-bold leading-tight text-ink-on-dark">
             {challengeLocked
-              ? t("course_home.challenge_locked_title", "Chat with Charles Duck")
+              ? t(
+                  "course_home.challenge_locked_title",
+                  "Chat with Charles Duck",
+                )
               : challengesDone
-              ? t("course_home.challenge_done_title", "All done for today")
-              : challengesLeft === 1
-                ? t(
-                    "course_home.challenge_title_singular",
-                    "{{count}} challenge left",
-                    { count: challengesLeft },
-                  )
-                : t(
-                    "course_home.challenge_title",
-                    "{{count}} challenges left",
-                    { count: challengesLeft },
-                  )}
+                ? t("course_home.challenge_done_title", "All done for today")
+                : challengesLeft === 1
+                  ? t(
+                      "course_home.challenge_title_singular",
+                      "{{count}} challenge left",
+                      { count: challengesLeft },
+                    )
+                  : t(
+                      "course_home.challenge_title",
+                      "{{count}} challenges left",
+                      { count: challengesLeft },
+                    )}
           </h2>
 
           {challengesDone && (
@@ -355,7 +406,10 @@ export default async function CourseHomePage({ params }: PageProps) {
           )}
           {challengeLocked && (
             <p className="mt-0.5 text-sm leading-snug text-ink-on-dark/85">
-              {t("course_home.challenge_locked_subtitle", "For members — use what you've learnt in a real chat.")}
+              {t(
+                "course_home.challenge_locked_subtitle",
+                "For members — use what you've learnt in a real chat.",
+              )}
             </p>
           )}
         </div>
@@ -365,16 +419,14 @@ export default async function CourseHomePage({ params }: PageProps) {
       {challengesDone ? (
         <SleepingDuck className="pointer-events-none absolute bottom-2 right-5 z-0 h-[92%] w-auto select-none" />
       ) : (
-        <img
-          src="/images/charles.webp"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-2 right-20 z-0 h-[92%] select-none object-contain transition-transform duration-300 group-hover:-translate-y-1 sm:right-56"
+        <DuckOnThePhone
+          width={120}
+          className="pointer-events-none absolute bottom-2 right-5 z-0 h-[92%] w-auto select-none"
         />
       )}
 
       {!challengesDone && (
-        <div className="absolute right-5 top-1/2 z-20 -translate-y-1/2">
+        <div className="absolute right-32 top-1/2 z-20 -translate-y-1/2">
           <FakeButton
             className="bg-green-100/95 text-green-700"
             labelClassName="hidden sm:inline"
@@ -394,7 +446,12 @@ export default async function CourseHomePage({ params }: PageProps) {
       {/* A guest who's learnt the starter words has to sign up (or log in)
           to carry on. */}
       {profile.tier === "guest" && learnLocked && <GuestLimitModal />}
-      {showStartChoice && <StartChoiceModal courseSlug={slug} firstDeckTitle={starter.firstDeckTitle} />}
+      {showStartChoice && (
+        <StartChoiceModal
+          courseSlug={slug}
+          firstDeckTitle={starter.firstDeckTitle}
+        />
+      )}
       {/* After the deck card in the DOM, so a badge earned alongside a
           finished deck is celebrated first, on top. */}
       <BadgeCelebration />
@@ -409,10 +466,22 @@ export default async function CourseHomePage({ params }: PageProps) {
         name={profile.first_name ?? ""}
         equippedAccessory={equippedAccessory}
         stats={[
-          { key: "words", label: t("user_profile.words_learnt", "Words learnt"), value: wordCounts.learnt },
-          { key: "xp", label: t("user_profile.total_xp", "Total XP"), value: profile.xp },
+          {
+            key: "words",
+            label: t("user_profile.words_learnt", "Words learnt"),
+            value: wordCounts.learnt,
+          },
+          {
+            key: "xp",
+            label: t("user_profile.total_xp", "Total XP"),
+            value: profile.xp,
+          },
           { key: "level", label: t("tour.stat_level", "Level"), value: level },
-          { key: "streak", label: t("tour.stat_streak", "Day streak"), value: currentStreak },
+          {
+            key: "streak",
+            label: t("tour.stat_streak", "Day streak"),
+            value: currentStreak,
+          },
         ]}
       />
 
@@ -428,7 +497,10 @@ export default async function CourseHomePage({ params }: PageProps) {
             prefetch
             className="group inline-flex items-center gap-1.5 text-sm font-medium text-sumi-soft transition hover:text-sumi"
           >
-            <ArrowLeft aria-hidden className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+            <ArrowLeft
+              aria-hidden
+              className="h-4 w-4 transition-transform group-hover:-translate-x-0.5"
+            />
             {t("course_home.back_to_my_courses", "Back to my courses")}
           </Link>
         )}
@@ -442,7 +514,12 @@ export default async function CourseHomePage({ params }: PageProps) {
             subtitle={streakMessage}
             aside={
               <ProfileSnapshot
-                follows={<FollowCounts initialCounts={leaderboards.followCounts} size="sm" />}
+                follows={
+                  <FollowCounts
+                    initialCounts={leaderboards.followCounts}
+                    size="sm"
+                  />
+                }
                 equippedAccessory={equippedAccessory}
                 level={level}
                 levelLabel={t("xp_counter.level", "Lv {{level}}", { level })}
@@ -468,7 +545,11 @@ export default async function CourseHomePage({ params }: PageProps) {
                     value: formatXp(weeklyStats.xpEarned),
                   },
                 ]}
-                profileHref={profile.username ? `/user/${profile.username}` : "/dashboard/profile"}
+                profileHref={
+                  profile.username
+                    ? `/user/${profile.username}`
+                    : "/dashboard/profile"
+                }
                 profileLabel={t("course_home.view_profile", "View profile")}
                 badges={
                   <CourseBadges
@@ -480,7 +561,11 @@ export default async function CourseHomePage({ params }: PageProps) {
                 }
                 today={
                   doneToday ? (
-                    <TodaySummary today={todayActivity} t={t} className="@xl/hero:flex-nowrap" />
+                    <TodaySummary
+                      today={todayActivity}
+                      t={t}
+                      className="@xl/hero:flex-nowrap"
+                    />
                   ) : undefined
                 }
               />
@@ -510,7 +595,9 @@ export default async function CourseHomePage({ params }: PageProps) {
         <main className="flex min-w-0 flex-col gap-6">
           {/* Primary learning actions */}
           <section className="rounded-3xl border border-card-border bg-washi-soft p-4 sm:p-5">
-            <SectionHeading className="mb-4">{t("course_home.section_today", "Today")}</SectionHeading>
+            <SectionHeading className="mb-4">
+              {t("course_home.section_today", "Today")}
+            </SectionHeading>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {/* LEARN — turns into a browse-decks prompt once the active
                   decks have nothing new left (or none are active), and is
@@ -526,20 +613,33 @@ export default async function CourseHomePage({ params }: PageProps) {
                     className={`${learnCardClassName} items-center justify-center`}
                     style={{ backgroundImage: "url(/images/blue-bg2.webp)" }}
                   >
-                    <div aria-hidden className="pointer-events-none absolute inset-0 bg-sumi/20" />
+                    <div
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 bg-sumi/20"
+                    />
                     <div className="relative z-10 mx-auto flex max-w-xs flex-col items-center rounded-2xl bg-raised px-6 py-5 text-center shadow-lg">
                       <span className="flex h-11 w-11 items-center justify-center rounded-full bg-kin/25 text-sumi">
-                        <Sparkles aria-hidden className="h-5 w-5" strokeWidth={2.25} />
+                        <Sparkles
+                          aria-hidden
+                          className="h-5 w-5"
+                          strokeWidth={2.25}
+                        />
                       </span>
                       <h2 className="mt-3 font-nunito text-xl font-extrabold leading-tight text-sumi">
                         {t("course_home.pro_title", "Get Donguri Pro")}
                       </h2>
                       <p className="mt-1.5 text-sm leading-snug text-sumi-soft">
-                        {t("course_home.pro_body", "Unlock thousands of words and decks with a Donguri Pro membership.")}
+                        {t(
+                          "course_home.pro_body",
+                          "Unlock thousands of words and decks with a Donguri Pro membership.",
+                        )}
                       </p>
                       <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-ai px-5 py-2 text-sm font-semibold text-washi transition group-hover:bg-ai-dark">
                         {t("course_home.pro_cta", "See membership")}
-                        <ArrowRight aria-hidden className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                        <ArrowRight
+                          aria-hidden
+                          className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                        />
                       </span>
                     </div>
                   </Link>
@@ -554,7 +654,11 @@ export default async function CourseHomePage({ params }: PageProps) {
                         <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100/95 text-2xl font-bold leading-none text-blue-700 shadow-sm">
                           学
                           <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-sumi text-washi shadow-sm">
-                            <Lock aria-hidden className="h-3 w-3" strokeWidth={2.5} />
+                            <Lock
+                              aria-hidden
+                              className="h-3 w-3"
+                              strokeWidth={2.5}
+                            />
                           </span>
                         </div>
                         <span className="text-sm font-bold uppercase tracking-[0.2em] text-ink-on-dark/90">
@@ -562,7 +666,10 @@ export default async function CourseHomePage({ params }: PageProps) {
                         </span>
                       </div>
                       <h2 className="mt-4 text-2xl font-extrabold leading-tight sm:text-3xl text-ink-on-dark">
-                        {t("course_home.learn_locked_guest_title", "Sign up to learn more")}
+                        {t(
+                          "course_home.learn_locked_guest_title",
+                          "Sign up to learn more",
+                        )}
                       </h2>
                       <p className="mt-2 max-w-[65%] text-sm leading-relaxed sm:max-w-[60%] text-ink-on-dark/85">
                         {t(
@@ -617,7 +724,11 @@ export default async function CourseHomePage({ params }: PageProps) {
                   </div>
                 ) : (
                   <Link
-                    href={challengeLocked ? challengeLockedHref : `/dashboard/courses/${slug}/daily-challenge`}
+                    href={
+                      challengeLocked
+                        ? challengeLockedHref
+                        : `/dashboard/courses/${slug}/daily-challenge`
+                    }
                     className={cn(
                       // Guests see it clearly greyed out, like the review card.
                       profile.is_guest && "opacity-60 grayscale",
@@ -635,7 +746,9 @@ export default async function CourseHomePage({ params }: PageProps) {
           {/* Back into what's been learnt: flagged lessons and every learnt
               word, always shown, each opening its full list. */}
           <section className="rounded-3xl border border-card-border bg-washi-soft p-4 sm:p-5">
-            <SectionHeading className="mb-4">{t("course_home.section_words", "Your words")}</SectionHeading>
+            <SectionHeading className="mb-4">
+              {t("course_home.section_words", "Your words")}
+            </SectionHeading>
             <WordShortcuts
               courseSlug={slug}
               flaggedCount={wordCounts.flagged}
@@ -649,8 +762,14 @@ export default async function CourseHomePage({ params }: PageProps) {
           {isAdmin && (
             <DevModeOnly>
               <section className="rounded-3xl border border-card-border bg-washi-soft p-4 sm:p-5">
-                <SectionHeading className="mb-4">{t("course_home.section_world", "Your world")}</SectionHeading>
-                <WorldShortcuts courseSlug={slug} itemCount={roomItemCount} t={t} />
+                <SectionHeading className="mb-4">
+                  {t("course_home.section_world", "Your world")}
+                </SectionHeading>
+                <WorldShortcuts
+                  courseSlug={slug}
+                  itemCount={roomItemCount}
+                  t={t}
+                />
               </section>
             </DevModeOnly>
           )}
@@ -680,7 +799,6 @@ export default async function CourseHomePage({ params }: PageProps) {
             />
           </div>
         </aside>
-
       </div>
 
       {/* Out of the way at the very bottom, and quiet: it wipes progress. */}
@@ -703,4 +821,3 @@ export default async function CourseHomePage({ params }: PageProps) {
     </div>
   );
 }
-
