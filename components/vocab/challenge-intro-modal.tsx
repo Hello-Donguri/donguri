@@ -222,6 +222,7 @@ function TargetCard({
           {isWord ? t("challenge_intro.kind_word", "Word") : t("challenge_intro.kind_grammar", "Grammar")}
         </span>
         <p
+          translate="no"
           className={cn(
             "font-nunito text-3xl font-black leading-tight break-words",
             isWord ? "text-ai-dark" : "text-matcha-dark",

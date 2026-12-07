@@ -224,7 +224,7 @@ export async function DailyChallengeSummary({
 
                 {result.message && (
                   <div className="flex flex-col">
-                    <p className="rounded-2xl bg-washi-soft px-4 py-3 text-sm text-sumi">
+                    <p translate="no" className="rounded-2xl bg-washi-soft px-4 py-3 text-sm text-sumi">
                       {result.message}
                     </p>
                     {showBetter && (
@@ -236,12 +236,17 @@ export async function DailyChallengeSummary({
                           <p className="text-xs font-semibold text-ai">
                             {t("daily_challenge.try_this", "Try")}
                           </p>
-                          <p className="mt-0.5 text-sm font-semibold text-ai">
+                          <p translate="no" className="mt-0.5 text-sm font-semibold text-ai">
                             {result.betterVersion}
                           </p>
                           {result.betterVersionRomanization && (
                             <p className="mt-0.5 text-xs">
                               <Jyutping text={result.betterVersionRomanization} />
+                            </p>
+                          )}
+                          {result.betterVersionJa && (
+                            <p lang="ja" className="mt-1 text-xs text-sumi">
+                              {result.betterVersionJa}
                             </p>
                           )}
                         </div>

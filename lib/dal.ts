@@ -1696,6 +1696,10 @@ export const getDailyChallengeResults = cache(
           typeof review.betterVersionRomanization === "string"
             ? review.betterVersionRomanization
             : null,
+        betterVersionJa:
+          typeof review.betterVersionJa === "string" && review.betterVersionJa.trim()
+            ? review.betterVersionJa
+            : null,
       };
     });
   },

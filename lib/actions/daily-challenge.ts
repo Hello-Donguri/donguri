@@ -61,6 +61,10 @@ export type ChallengeSummary = {
   betterVersion: string;
   // Jyutping for a Cantonese betterVersion; null otherwise.
   betterVersionRomanization: string | null;
+  // What betterVersion means, in Japanese, shown under it so the learner
+  // understands the corrected sentence before the tips (English course
+  // only; null otherwise).
+  betterVersionJa: string | null;
 };
 
 // Charles's reply: `text` in the language being learnt, `translation` in
@@ -167,6 +171,7 @@ function parseSummary(value: unknown): ChallengeSummary | null {
     betterVersionRomanization: optionalString(
       summary.betterVersionRomanization,
     ),
+    betterVersionJa: optionalString(summary.betterVersionJa),
     tips,
     // Paired with `tips` by position, so a mismatched list is dropped
     // rather than showing the wrong translation next to a tip.
@@ -455,7 +460,8 @@ function promptLanguage(target: ChallengeTarget) {
     texting:
       "This is casual texting, so ignore capital letters and missing end punctuation.",
     betterVersion: "",
-    betterVersionExtraFields: "",
+    betterVersionExtraFields: `
+	"betterVersionJa": "A natural Japanese translation of betterVersion, so they understand what it means. Unlike the other ...Ja fields, translate the whole sentence into Japanese — don't keep any English in it",`,
     readingTheirMessage: "",
     summaryExtraFields: `,
 	"overallJa": "The same overall review in Japanese",

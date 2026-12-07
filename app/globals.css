@@ -330,3 +330,17 @@ body {
     transform: translateY(0);
   }
 }
+
+/* The daily challenge's lesson buttons flash a gold ring after the learner
+   has paused for a while, to point them at the lesson (see TargetBanner). */
+@keyframes lesson-nudge {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    border-color: var(--color-kin);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-kin) 45%, transparent);
+    border-color: var(--color-kin);
+  }
+}

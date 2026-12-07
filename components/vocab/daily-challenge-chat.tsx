@@ -36,7 +36,8 @@ import {
   type DailyChallengeXpBand,
 } from "@/lib/srs";
 import { Button } from "@/components/ui/button";
-import { Languages, SkipForward, ThumbsUp } from "lucide-react";
+import { BookOpen, Languages, SkipForward, ThumbsUp } from "lucide-react";
+import { LessonButton } from "@/components/vocab/word-lesson";
 import { WordHints, WordHintsToggle, useWordHintsSetting } from "@/components/vocab/word-hints";
 import { useChallengeInProgress } from "@/components/vocab/challenge-leave-guard";
 import { useLocale, useTranslations } from "@/components/i18n/locale-provider";
@@ -52,6 +53,9 @@ import type { AccessoryId } from "@/lib/levels";
 
 // How long Charles's quack plays before his reply appears.
 const QUACK_LEAD_MS = 500;
+// How long the learner can sit on their turn before the target lessons'
+// buttons flash to suggest a look (see nudgeLesson).
+const LESSON_NUDGE_MS = 15_000;
 
 type Message = {
   id: number;
@@ -236,6 +240,21 @@ function DailyChallengeChat({
   const latestTargets =
     messages.findLast((message) => message.reply)?.reply?.targets ?? null;
   const isCharlesTyping = isReplying || isOpening;
+
+  // After LESSON_NUDGE_MS with the learner's turn and nothing typed or
+  // sent, the targets' lesson buttons flash (see TargetBanner). Anything
+  // that moves the chat on changes `activity` and restarts the wait; the
+  // nudge is the activity it was set for, so it clears itself without a
+  // reset, and opening a lesson dismisses it until the next activity.
+  const activity = `${messages.length}:${draft}`;
+  const [nudgedAt, setNudgedAt] = useState<string | null>(null);
+  const waitingOnLearner = !isComplete && !isCharlesTyping && !introOpen;
+  useEffect(() => {
+    if (!waitingOnLearner) return;
+    const timer = setTimeout(() => setNudgedAt(activity), LESSON_NUDGE_MS);
+    return () => clearTimeout(timer);
+  }, [activity, waitingOnLearner]);
+  const nudgeLesson = waitingOnLearner && nudgedAt === activity;
 
   useEffect(() => {
     let active = true;
@@ -521,7 +540,7 @@ function DailyChallengeChat({
                 />
               </span>
               <div className="flex min-w-0 flex-col">
-                <p className="font-semibold leading-tight text-sumi">
+                <p translate="no" className="font-semibold leading-tight text-sumi">
                   Charles Duck
                 </p>
                 <p
@@ -545,6 +564,9 @@ function DailyChallengeChat({
               onSkip={handleSkip}
               skipDisabled={isCharlesTyping || isSkipping || isAdvancing}
               onShowIntro={() => setIntroOpen(true)}
+              courseSlug={courseSlug}
+              nudgeLesson={nudgeLesson}
+              onOpenLesson={() => setNudgedAt(null)}
             />
             <ChallengeIntroModal open={introOpen} target={target} onClose={closeIntro} />
             <SkipChallengeDialog
@@ -950,7 +972,14 @@ function TargetBanner({
   onSkip,
   skipDisabled,
   onShowIntro,
+  courseSlug,
+  nudgeLesson,
+  onOpenLesson,
 }: {
+  courseSlug: string;
+  // The learner has paused: flash the lesson buttons to point them there.
+  nudgeLesson: boolean;
+  onOpenLesson: () => void;
   target: ChallengeTarget;
   isComplete: boolean;
   // Word + grammar chats: which of the two are done so far.
@@ -1051,7 +1080,7 @@ function TargetBanner({
                   {done && items.length > 1 && (
                     <CheckIcon className="h-3.5 w-3.5 shrink-0 text-matcha-dark" />
                   )}
-                  {item.term}
+                  <span translate="no">{item.term}</span>
                   {done && items.length > 1 && !isComplete && (
                     <span className="sr-only">
                       {t("daily_challenge.target_item_done", "(used)")}
@@ -1066,6 +1095,23 @@ function TargetBanner({
                 <span className="text-xs leading-snug text-sumi-soft">
                   {item.translation}
                 </span>
+              </span>
+              {/* The word's lesson, in a dialog over the chat. */}
+              <span onClickCapture={onOpenLesson} className="flex shrink-0">
+                <LessonButton
+                  courseSlug={courseSlug}
+                  wordId={item.wordId}
+                  className={cn(
+                    "flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-transparent bg-washi/80 text-matcha-dark shadow-sm transition hover:bg-washi hover:ring-2 hover:ring-matcha/40",
+                    nudgeLesson &&
+                      "animate-[lesson-nudge_1.2s_ease-in-out_infinite] motion-reduce:animate-none motion-reduce:border-kin",
+                  )}
+                >
+                  <BookOpen aria-hidden className="h-4 w-4" />
+                  <span className="sr-only">
+                    {t("daily_challenge.open_lesson", "Open the lesson for {{term}}", { term: item.term })}
+                  </span>
+                </LessonButton>
               </span>
             </li>
           ))}
@@ -1355,7 +1401,7 @@ function FeedbackDetail({ item }: { item: FeedbackItem }) {
           <p className="text-xs text-sumi-soft">
             {t("daily_challenge.you_wrote", "You wrote")}
           </p>
-          <p className="mt-0.5 text-sumi">{userText}</p>
+          <p translate="no" className="mt-0.5 text-sumi">{userText}</p>
         </div>
         {betterVersion && (
           <>
@@ -1366,10 +1412,15 @@ function FeedbackDetail({ item }: { item: FeedbackItem }) {
               <p className="text-xs font-semibold text-ai">
                 {t("daily_challenge.try_this", "Try")}
               </p>
-              <p className="mt-0.5 font-semibold text-ai">{betterVersion}</p>
+              <p translate="no" className="mt-0.5 font-semibold text-ai">{betterVersion}</p>
               {summary?.betterVersionRomanization && (
                 <p className="mt-0.5 text-sm">
                   <Jyutping text={summary.betterVersionRomanization} />
+                </p>
+              )}
+              {summary?.betterVersionJa && (
+                <p lang="ja" className="mt-1 text-sm text-sumi">
+                  {summary.betterVersionJa}
                 </p>
               )}
             </div>

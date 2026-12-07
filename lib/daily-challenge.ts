@@ -7,6 +7,8 @@ import { canSeeTestDecks } from "@/lib/deck-visibility";
 // Charles Duck: a vocab word, a grammar point, or one of each (anywhere in
 // the chat).
 export type ChallengeItem = {
+  // The word's id, for opening its lesson from the target strip.
+  wordId: string;
   term: string;
   translation: string;
   // Pronunciation (Jyutping for Cantonese) — typing it counts as using a
@@ -277,6 +279,8 @@ export type DailyChallengeResult = {
   betterVersion: string | null;
   // Jyutping for a Cantonese betterVersion; null otherwise.
   betterVersionRomanization: string | null;
+  // Japanese translation of betterVersion (English course); null otherwise.
+  betterVersionJa: string | null;
 };
 
 // Short, everyday openers a total beginner can read: common words, one
@@ -632,6 +636,7 @@ export async function pickChallengeTarget(
     });
 
   const toItem = (word: (typeof words)[number]): ChallengeItem => ({
+    wordId: word.id,
     term: word.term,
     translation: word.translation,
     romanization: word.romanization,

@@ -753,6 +753,7 @@
   "daily_challenge.next_time": "Next time, try",
   "daily_challenge.nothing_learnt": "Learn some words first to unlock the daily challenge.",
   "daily_challenge.online": "Online now",
+  "daily_challenge.open_lesson": "Open the lesson for {{term}}",
   "daily_challenge.previous_reply": "Previous reply",
   "daily_challenge.reply_cantonese_placeholder": "Reply in Chinese characters or Jyutping",
   "daily_challenge.result_line_done": "Good effort — the tips will help you score higher.",

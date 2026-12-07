@@ -9,15 +9,19 @@ import { Jyutping, ToneHelp } from "@/components/vocab/jyutping";
 // are matched against the message in order, so the text itself is always
 // shown exactly as written; a gloss that can't be found is just skipped,
 // and with no glosses at all it's the plain text.
+//
+// translate="no" keeps the browser's page translator off it: it's the
+// language being learnt, and the translator also runs each word into its
+// hidden tooltip, mangling the sentence ("Hi Will!" came out as "HiWill!").
 export function GlossedText({ text, glosses }: { text: string; glosses: WordGloss[] | null | undefined }) {
   return (
-    <>
+    <span translate="no">
       {glossParts(text, glosses, (gloss) => gloss.text, (word, gloss, key) => (
         <GlossWord key={key} tooltip={<GlossTooltip gloss={gloss} />}>
           {word}
         </GlossWord>
       ))}
-    </>
+    </span>
   );
 }
 
