@@ -1550,6 +1550,7 @@
   "word_type.phrase": "Phrase",
   "word_type.preposition": "Preposition",
   "word_type.pronoun": "Pronoun",
+  "word_type.uncountable_noun": "Uncountable noun",
   "word_type.verb": "Verb",
   "world.all_collected_body": "Every souvenir from {{country}} is in your room.",
   "world.all_collected_title": "You've collected everything!",

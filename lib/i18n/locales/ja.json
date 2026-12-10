@@ -1550,6 +1550,7 @@
   "word_type.phrase": "句・フレーズ",
   "word_type.preposition": "前置詞",
   "word_type.pronoun": "代名詞",
+  "word_type.uncountable_noun": "不可算名詞",
   "word_type.verb": "動詞",
   "world.all_collected_body": "{{country}}のお土産がすべて部屋にそろっています。",
   "world.all_collected_title": "すべて集めました！",

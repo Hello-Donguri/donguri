@@ -2259,3 +2259,22 @@ alter table public.words add constraint words_secondary_word_type_check
         'noun', 'verb', 'irregular_verb', 'adjective', 'adverb', 'pronoun', 'determiner', 'preposition',
         'conjunction', 'interjection', 'phrase', 'numeral', 'particle'
       ));
+
+-- 68. Uncountable noun word type ----------------------------------------------------------
+-- 'uncountable_noun' (water, advice, information…) joins the word types, for
+-- both the first and secondary type. Kept in step with WORD_TYPES in
+-- lib/options.ts.
+
+alter table public.words drop constraint if exists words_word_type_check;
+alter table public.words add constraint words_word_type_check
+  check (word_type is null or word_type in (
+        'noun', 'uncountable_noun', 'verb', 'irregular_verb', 'adjective', 'adverb', 'pronoun', 'determiner',
+        'preposition', 'conjunction', 'interjection', 'phrase', 'numeral', 'particle'
+      ));
+
+alter table public.words drop constraint if exists words_secondary_word_type_check;
+alter table public.words add constraint words_secondary_word_type_check
+  check (secondary_word_type is null or secondary_word_type in (
+        'noun', 'uncountable_noun', 'verb', 'irregular_verb', 'adjective', 'adverb', 'pronoun', 'determiner',
+        'preposition', 'conjunction', 'interjection', 'phrase', 'numeral', 'particle'
+      ));
