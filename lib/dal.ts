@@ -2403,9 +2403,7 @@ export const getPublicLesson = cache(async (courseSlug: string, lesson: string) 
       ...revealWordInclude,
       languageDeck: {
         select: {
-          id: true,
           title: true,
-          isStarter: true,
           course: { select: { id: true, title: true, targetLanguage: true } },
         },
       },
@@ -2417,8 +2415,6 @@ export const getPublicLesson = cache(async (courseSlug: string, lesson: string) 
   return {
     slug: slugs.get(word.id) ?? word.id,
     course: word.languageDeck.course,
-    // Starter decks have no public deck page (see getPublicDeckDetail).
-    deckId: word.languageDeck.isStarter ? null : word.languageDeck.id,
     word: await withInlineSvgs(toRevealWord(word, word.languageDeck.course)),
   };
 });

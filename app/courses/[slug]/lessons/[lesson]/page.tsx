@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -82,20 +80,9 @@ export default async function PublicLessonPage({ params }: PageProps) {
       </header>
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-semibold uppercase tracking-[0.1em] text-sumi-soft">
-            {lesson.course.title}
-          </p>
-          {lesson.deckId && (
-            <Link
-              href={`/courses/${slug}/decks/${lesson.deckId}`}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-sumi-soft transition hover:text-sumi"
-            >
-              <ArrowLeft aria-hidden className="h-4 w-4" />
-              {lesson.word.deckTitle}
-            </Link>
-          )}
-        </div>
+        <p className="text-sm font-semibold uppercase tracking-[0.1em] text-sumi-soft">
+          {lesson.course.title}
+        </p>
 
         <div className="flex justify-center">
           <AddToReviewButton courseSlug={slug} wordId={wordId} lessonPath={lessonPath} status={status} />
