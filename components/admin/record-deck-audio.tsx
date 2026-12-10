@@ -144,6 +144,19 @@ export function RecordDeckAudio({
 
   const missing = items.filter((item) => !item.audio[voice]);
   const current = list[index] ?? null;
+  const listRef = useRef<HTMLOListElement>(null);
+
+  // Keeps the one being recorded in the middle of the list as the session
+  // moves on, so you can see where you are and what's next. Scrolls only the
+  // list itself (not the dialog, as scrollIntoView would).
+  useEffect(() => {
+    const container = listRef.current;
+    const item = container?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!container || !item) return;
+    const top = item.offsetTop - container.clientHeight / 2 + item.offsetHeight / 2;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    container.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? "auto" : "smooth" });
+  }, [index, list]);
   const currentKey = current ? itemKey(current) : null;
   const take = currentKey ? takes[currentKey] : undefined;
   const existing = current?.audio[voice] ?? null;
@@ -612,7 +625,9 @@ export function RecordDeckAudio({
 
           <div className="grid gap-4 md:grid-cols-[16rem_minmax(0,1fr)]">
             {/* Everything in this session, to jump around. */}
-            <ol className="flex max-h-[60dvh] flex-col gap-0.5 overflow-y-auto rounded-2xl border border-card-border bg-washi-soft p-1.5">
+            <ol
+              ref={listRef}
+              className="relative flex max-h-[60dvh] flex-col gap-0.5 overflow-y-auto rounded-2xl border border-card-border bg-washi-soft p-1.5">
               <TakeList list={list} index={index} takes={takes} voice={voice} onPick={pick} />
               {list.length === 0 && (
                 <li className="p-3 text-center text-xs text-sumi-soft">
