@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Check, Eye, FileX2, ImageOff, Volume2 } from "lucide-react";
-import { requireAdminProfile, getAdminCategoryWords, getDeckRecordingItems, getMoveTargetDecks } from "@/lib/dal";
+import { Check, Eye, FileX2, ImageOff, Link2, Volume2 } from "lucide-react";
+import { getCourseLessonSlugs, requireAdminProfile, getAdminCategoryWords, getDeckRecordingItems, getMoveTargetDecks } from "@/lib/dal";
 import { previewWordLesson, setWordActive } from "@/lib/actions/admin-content";
 import { LessonButton } from "@/components/vocab/word-lesson";
 import { DeleteWordButton } from "@/components/admin/delete-word-button";
@@ -46,10 +46,12 @@ export default async function AdminCategoryWordsPage({ params, searchParams }: P
   await requireAdminProfile();
   const [{ courseSlug, languageDeckId }, { missing }] = await Promise.all([params, searchParams]);
   const filter: "all" | "image" | "svg" = missing === "image" || missing === "svg" ? missing : "all";
-  const [{ languageDeck, course, words }, recordingItems, moveTargets] = await Promise.all([
+  const [{ languageDeck, course, words }, recordingItems, moveTargets, lessonSlugs] = await Promise.all([
     getAdminCategoryWords(languageDeckId),
     getDeckRecordingItems(languageDeckId),
     getMoveTargetDecks(languageDeckId),
+    // Each live word's public lesson page (see getCourseLessonSlugs).
+    getCourseLessonSlugs(courseSlug),
   ]);
   const { t } = await getTranslator();
 
@@ -418,6 +420,31 @@ export default async function AdminCategoryWordsPage({ params, searchParams }: P
                     <Eye aria-hidden className="h-4 w-4" />
                     {t("admin_category_words.preview", "Preview")}
                   </LessonButton>
+                  {/* The shareable lesson page — only live words in live,
+                      non-test decks have one (see getPublicLesson). */}
+                  {lessonSlugs.has(word.id) ? (
+                    <Button
+                      href={`/courses/${courseSlug}/lessons/${encodeURIComponent(lessonSlugs.get(word.id)!)}`}
+                      target="_blank"
+                      rel="noopener"
+                      variant="outline"
+                      size="sm"
+                    >
+                      <Link2 aria-hidden className="h-4 w-4" />
+                      {t("admin_category_words.public_lesson", "Public lesson")}
+                    </Button>
+                  ) : (
+                    <span
+                      title={t(
+                        "admin_category_words.public_lesson_unavailable",
+                        "Only words that are live, in a live deck that isn't a test deck, have a public lesson page.",
+                      )}
+                      className={cn(buttonVariants({ variant: "outline", size: "sm" }), "cursor-not-allowed opacity-50")}
+                    >
+                      <Link2 aria-hidden className="h-4 w-4" />
+                      {t("admin_category_words.public_lesson", "Public lesson")}
+                    </span>
+                  )}
                   <Button
                     href={`/dashboard/admin/courses/${courseSlug}/categories/${languageDeckId}/words/${word.id}/quiz`}
                     variant="outline"

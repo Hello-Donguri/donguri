@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { WordImage } from "@/components/ui/word-image";
 import { Jyutping } from "@/components/vocab/jyutping";
 import { CompletedStamp } from "@/components/vocab/completed-stamp";
@@ -11,6 +12,9 @@ type DeckPreviewProps = {
   showProgress?: boolean;
   // h1 on the standalone deck pages, h2 inside the preview modal.
   titleAs?: "h1" | "h2";
+  // Each word's public lesson page, by word id (the public deck page — see
+  // getCourseLessonSlugs); rows without one aren't links.
+  lessonHrefs?: Record<string, string>;
 };
 
 // Everything a deck contains — cover, tags, description and its full word
@@ -21,15 +25,21 @@ export function DeckPreview({
   t,
   showProgress = false,
   titleAs: Title = "h2",
+  lessonHrefs,
 }: DeckPreviewProps) {
   const learntPercent =
-    deck.totalWords > 0 ? Math.round((deck.learntWords / deck.totalWords) * 100) : 0;
-  const complete = showProgress && deck.totalWords > 0 && deck.learntWords === deck.totalWords;
+    deck.totalWords > 0
+      ? Math.round((deck.learntWords / deck.totalWords) * 100)
+      : 0;
+  const complete =
+    showProgress && deck.totalWords > 0 && deck.learntWords === deck.totalWords;
 
   return (
     <div className="flex flex-col gap-6">
       <div className="relative">
-        {complete && <CompletedStamp label={t("deck_list.completed", "Completed")} />}
+        {complete && (
+          <CompletedStamp label={t("deck_list.completed", "Completed")} />
+        )}
         {deck.coverImage && (
           <WordImage
             src={deck.coverImage}
@@ -49,14 +59,24 @@ export function DeckPreview({
             ))}
           </div>
         )}
-        <Title className="font-nunito text-2xl font-bold text-sumi">{deck.title}</Title>
-        {deck.subheading && <p className="mt-1 text-sumi-soft">{deck.subheading}</p>}
-        {deck.description && <p className="mt-3 text-sm text-sumi-soft">{deck.description}</p>}
+        <Title className="font-nunito text-2xl font-bold text-sumi">
+          {deck.title}
+        </Title>
+        {deck.subheading && (
+          <p className="mt-1 text-sumi-soft">{deck.subheading}</p>
+        )}
+        {deck.description && (
+          <p className="mt-3 text-sm text-sumi-soft">{deck.description}</p>
+        )}
         <p className="mt-2 text-xs text-sumi-soft">
-          {t("deck_list.content_breakdown", "{{vocab}} vocab · {{grammar}} grammar", {
-            vocab: deck.vocabCount,
-            grammar: deck.grammarCount,
-          })}
+          {t(
+            "deck_list.content_breakdown",
+            "{{vocab}} vocab · {{grammar}} grammar",
+            {
+              vocab: deck.vocabCount,
+              grammar: deck.grammarCount,
+            },
+          )}
         </p>
       </div>
 
@@ -76,7 +96,9 @@ export function DeckPreview({
             aria-valuemin={0}
             aria-valuemax={deck.totalWords}
             aria-valuenow={deck.learntWords}
-            aria-label={t("deck_page.learnt_aria", "{{title}} learnt", { title: deck.title })}
+            aria-label={t("deck_page.learnt_aria", "{{title}} learnt", {
+              title: deck.title,
+            })}
             className="mt-2 h-2 w-full overflow-hidden rounded-full border border-sumi/15 bg-washi"
           >
             <div
@@ -88,28 +110,51 @@ export function DeckPreview({
       )}
 
       {deck.words.length === 0 ? (
-        <p className="text-sm text-sumi-soft">{t("deck_page.no_words", "No words yet.")}</p>
+        <p className="text-sm text-sumi-soft">
+          {t("deck_page.no_words", "No words yet.")}
+        </p>
       ) : (
         <ul className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
           {deck.words.map((word) => (
-            <li
-              key={word.id}
-              className="flex items-baseline justify-between gap-3 rounded-lg bg-washi-soft px-3 py-2 text-sm"
-            >
-              <span className="text-sumi">
-                {word.term}
-                {word.romanization && (
-                  <span className="text-sumi-soft">
-                    {" ("}
-                    <Jyutping text={word.romanization} explain={false} />)
-                  </span>
-                )}
-              </span>
-              <span className="shrink-0 text-sumi-soft">{word.translation}</span>
+            <li key={word.id}>
+              <WordRow
+                href={lessonHrefs?.[word.id] ?? null}
+                className="flex items-baseline justify-between gap-3 rounded-lg bg-washi-soft px-3 py-2 text-sm"
+              >
+                <span className="text-sumi">
+                  {word.term}
+                  {word.romanization && (
+                    <span className="text-sumi-soft">
+                      {" ("}
+                      <Jyutping text={word.romanization} explain={false} />)
+                    </span>
+                  )}
+                </span>
+                <span className="shrink-0 text-sumi-soft">
+                  {word.translation}
+                </span>
+              </WordRow>
             </li>
           ))}
         </ul>
       )}
     </div>
+  );
+}
+
+function WordRow({
+  href,
+  className,
+  children,
+}: {
+  href: string | null;
+  className: string;
+  children: React.ReactNode;
+}) {
+  if (!href) return <div className={className}>{children}</div>;
+  return (
+    <Link href={href} className={`${className} transition hover:bg-ai-soft/60`}>
+      {children}
+    </Link>
   );
 }

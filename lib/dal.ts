@@ -1,4 +1,5 @@
 import { GUEST_ITEM_LIMIT, accessTier, allowanceFor, withinAllowance, type Allowance } from "@/lib/access";
+import { assignLessonSlugs } from "@/lib/lesson-slug";
 import "server-only";
 
 import { cache } from "react";
@@ -652,6 +653,9 @@ export const getAdminCategoryWords = cache(async (languageDeckId: string) => {
       coverImage: deckCoverImagePath(languageDeck),
       bgColor: languageDeck.bgColor,
       primaryColor: languageDeck.primaryColor,
+      // Whether its words have public lesson pages (see getPublicLesson).
+      active: languageDeck.active,
+      isTest: languageDeck.isTest,
     },
     course: languageDeck.course,
     words: languageDeck.words.map(
@@ -2346,6 +2350,150 @@ export async function getAdminLessonPreview(wordId: string): Promise<RevealWord 
   });
 
   return word ? withInlineSvgs(toRevealWord(word, word.languageDeck.course)) : null;
+}
+
+// The public lesson page (/courses/[slug]/lessons/[wordId]): any active
+// word in a live (active, non-test) deck of an active course, for anyone,
+// signed in or not. Shown in its base (UK) spelling, like the public deck
+// page.
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Where public lessons live: active words in live (active, non-test) decks
+// of an active course.
+function publicLessonWhere(courseSlug: string) {
+  return {
+    active: true,
+    languageDeck: { active: true, isTest: false, course: { slug: courseSlug, active: true } },
+  } as const;
+}
+
+// Every public lesson's URL slug in a course, by word id (see
+// assignLessonSlugs) — words in course order (deck, then word position),
+// so where a term is taught twice the first gets the plain slug. Only ids
+// and terms, so it's a light query even for a big course.
+export const getCourseLessonSlugs = cache(async (courseSlug: string): Promise<Map<string, string>> => {
+  const words = await prisma.word.findMany({
+    where: publicLessonWhere(courseSlug),
+    select: { id: true, term: true },
+    orderBy: [{ languageDeck: { position: "asc" } }, { position: "asc" }],
+  });
+  return assignLessonSlugs(words);
+});
+
+// The public lesson page (/courses/[slug]/lessons/[lesson]): `lesson` is
+// the word's slug (see getCourseLessonSlugs), or its id — older links, and
+// words with no usable slug. `slug` in the result is the canonical one, for
+// redirecting id links to it. Shown in its base (UK) spelling, like the
+// public deck page.
+export const getPublicLesson = cache(async (courseSlug: string, lesson: string) => {
+  const slugs = await getCourseLessonSlugs(courseSlug);
+  let wordId: string | null = null;
+  const decoded = safeDecode(lesson).normalize("NFKC").toLowerCase();
+  for (const [id, slug] of slugs) {
+    if (slug === decoded || id === lesson) {
+      wordId = id;
+      break;
+    }
+  }
+  if (!wordId) return null;
+
+  const word = await prisma.word.findFirst({
+    where: { id: wordId, ...publicLessonWhere(courseSlug) },
+    include: {
+      ...revealWordInclude,
+      languageDeck: {
+        select: {
+          id: true,
+          title: true,
+          isStarter: true,
+          course: { select: { id: true, title: true, targetLanguage: true } },
+        },
+      },
+    },
+  });
+
+  if (!word) return null;
+
+  return {
+    slug: slugs.get(word.id) ?? word.id,
+    course: word.languageDeck.course,
+    // Starter decks have no public deck page (see getPublicDeckDetail).
+    deckId: word.languageDeck.isStarter ? null : word.languageDeck.id,
+    word: await withInlineSvgs(toRevealWord(word, word.languageDeck.course)),
+  };
+});
+
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+// Where a word stands in the visitor's review queue, for the public lesson
+// page's button: "signed_out" for visitors and guests (who are sent to log
+// in), "in_queue" once it has progress still being reviewed, "mastered"
+// when it's finished with reviews (mastered or skipped as known), and
+// "can_add" otherwise.
+export type LessonQueueStatus = "signed_out" | "can_add" | "in_queue" | "mastered";
+
+export async function getLessonQueueStatus(wordId: string): Promise<LessonQueueStatus> {
+  const profile = await getProfile();
+  if (!profile || profile.is_guest) return "signed_out";
+  if (!UUID_PATTERN.test(wordId)) return "can_add";
+
+  const progress = await prisma.userWordProgress.findUnique({
+    where: { userId_wordId: { userId: profile.id, wordId } },
+    select: { stage: true, skipped: true },
+  });
+
+  if (!progress) return "can_add";
+  return progress.skipped || progress.stage >= MAX_STAGE ? "mastered" : "in_queue";
+}
+
+// Adds a word from its public lesson page to the learner's review queue,
+// due straight away. Enrolls them in the word's course first if they
+// aren't (or rejoins one they left), and counts against a free account's
+// allowance like learning it would. `lastSeenAt` is set so it goes straight
+// to reviews rather than waiting in the post-learn quiz (see
+// getTestQueueForCourse). Doing nothing for a word already on their queue.
+export type AddToReviewResult =
+  | { ok: true }
+  | { ok: false; reason: "signed_out" | "not_found" | "limit_reached" };
+
+export async function addWordToReviewQueue(courseSlug: string, wordId: string): Promise<AddToReviewResult> {
+  const profile = await getProfile();
+  if (!profile || profile.is_guest) return { ok: false, reason: "signed_out" };
+
+  const lesson = await getPublicLesson(courseSlug, wordId);
+  if (!lesson) return { ok: false, reason: "not_found" };
+
+  const existing = await prisma.userWordProgress.findUnique({
+    where: { userId_wordId: { userId: profile.id, wordId } },
+    select: { id: true },
+  });
+  if (existing) return { ok: true };
+
+  const allowance = await getLearningAllowance();
+  if (withinAllowance([{ path: lesson.word.path }], allowance).length === 0) {
+    return { ok: false, reason: "limit_reached" };
+  }
+
+  const now = new Date();
+  await prisma.$transaction([
+    prisma.courseEnrollment.upsert({
+      where: { userId_courseId: { userId: profile.id, courseId: lesson.course.id } },
+      create: { userId: profile.id, courseId: lesson.course.id },
+      update: { unenrolledAt: null },
+    }),
+    prisma.userWordProgress.createMany({
+      data: [{ userId: profile.id, wordId, stage: 1, lastSeenAt: now, nextReviewAt: now }],
+      skipDuplicates: true,
+    }),
+  ]);
+
+  return { ok: true };
 }
 
 // Marks words from a batch handed out by `getLearnQueueForCourse` as

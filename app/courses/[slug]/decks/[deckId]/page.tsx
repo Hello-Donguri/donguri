@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { LanguageSelector } from "@/components/i18n/language-selector";
 import { DeckPreview } from "@/components/vocab/deck-preview";
-import { getPublicDeckDetail, getSession } from "@/lib/dal";
+import { getCourseLessonSlugs, getPublicDeckDetail, getSession } from "@/lib/dal";
 import { getTranslator } from "@/lib/i18n/server";
 
 type PageProps = {
@@ -29,10 +29,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function PublicDeckPage({ params }: PageProps) {
   const { slug, deckId } = await params;
 
-  const [detail, user, { t }] = await Promise.all([
+  const [detail, user, { t }, lessonSlugs] = await Promise.all([
     getPublicDeckDetail(slug, deckId),
     getSession(),
     getTranslator(),
+    getCourseLessonSlugs(slug),
   ]);
 
   if (!detail) {
@@ -41,6 +42,13 @@ export default async function PublicDeckPage({ params }: PageProps) {
 
   const { course, deck } = detail;
   const dashboardHref = `/dashboard/courses/${slug}/decks/${deckId}`;
+  // Each word links to its public lesson page.
+  const lessonHrefs = Object.fromEntries(
+    deck.words.flatMap((word) => {
+      const lessonSlug = lessonSlugs.get(word.id);
+      return lessonSlug ? [[word.id, `/courses/${slug}/lessons/${encodeURIComponent(lessonSlug)}`]] : [];
+    }),
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-washi">
@@ -79,7 +87,7 @@ export default async function PublicDeckPage({ params }: PageProps) {
           {course.title}
         </p>
 
-        <DeckPreview deck={deck} t={t} titleAs="h1" />
+        <DeckPreview deck={deck} t={t} titleAs="h1" lessonHrefs={lessonHrefs} />
 
         {!user && (
           <div className="flex flex-col items-start gap-3 rounded-2xl border border-card-border bg-washi-soft p-6 sm:flex-row sm:items-center sm:justify-between">
