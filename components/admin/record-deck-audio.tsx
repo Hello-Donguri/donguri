@@ -59,6 +59,18 @@ type Job = { key: string; item: RecordingItem; take: Take };
 
 const itemKey = (item: RecordingItem) => `${item.target}:${item.id}`;
 
+// A session's words and example sentences in a fresh random order every
+// time it's opened (or switched between Missing and Everything) — the two
+// mixed evenly, rather than each word followed by its sentences (Fisher–Yates).
+function shuffled<T>(items: T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
 function concat(chunks: Float32Array[]) {
   const out = new Float32Array(chunks.reduce((total, chunk) => total + chunk.length, 0));
   let offset = 0;
@@ -168,7 +180,7 @@ export function RecordDeckAudio({
 
   const choose = (onlyMissing: boolean) => {
     setMissingOnly(onlyMissing);
-    setList(onlyMissing ? items.filter((item) => !item.audio[voice] && !takes[itemKey(item)]) : items);
+    setList(shuffled(onlyMissing ? items.filter((item) => !item.audio[voice] && !takes[itemKey(item)]) : items));
     setIndex(0);
   };
 
@@ -493,7 +505,7 @@ export function RecordDeckAudio({
     } catch {}
     const onlyMissing = missing.length > 0;
     setMissingOnly(onlyMissing);
-    setList(onlyMissing ? items.filter((item) => !item.audio[voice]) : items);
+    setList(shuffled(onlyMissing ? items.filter((item) => !item.audio[voice]) : items));
     setIndex(0);
     setNotice(null);
     dialogRef.current?.showModal();
