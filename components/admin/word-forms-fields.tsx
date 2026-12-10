@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/components/i18n/locale-provider";
 
@@ -82,6 +83,23 @@ export function WordFormsFields({
     );
   };
 
+  // Forms are saved in the order shown (their position on the lesson), so
+  // reordering is just moving the row. Dragged by its grip — `armedId` makes
+  // only that row draggable, so text in the inputs still selects normally —
+  // and the grip's arrow keys move it one place for the keyboard.
+  const [armedId, setArmedId] = useState<string | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+
+  const moveForm = (clientId: string, toIndex: number) =>
+    setForms((current) => {
+      const from = current.findIndex((row) => row.clientId === clientId);
+      if (from === -1 || toIndex < 0 || toIndex >= current.length || from === toIndex) return current;
+      const next = [...current];
+      const [row] = next.splice(from, 1);
+      next.splice(toIndex, 0, row);
+      return next;
+    });
+
   const updateForm = (clientId: string, field: keyof Omit<FormRow, "clientId">, value: string) =>
     setForms((current) =>
       current.map((row) => (row.clientId === clientId ? { ...row, [field]: value } : row)),
@@ -131,9 +149,44 @@ export function WordFormsFields({
         {forms.map((form, index) => (
           <div
             key={form.clientId}
-            className="grid grid-cols-1 gap-2 rounded-lg border border-sumi/10 bg-washi p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"
+            draggable={armedId === form.clientId}
+            onDragStart={(event) => {
+              event.dataTransfer.effectAllowed = "move";
+              // Firefox won't start a drag without some data.
+              event.dataTransfer.setData("text/plain", form.clientId);
+              setDraggingId(form.clientId);
+            }}
+            onDragOver={(event) => {
+              if (!draggingId) return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "move";
+              if (draggingId !== form.clientId) moveForm(draggingId, index);
+            }}
+            onDrop={(event) => event.preventDefault()}
+            onDragEnd={() => {
+              setDraggingId(null);
+              setArmedId(null);
+            }}
+            className={`grid grid-cols-[auto_1fr] gap-2 rounded-lg border bg-washi p-3 transition-opacity sm:grid-cols-[auto_1fr_1fr_1fr_auto] sm:items-end ${
+              draggingId === form.clientId ? "border-ai opacity-50" : "border-sumi/10"
+            }`}
           >
             <input type="hidden" name={`forms.${index}.clientId`} value={form.clientId} />
+            <button
+              type="button"
+              onPointerDown={() => setArmedId(form.clientId)}
+              onPointerUp={() => setArmedId(null)}
+              onKeyDown={(event) => {
+                if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+                event.preventDefault();
+                moveForm(form.clientId, index + (event.key === "ArrowUp" ? -1 : 1));
+              }}
+              aria-label={t("admin_word_forms.reorder_form", "Drag to reorder, or use the arrow keys")}
+              title={t("admin_word_forms.reorder_form", "Drag to reorder, or use the arrow keys")}
+              className="row-span-3 flex h-9 w-7 cursor-grab items-center justify-center self-center rounded-md text-sumi-soft transition hover:bg-sumi/5 hover:text-sumi active:cursor-grabbing sm:row-span-1 sm:self-end"
+            >
+              <GripVertical aria-hidden className="h-4 w-4" />
+            </button>
             <label className="flex flex-col gap-1 text-xs text-sumi-soft">
               {t("admin_word_forms.label_en", "Label (English)")}
               <input
@@ -168,7 +221,7 @@ export function WordFormsFields({
               variant="outline"
               size="sm"
               onClick={() => removeForm(form.clientId)}
-              className="px-3 text-xs hover:border-shu/40 hover:text-shu-dark"
+              className="col-start-2 px-3 text-xs hover:border-shu/40 hover:text-shu-dark sm:col-start-auto"
             >
               {t("common.remove", "Remove")}
             </Button>

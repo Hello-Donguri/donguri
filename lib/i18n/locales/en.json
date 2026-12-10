@@ -439,6 +439,7 @@
   "admin_word_forms.japanese_sentence": "Japanese sentence",
   "admin_word_forms.label_en": "Label (English)",
   "admin_word_forms.label_ja": "Label (Japanese)",
+  "admin_word_forms.reorder_form": "Drag to reorder, or use the arrow keys",
   "admin_word_forms.untitled_form": "Untitled form",
   "admin_word_forms.value": "Value",
   "admin_word_media.confirm_remove": "Remove the {{label}} for \"{{term}}\"?",

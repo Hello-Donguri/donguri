@@ -439,6 +439,7 @@
   "admin_word_forms.japanese_sentence": "日本語文",
   "admin_word_forms.label_en": "ラベル（英語）",
   "admin_word_forms.label_ja": "ラベル（日本語）",
+  "admin_word_forms.reorder_form": "ドラッグまたは矢印キーで並べ替え",
   "admin_word_forms.untitled_form": "無題の活用形",
   "admin_word_forms.value": "値",
   "admin_word_media.confirm_remove": "「{{term}}」の{{label}}を削除しますか？",
