@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Check, Eye, FileX2, ImageOff, Link2, Volume2 } from "lucide-react";
-import { getCourseLessonSlugs, requireAdminProfile, getAdminCategoryWords, getDeckRecordingItems, getMoveTargetDecks } from "@/lib/dal";
+import { getCourseLessonSlugs, requireAdminProfile, getAdminCategoryWords, getDeckRecordingItems, getMoveTargetDecks, getRecordingFlags } from "@/lib/dal";
 import { previewWordLesson, setWordActive } from "@/lib/actions/admin-content";
 import { LessonButton } from "@/components/vocab/word-lesson";
 import { DeleteWordButton } from "@/components/admin/delete-word-button";
 import { WordMediaSlots } from "@/components/admin/word-media-slots";
 import { GenerateWordImage } from "@/components/admin/generate-word-image";
 import { RecordDeckAudio } from "@/components/admin/record-deck-audio";
+import { RecordingFlagList } from "@/components/admin/recording-flag-list";
 import { WordBatchSelection, WordSelectCheckbox } from "@/components/admin/word-batch-selection";
 import { DeckMediaSummary } from "@/components/admin/deck-media-summary";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
@@ -46,12 +47,14 @@ export default async function AdminCategoryWordsPage({ params, searchParams }: P
   await requireAdminProfile();
   const [{ courseSlug, languageDeckId }, { missing }] = await Promise.all([params, searchParams]);
   const filter: "all" | "image" | "svg" = missing === "image" || missing === "svg" ? missing : "all";
-  const [{ languageDeck, course, words }, recordingItems, moveTargets, lessonSlugs] = await Promise.all([
+  const [{ languageDeck, course, words }, recordingItems, moveTargets, lessonSlugs, recordingFlags] = await Promise.all([
     getAdminCategoryWords(languageDeckId),
     getDeckRecordingItems(languageDeckId),
     getMoveTargetDecks(languageDeckId),
     // Each live word's public lesson page (see getCourseLessonSlugs).
     getCourseLessonSlugs(courseSlug),
+    // Flagged as reading oddly while recording (see RecordDeckAudio).
+    getRecordingFlags(languageDeckId),
   ]);
   const { t } = await getTranslator();
 
@@ -209,6 +212,19 @@ export default async function AdminCategoryWordsPage({ params, searchParams }: P
           <RecordDeckAudio items={recordingItems} voice="female" deckTitle={languageDeck.title} />
           <RecordDeckAudio items={recordingItems} voice="male" deckTitle={languageDeck.title} />
         </div>
+      )}
+
+      {/* This deck's words and sentences flagged while recording — left out
+          of recording until they're fixed and unflagged. */}
+      {recordingFlags.length > 0 && (
+        <section className="flex flex-col gap-3 rounded-2xl border border-shu/30 bg-shu/5 p-4">
+          <h2 className="text-sm font-semibold text-sumi">
+            {t("admin_recording_flags.deck_heading", "Flagged for recording ({{count}})", {
+              count: recordingFlags.length,
+            })}
+          </h2>
+          <RecordingFlagList flags={recordingFlags} t={t} showDeck={false} />
+        </section>
       )}
 
       {/* Narrow the list to the words still needing a picture, or an SVG

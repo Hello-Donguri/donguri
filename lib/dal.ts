@@ -585,7 +585,11 @@ export const getDeckRecordingItems = cache(async (languageDeckId: string): Promi
           translation: true,
           audioFemaleKey: true,
           audioMaleKey: true,
+          recordingFlaggedAt: true,
+          // Flagged as odd while recording (see setRecordingFlag) — left out
+          // until they're sorted out.
           examples: {
+            where: { recordingFlaggedAt: null },
             orderBy: { position: "asc" },
             select: { id: true, en: true, ja: true, audioFemaleKey: true, audioMaleKey: true },
           },
@@ -598,7 +602,7 @@ export const getDeckRecordingItems = cache(async (languageDeckId: string): Promi
   const url = (key: string | null) => (key ? imageUrl(key) : null);
 
   return deck.words.flatMap((word): RecordingItem[] => [
-    ...(word.path === "vocab"
+    ...(word.path === "vocab" && !word.recordingFlaggedAt
       ? [
           {
             target: "word" as const,
@@ -623,6 +627,70 @@ export const getDeckRecordingItems = cache(async (languageDeckId: string): Promi
 // the admin category-detail page and by the import flow's word-selection
 // step (called with the *source* languageDeck's id there), both of which need to
 // see and toggle inactive rows rather than have them silently excluded.
+// Every word and example sentence flagged while recording (see
+// setRecordingFlag), newest first, with where to find it — for the admin
+// "Flagged for recording" page, or just one deck's for its admin page.
+export type RecordingFlag = {
+  target: "word" | "example";
+  id: string;
+  text: string;
+  // The other language: the word's translation, or the sentence's.
+  context: string;
+  word: { id: string; term: string };
+  deck: { id: string; title: string };
+  course: { slug: string; title: string };
+  flaggedAt: Date;
+};
+
+export async function getRecordingFlags(languageDeckId?: string): Promise<RecordingFlag[]> {
+  await requireAdminProfile();
+  const wordSelect = {
+    id: true,
+    term: true,
+    translation: true,
+    languageDeck: {
+      select: { id: true, title: true, course: { select: { slug: true, title: true, targetLanguage: true } } },
+    },
+  } as const;
+  const [words, examples] = await Promise.all([
+    prisma.word.findMany({
+      where: { recordingFlaggedAt: { not: null }, languageDeckId },
+      select: { ...wordSelect, recordingFlaggedAt: true },
+    }),
+    prisma.wordExample.findMany({
+      where: { recordingFlaggedAt: { not: null }, word: { languageDeckId } },
+      select: { id: true, en: true, ja: true, recordingFlaggedAt: true, word: { select: wordSelect } },
+    }),
+  ]);
+  const where = (word: (typeof words)[number] | (typeof examples)[number]["word"]) => ({
+    word: { id: word.id, term: word.term },
+    deck: { id: word.languageDeck.id, title: word.languageDeck.title },
+    course: { slug: word.languageDeck.course.slug, title: word.languageDeck.course.title },
+  });
+
+  return [
+    ...words.map((word) => ({
+      target: "word" as const,
+      id: word.id,
+      text: word.term,
+      context: word.translation,
+      flaggedAt: word.recordingFlaggedAt!,
+      ...where(word),
+    })),
+    ...examples.map((example) => {
+      const englishIsTarget = example.word.languageDeck.course.targetLanguage === "en";
+      return {
+        target: "example" as const,
+        id: example.id,
+        text: englishIsTarget ? example.en : example.ja,
+        context: englishIsTarget ? example.ja : example.en,
+        flaggedAt: example.recordingFlaggedAt!,
+        ...where(example.word),
+      };
+    }),
+  ].sort((a, b) => b.flaggedAt.getTime() - a.flaggedAt.getTime());
+}
+
 export const getAdminCategoryWords = cache(async (languageDeckId: string) => {
   const languageDeck = await prisma.languageDeck.findUnique({
     where: { id: languageDeckId },

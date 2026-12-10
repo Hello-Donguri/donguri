@@ -201,53 +201,54 @@ model UserDeckActivation {
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model Word {
-  id                String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  languageDeckId    String                @map("language_deck_id") @db.Uuid
+  id                 String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  languageDeckId     String                @map("language_deck_id") @db.Uuid
   // 'vocab' or 'grammar' — a deck's own content mix, not its identity: one
   // deck can hold both. Used to be `LanguageDeck.path` (one type per deck,
   // a "grammar sibling" deck paired by shared position); moved here so a
   // single deck can mix vocab words and grammar points. Defaults to
   // 'vocab' since that's the only content that existed before this column
   // did. See the check constraint in supabase/schema.sql.
-  path              String                @default("vocab")
-  term              String
+  path               String                @default("vocab")
+  term               String
   // The term's US spelling where it differs from the (UK) term — see
   // section 65 of supabase/schema.sql.
-  usSpelling        String?               @map("us_spelling")
-  translation       String
-  exampleSentence   String?               @map("example_sentence")
-  position          Int
-  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-  romanization      String?
-  active            Boolean               @default(true)
-  imageKey          String?               @map("image_key")
-  explanation       String?
-  explanationJa     String?               @map("explanation_ja")
-  categoryId        String?               @map("category_id") @db.Uuid
+  usSpelling         String?               @map("us_spelling")
+  translation        String
+  exampleSentence    String?               @map("example_sentence")
+  position           Int
+  createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  romanization       String?
+  active             Boolean               @default(true)
+  imageKey           String?               @map("image_key")
+  explanation        String?
+  explanationJa      String?               @map("explanation_ja")
+  categoryId         String?               @map("category_id") @db.Uuid
   // Pronunciation recordings on bunny.net, either or both — see section 59
   // of supabase/schema.sql. Null: the browser's read-through is used.
-  audioFemaleKey    String?               @map("audio_female_key")
-  audioMaleKey      String?               @map("audio_male_key")
+  audioFemaleKey     String?               @map("audio_female_key")
+  audioMaleKey       String?               @map("audio_male_key")
+  recordingFlaggedAt DateTime?             @map("recording_flagged_at") @db.Timestamptz(6)
   // How many times learners have listened to the word — each recording,
   // and the browser's read-through. See app/api/listens.
-  listensFemale     Int                   @default(0) @map("listens_female")
-  listensMale       Int                   @default(0) @map("listens_male")
-  listensSpeech     Int                   @default(0) @map("listens_speech")
-  wordType          String?               @map("word_type")
+  listensFemale      Int                   @default(0) @map("listens_female")
+  listensMale        Int                   @default(0) @map("listens_male")
+  listensSpeech      Int                   @default(0) @map("listens_speech")
+  wordType           String?               @map("word_type")
   // A second part of speech alongside `wordType` (e.g. an irregular verb
   // that's also a phrase) — see section 56 of supabase/schema.sql.
-  secondaryWordType String?               @map("secondary_word_type")
-  progress          UserWordProgress[]
-  alternateAnswers  WordAlternateAnswer[]
-  examples          WordExample[]
-  forms             WordForm[]
-  quizQuestions     WordQuizQuestion[]
-  reviewEvents      ReviewEvent[]
+  secondaryWordType  String?               @map("secondary_word_type")
+  progress           UserWordProgress[]
+  alternateAnswers   WordAlternateAnswer[]
+  examples           WordExample[]
+  forms              WordForm[]
+  quizQuestions      WordQuizQuestion[]
+  reviewEvents       ReviewEvent[]
   // Words to meet close together — see WordLink.
-  links             WordLink[]            @relation("WordLinks")
-  linkedFrom        WordLink[]            @relation("WordLinkedFrom")
-  category          WordCategory?         @relation(fields: [categoryId], references: [id], onUpdate: NoAction)
-  languageDeck      LanguageDeck          @relation(fields: [languageDeckId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  links              WordLink[]            @relation("WordLinks")
+  linkedFrom         WordLink[]            @relation("WordLinkedFrom")
+  category           WordCategory?         @relation(fields: [categoryId], references: [id], onUpdate: NoAction)
+  languageDeck       LanguageDeck          @relation(fields: [languageDeckId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([languageDeckId, position])
   @@map("words")
@@ -331,29 +332,30 @@ model WordForm {
 // to one form.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model WordExample {
-  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  wordId         String    @map("word_id") @db.Uuid
-  formId         String?   @map("form_id") @db.Uuid
-  en             String
-  ja             String
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  wordId             String    @map("word_id") @db.Uuid
+  formId             String?   @map("form_id") @db.Uuid
+  en                 String
+  ja                 String
   // Pronunciation aid for the non-English sentence (e.g. Jyutping for a
   // Cantonese example) — optional, like `Word.romanization`.
-  romanization   String?
+  romanization       String?
   // The part of each sentence that is the word itself, when an admin has
   // marked it (bold in the import spreadsheet, or typed in the word
   // editor). Takes priority over the automatic highlighting, for sentences
   // that use a different form than the stored term/translation. Null means
   // "not marked" — fall back to the automatic match.
-  enHighlight    String?   @map("en_highlight")
-  jaHighlight    String?   @map("ja_highlight")
+  enHighlight        String?   @map("en_highlight")
+  jaHighlight        String?   @map("ja_highlight")
   // The sentence (in the language being learnt) recorded in a female and a
   // male voice — bunny.net keys, like Word.audioFemaleKey.
-  audioFemaleKey String?   @map("audio_female_key")
-  audioMaleKey   String?   @map("audio_male_key")
-  position       Int
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  form           WordForm? @relation(fields: [formId], references: [id], onUpdate: NoAction)
-  word           Word      @relation(fields: [wordId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  audioFemaleKey     String?   @map("audio_female_key")
+  audioMaleKey       String?   @map("audio_male_key")
+  recordingFlaggedAt DateTime? @map("recording_flagged_at") @db.Timestamptz(6)
+  position           Int
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  form               WordForm? @relation(fields: [formId], references: [id], onUpdate: NoAction)
+  word               Word      @relation(fields: [wordId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([wordId, position])
   @@map("word_examples")

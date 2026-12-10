@@ -9,6 +9,7 @@ import {
   Check,
   CircleDashed,
   CloudUpload,
+  Flag,
   Loader2,
   MessageSquareText,
   Mic,
@@ -19,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import type { RecordingItem, RecordingVoice } from "@/lib/definitions";
+import { setRecordingFlag } from "@/lib/actions/recording-flags";
 import {
   MICROPHONE_CONSTRAINTS,
   captureWorkletUrl,
@@ -154,6 +156,10 @@ export function RecordDeckAudio({
   const uploadingRef = useRef(false);
   const [pending, setPending] = useState(0);
 
+  // Flagged in this window (see flagCurrent) — kept out of the list until
+  // the page refreshes without them.
+  const flaggedRef = useRef(new Set<string>());
+  const unflagged = (all: RecordingItem[]) => all.filter((item) => !flaggedRef.current.has(itemKey(item)));
   const missing = items.filter((item) => !item.audio[voice]);
   const current = list[index] ?? null;
   const listRef = useRef<HTMLOListElement>(null);
@@ -180,7 +186,7 @@ export function RecordDeckAudio({
 
   const choose = (onlyMissing: boolean) => {
     setMissingOnly(onlyMissing);
-    setList(shuffled(onlyMissing ? items.filter((item) => !item.audio[voice] && !takes[itemKey(item)]) : items));
+    setList(shuffled(unflagged(onlyMissing ? items.filter((item) => !item.audio[voice] && !takes[itemKey(item)]) : items)));
     setIndex(0);
   };
 
@@ -442,8 +448,36 @@ export function RecordDeckAudio({
     setIndex((position) => Math.max(0, Math.min(list.length, position + step)));
   };
 
+  // Flags the one on screen as reading oddly (see setRecordingFlag): it
+  // leaves this session — the next one moves up into its place — along with
+  // any take of it still waiting to upload, and goes on the admin "Flagged
+  // for recording" list.
+  const flagCurrent = () => {
+    if (!current || recordingRef.current) return;
+    const key = itemKey(current);
+    flaggedRef.current.add(key);
+    queueRef.current = queueRef.current.filter((job) => job.key !== key);
+    setPending(queueRef.current.length + (uploadingRef.current ? 1 : 0));
+    setTakes((all) => {
+      const rest = { ...all };
+      delete rest[key];
+      return rest;
+    });
+    setList((all) => all.filter((item) => itemKey(item) !== key));
+    playerRef.current?.pause();
+    setNotice(null);
+    const flagged = current;
+    void setRecordingFlag(flagged.target, flagged.id, true)
+      .then((result) => {
+        if (!result.ok) throw new Error("not found");
+      })
+      .catch(() =>
+        setNotice(t("record_audio.flag_failed", "Couldn't flag “{{text}}”. Try again from the deck page.", { text: flagged.text })),
+      );
+  };
+
   // The keyboard, while the window's open: Space held to record, Enter or
-  // → for the next, ← for the previous, P to play. Space and Enter never
+  // → for the next, ← for the previous, P to play, F to flag. Space and Enter never
   // reach a focused button, which would otherwise click it.
   useEffect(() => {
     if (mic === "off") return;
@@ -463,6 +497,9 @@ export function RecordDeckAudio({
       } else if (event.key === "p" || event.key === "P") {
         event.preventDefault();
         play(take?.url ?? existing);
+      } else if ((event.key === "f" || event.key === "F") && !event.metaKey && !event.ctrlKey) {
+        event.preventDefault();
+        flagCurrent();
       }
     };
     const up = (event: KeyboardEvent) => {
@@ -505,7 +542,7 @@ export function RecordDeckAudio({
     } catch {}
     const onlyMissing = missing.length > 0;
     setMissingOnly(onlyMissing);
-    setList(shuffled(onlyMissing ? items.filter((item) => !item.audio[voice]) : items));
+    setList(shuffled(unflagged(onlyMissing ? items.filter((item) => !item.audio[voice]) : items)));
     setIndex(0);
     setNotice(null);
     dialogRef.current?.showModal();
@@ -665,7 +702,20 @@ export function RecordDeckAudio({
               ) : current ? (
                 <>
                   {/* What to say. */}
-                  <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border border-card-border bg-washi-soft px-6 py-8 text-center">
+                  <div className="relative flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border border-card-border bg-washi-soft px-6 py-8 text-center">
+                    <button
+                      type="button"
+                      onClick={flagCurrent}
+                      disabled={recording}
+                      title={t(
+                        "record_audio.flag_title",
+                        "Reads oddly? Flag it to skip recording it and add it to the flagged list",
+                      )}
+                      className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full border border-card-border bg-washi px-2.5 py-1 text-xs font-semibold text-sumi-soft transition hover:border-shu/40 hover:text-shu-dark disabled:opacity-50"
+                    >
+                      <Flag aria-hidden className="h-3.5 w-3.5" />
+                      {t("record_audio.flag", "Flag (F)")}
+                    </button>
                     <span className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-sumi-soft uppercase">
                       {current.target === "word"
                         ? t("record_audio.word", "Word")

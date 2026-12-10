@@ -2367,3 +2367,13 @@ select
   sum(c.seconds)::int
 from public.challenge_study_time c
 group by c.user_id, date_trunc('month', c.day), c.course_id;
+
+-- 72. Recording flags ---------------------------------------------------------------------
+-- An admin recording a deck's audio can flag a word or example sentence that
+-- reads oddly — likely to be rewritten or removed. Flagged ones are left out
+-- of recording sessions (see getDeckRecordingItems) and listed on the admin
+-- "Flagged for recording" page until they're unflagged. Any recording they
+-- already have is kept.
+
+alter table public.words add column if not exists recording_flagged_at timestamptz;
+alter table public.word_examples add column if not exists recording_flagged_at timestamptz;

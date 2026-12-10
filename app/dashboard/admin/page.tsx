@@ -88,6 +88,20 @@ export default async function AdminHubPage() {
           </p>
         </Link>
         <Link
+          href="/dashboard/admin/recording-flags"
+          className="rounded-2xl border border-card-border bg-washi-soft p-6 transition hover:border-ai/40"
+        >
+          <h2 className="font-semibold text-sumi">
+            {t("admin_recording_flags.title", "Flagged for recording")}
+          </h2>
+          <p className="mt-1 text-sm text-sumi-soft">
+            {t(
+              "admin_hub.recording_flags_subtitle",
+              "Words and sentences flagged as reading oddly while recording audio, to fix or remove.",
+            )}
+          </p>
+        </Link>
+        <Link
           href="/dashboard/admin/world"
           className="rounded-2xl border border-card-border bg-washi-soft p-6 transition hover:border-ai/40"
         >
