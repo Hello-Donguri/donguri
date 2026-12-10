@@ -19,6 +19,7 @@ import { LinkedWordsDebug } from "@/components/vocab/linked-words-debug";
 import { Button } from "@/components/ui/button";
 import { LearnComplete } from "@/components/vocab/learn-complete";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { useStudyTime } from "@/lib/study-time";
 
 type LearnSessionProps = {
   // Pooled from every active deck, vocab and grammar together (see
@@ -49,6 +50,8 @@ export const LearnSession = ({ words, courseSlug }: LearnSessionProps) => {
   // Each "Got it" saves in the background so the next card comes up
   // straight away; the quiz waits for all of them (see `finish`).
   const saves = useRef<Promise<unknown>[]>([]);
+  // Time on each lesson card counts towards its deck; the finished screen doesn't.
+  useStudyTime("learn", done ? null : words[index]?.id);
 
   // The learn page only *picks* this batch (it's read-only so it can be
   // prefetched, and refreshing it learns nothing) — a word counts as

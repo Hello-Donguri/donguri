@@ -2278,3 +2278,92 @@ alter table public.words add constraint words_secondary_word_type_check
         'noun', 'uncountable_noun', 'verb', 'irregular_verb', 'adjective', 'adverb', 'pronoun', 'determiner',
         'preposition', 'conjunction', 'interjection', 'phrase', 'numeral', 'particle'
       ));
+
+-- 69. Deck study time ---------------------------------------------------------------------
+-- How long each learner spends on each deck, per UTC day and per kind of
+-- session: 'learn' (lesson cards), 'test' (the post-learn quiz) or 'review'
+-- (the scheduled review queue). Sessions mix decks, so time goes to the deck
+-- of whichever word is on screen. Only counted while the tab is visible and
+-- the learner has done something in the last two minutes (see
+-- lib/study-time.ts); the browser sends it in small batches to
+-- app/api/study-time, which adds to the day's row. Kept when progress is
+-- reset — it's a record of time spent, not progress.
+
+create table if not exists public.deck_study_time (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  language_deck_id uuid not null references public.language_decks (id) on delete cascade,
+  day date not null,
+  mode text not null check (mode in ('learn', 'test', 'review')),
+  seconds integer not null default 0 check (seconds >= 0),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, language_deck_id, day, mode)
+);
+
+create index if not exists deck_study_time_deck_day_idx
+  on public.deck_study_time (language_deck_id, day);
+
+alter table public.deck_study_time enable row level security;
+
+drop policy if exists "Users can view own deck study time" on public.deck_study_time;
+create policy "Users can view own deck study time"
+  on public.deck_study_time for select
+  using (auth.uid() = user_id);
+
+-- 70. Daily challenge study time ----------------------------------------------------------
+-- How long each learner spends chatting with Charles Duck in the daily
+-- challenge, per course and UTC day — the whole chat, including reading his
+-- feedback, but not the end-of-day summary. Counted the same way as
+-- deck_study_time (section 69): only while the tab is visible and the
+-- learner has done something in the last two minutes. Together the two make
+-- up the "hours spent learning" in the header.
+
+create table if not exists public.challenge_study_time (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  course_id uuid not null references public.courses (id) on delete cascade,
+  day date not null,
+  seconds integer not null default 0 check (seconds >= 0),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, course_id, day)
+);
+
+alter table public.challenge_study_time enable row level security;
+
+drop policy if exists "Users can view own challenge study time" on public.challenge_study_time;
+create policy "Users can view own challenge study time"
+  on public.challenge_study_time for select
+  using (auth.uid() = user_id);
+
+-- 71. Monthly study time ------------------------------------------------------------------
+-- Time spent per learner, per deck, per month (the first of the month in
+-- `month`), summed from the daily rows in deck_study_time (section 69) and
+-- challenge_study_time (section 70) — a view, so the monthly figures can't
+-- drift from the daily ones. Charles Duck chats aren't tied to a deck: their
+-- rows have mode 'challenge' and a null language_deck_id, with the course
+-- they were in. Filter on user_id, month and/or language_deck_id, e.g.
+--   select month, sum(seconds) / 3600.0 as hours from study_time_monthly
+--   where user_id = '…' group by month order by month;
+-- security_invoker, so the tables' row level security still applies to
+-- anyone reading it through the API (learners only see their own rows).
+
+create or replace view public.study_time_monthly
+with (security_invoker = true) as
+select
+  t.user_id,
+  date_trunc('month', t.day)::date as month,
+  d.course_id,
+  t.language_deck_id,
+  t.mode,
+  sum(t.seconds)::int as seconds
+from public.deck_study_time t
+join public.language_decks d on d.id = t.language_deck_id
+group by t.user_id, date_trunc('month', t.day), d.course_id, t.language_deck_id, t.mode
+union all
+select
+  c.user_id,
+  date_trunc('month', c.day)::date,
+  c.course_id,
+  null,
+  'challenge',
+  sum(c.seconds)::int
+from public.challenge_study_time c
+group by c.user_id, date_trunc('month', c.day), c.course_id;

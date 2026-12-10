@@ -46,7 +46,7 @@ model Profile {
   // settings. See section 60 of supabase/schema.sql.
   emailFollowed          Boolean                 @default(true) @map("email_followed")
   overtakenEmailedAt     DateTime?               @map("overtaken_emailed_at") @db.Timestamptz(6)
-  role                  String                  @default("user")
+  role                   String                  @default("user")
   createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt              DateTime                @default(now()) @map("updated_at") @db.Timestamptz(6)
   // Total experience points — incremented only by the vocab quiz actions in
@@ -66,6 +66,8 @@ model Profile {
   dailyChallengeAttempts DailyChallengeAttempt[]
   xpEvents               XpEvent[]
   reviewEvents           ReviewEvent[]
+  deckStudyTime          DeckStudyTime[]
+  challengeStudyTime     ChallengeStudyTime[]
   subscription           Subscription?
   badges                 UserBadge[]
   weeklyLeader           WeeklyLeader[]
@@ -109,6 +111,8 @@ model Course {
   languageDecks          LanguageDeck[]
   dailyChallengeAttempts DailyChallengeAttempt[]
   badges                 Badge[]
+
+  challengeStudyTime ChallengeStudyTime[]
 
   @@map("courses")
 }
@@ -164,6 +168,7 @@ model LanguageDeck {
   isStarter     Boolean              @default(false) @map("is_starter")
   course        Course               @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   activations   UserDeckActivation[]
+  studyTime     DeckStudyTime[]
   words         Word[]
 
   @@unique([courseId, position])
@@ -196,53 +201,53 @@ model UserDeckActivation {
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model Word {
-  id               String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  languageDeckId   String                @map("language_deck_id") @db.Uuid
+  id                String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  languageDeckId    String                @map("language_deck_id") @db.Uuid
   // 'vocab' or 'grammar' — a deck's own content mix, not its identity: one
   // deck can hold both. Used to be `LanguageDeck.path` (one type per deck,
   // a "grammar sibling" deck paired by shared position); moved here so a
   // single deck can mix vocab words and grammar points. Defaults to
   // 'vocab' since that's the only content that existed before this column
   // did. See the check constraint in supabase/schema.sql.
-  path             String                @default("vocab")
-  term             String
+  path              String                @default("vocab")
+  term              String
   // The term's US spelling where it differs from the (UK) term — see
   // section 65 of supabase/schema.sql.
-  usSpelling       String?               @map("us_spelling")
-  translation      String
-  exampleSentence  String?               @map("example_sentence")
-  position         Int
-  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-  romanization     String?
-  active           Boolean               @default(true)
-  imageKey         String?               @map("image_key")
-  explanation      String?
-  explanationJa    String?               @map("explanation_ja")
-  categoryId       String?               @map("category_id") @db.Uuid
+  usSpelling        String?               @map("us_spelling")
+  translation       String
+  exampleSentence   String?               @map("example_sentence")
+  position          Int
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  romanization      String?
+  active            Boolean               @default(true)
+  imageKey          String?               @map("image_key")
+  explanation       String?
+  explanationJa     String?               @map("explanation_ja")
+  categoryId        String?               @map("category_id") @db.Uuid
   // Pronunciation recordings on bunny.net, either or both — see section 59
   // of supabase/schema.sql. Null: the browser's read-through is used.
-  audioFemaleKey   String?               @map("audio_female_key")
-  audioMaleKey     String?               @map("audio_male_key")
+  audioFemaleKey    String?               @map("audio_female_key")
+  audioMaleKey      String?               @map("audio_male_key")
   // How many times learners have listened to the word — each recording,
   // and the browser's read-through. See app/api/listens.
-  listensFemale    Int                   @default(0) @map("listens_female")
-  listensMale      Int                   @default(0) @map("listens_male")
-  listensSpeech    Int                   @default(0) @map("listens_speech")
-  wordType         String?               @map("word_type")
+  listensFemale     Int                   @default(0) @map("listens_female")
+  listensMale       Int                   @default(0) @map("listens_male")
+  listensSpeech     Int                   @default(0) @map("listens_speech")
+  wordType          String?               @map("word_type")
   // A second part of speech alongside `wordType` (e.g. an irregular verb
   // that's also a phrase) — see section 56 of supabase/schema.sql.
-  secondaryWordType String?              @map("secondary_word_type")
-  progress         UserWordProgress[]
-  alternateAnswers WordAlternateAnswer[]
-  examples         WordExample[]
-  forms            WordForm[]
-  quizQuestions    WordQuizQuestion[]
-  reviewEvents     ReviewEvent[]
+  secondaryWordType String?               @map("secondary_word_type")
+  progress          UserWordProgress[]
+  alternateAnswers  WordAlternateAnswer[]
+  examples          WordExample[]
+  forms             WordForm[]
+  quizQuestions     WordQuizQuestion[]
+  reviewEvents      ReviewEvent[]
   // Words to meet close together — see WordLink.
-  links            WordLink[]            @relation("WordLinks")
-  linkedFrom       WordLink[]            @relation("WordLinkedFrom")
-  category         WordCategory?         @relation(fields: [categoryId], references: [id], onUpdate: NoAction)
-  languageDeck     LanguageDeck          @relation(fields: [languageDeckId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  links             WordLink[]            @relation("WordLinks")
+  linkedFrom        WordLink[]            @relation("WordLinkedFrom")
+  category          WordCategory?         @relation(fields: [categoryId], references: [id], onUpdate: NoAction)
+  languageDeck      LanguageDeck          @relation(fields: [languageDeckId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([languageDeckId, position])
   @@map("words")
@@ -326,29 +331,29 @@ model WordForm {
 // to one form.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model WordExample {
-  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  wordId       String    @map("word_id") @db.Uuid
-  formId       String?   @map("form_id") @db.Uuid
-  en           String
-  ja           String
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  wordId         String    @map("word_id") @db.Uuid
+  formId         String?   @map("form_id") @db.Uuid
+  en             String
+  ja             String
   // Pronunciation aid for the non-English sentence (e.g. Jyutping for a
   // Cantonese example) — optional, like `Word.romanization`.
-  romanization String?
+  romanization   String?
   // The part of each sentence that is the word itself, when an admin has
   // marked it (bold in the import spreadsheet, or typed in the word
   // editor). Takes priority over the automatic highlighting, for sentences
   // that use a different form than the stored term/translation. Null means
   // "not marked" — fall back to the automatic match.
-  enHighlight  String?   @map("en_highlight")
-  jaHighlight  String?   @map("ja_highlight")
+  enHighlight    String?   @map("en_highlight")
+  jaHighlight    String?   @map("ja_highlight")
   // The sentence (in the language being learnt) recorded in a female and a
   // male voice — bunny.net keys, like Word.audioFemaleKey.
-  audioFemaleKey String? @map("audio_female_key")
-  audioMaleKey   String? @map("audio_male_key")
-  position     Int
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  form         WordForm? @relation(fields: [formId], references: [id], onUpdate: NoAction)
-  word         Word      @relation(fields: [wordId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  audioFemaleKey String?   @map("audio_female_key")
+  audioMaleKey   String?   @map("audio_male_key")
+  position       Int
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  form           WordForm? @relation(fields: [formId], references: [id], onUpdate: NoAction)
+  word           Word      @relation(fields: [wordId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([wordId, position])
   @@map("word_examples")
@@ -467,6 +472,45 @@ model ReviewEvent {
 
   @@index([userId, createdAt], map: "review_events_user_created_at_idx")
   @@map("review_events")
+}
+
+// Time each learner spends on each deck, per UTC day and per kind of
+// session: "learn" (the lesson cards), "test" (the post-learn quiz) or
+// "review" (the scheduled review queue). Sessions mix decks, so time goes
+// to the deck of whichever word is on screen. Counted only while the tab
+// is visible and the learner has done something in the last couple of
+// minutes (see useStudyTime in lib/study-time.ts and app/api/study-time).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model DeckStudyTime {
+  userId         String       @map("user_id") @db.Uuid
+  languageDeckId String       @map("language_deck_id") @db.Uuid
+  day            DateTime     @db.Date
+  mode           String
+  seconds        Int          @default(0)
+  updatedAt      DateTime     @default(now()) @map("updated_at") @db.Timestamptz(6)
+  profile        Profile      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  languageDeck   LanguageDeck @relation(fields: [languageDeckId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([userId, languageDeckId, day, mode])
+  @@index([languageDeckId, day], map: "deck_study_time_deck_day_idx")
+  @@map("deck_study_time")
+}
+
+// Time each learner spends chatting with Charles Duck in the daily
+// challenge, per course and UTC day (see section 70 of supabase/schema.sql
+// and app/api/study-time).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ChallengeStudyTime {
+  userId    String   @map("user_id") @db.Uuid
+  courseId  String   @map("course_id") @db.Uuid
+  day       DateTime @db.Date
+  seconds   Int      @default(0)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  profile   Profile  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([userId, courseId, day])
+  @@map("challenge_study_time")
 }
 
 // A user's Stripe customer and a synced copy of their subscription — see

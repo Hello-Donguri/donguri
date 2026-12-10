@@ -43,6 +43,7 @@ import { InlineLesson, LessonButton, loadLesson } from "@/components/vocab/word-
 import { FlagButton } from "@/components/vocab/flag-button";
 import { parseDonguriConfig, formatXp, type AccessoryId } from "@/lib/levels";
 import { useAnswerSound } from "@/lib/use-answer-sound";
+import { useStudyTime } from "@/lib/study-time";
 
 type ReviewSessionProps = {
   quiz: QuizQuestion[];
@@ -142,6 +143,8 @@ const ReviewSessionQuestions = ({
   const [levelUpInfo, setLevelUpInfo] = useState<LevelUpInfo | null>(null);
 
   const question = quiz[quizIndex];
+  // Time on each question (and its feedback) counts towards its word's deck.
+  useStudyTime("review", finished ? null : question?.wordId);
 
   // `getReviewQueue` (lib/dal.ts) only ever builds these four kinds via
   // `buildTypedQuestion` — narrowing here (rather than a broader

@@ -50,6 +50,7 @@ import { RainbowAvatar } from "@/components/donguri/rainbow-avatar";
 import { ScoreBar } from "@/components/vocab/score-bar";
 import { ChallengeIntroModal } from "@/components/vocab/challenge-intro-modal";
 import type { AccessoryId } from "@/lib/levels";
+import { useStudyTime } from "@/lib/study-time";
 
 // How long Charles's quack plays before his reply appears.
 const QUACK_LEAD_MS = 500;
@@ -228,6 +229,10 @@ function DailyChallengeChat({
     audio.currentTime = 0;
     audio.play().catch(() => {});
   }
+
+  // Time with Charles counts towards the course's study time — the whole
+  // chat, including reading his feedback once it's done.
+  useStudyTime("challenge", courseSlug);
 
   const isComplete = completion !== null;
   // Until this attempt is finished, the page's "Back to course" warns that

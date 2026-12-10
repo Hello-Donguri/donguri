@@ -43,6 +43,7 @@ import { Jyutping, JyutpingInput } from "@/components/vocab/jyutping";
 import { LessonButton, lessonAccent } from "@/components/vocab/word-lesson";
 import { parseDonguriConfig, formatXp, type AccessoryId } from "@/lib/levels";
 import { useAnswerSound } from "@/lib/use-answer-sound";
+import { useStudyTime } from "@/lib/study-time";
 
 // The typed-answer form lives in the card, its Check button below it (like
 // the learn card's "Got it") — tied together by this id.
@@ -111,6 +112,8 @@ export const TestSession = ({
   const [levelUpInfo, setLevelUpInfo] = useState<LevelUpInfo | null>(null);
 
   const question = quiz[quizIndex];
+  // Time on each question (and its feedback) counts towards its word's deck.
+  useStudyTime("test", finished ? null : question?.wordId);
   // How many blanks a "&&&"-marked grammar cloze has — typed in the
   // sentence, every one needed before Check.
   const markedBlanks =

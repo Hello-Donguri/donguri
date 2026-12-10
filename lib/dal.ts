@@ -1581,6 +1581,19 @@ export const getCourseStreak = cache(async (courseSlug: string): Promise<CourseS
 // Every enrolled course's current streak, by slug — for places that aren't
 // inside one course: the header (which picks the course in the URL, or the
 // best one elsewhere) and the dashboard's course list.
+// Every second this learner has spent in learn, test and review sessions
+// and chatting with Charles Duck, across all decks and courses (see
+// deck_study_time, challenge_study_time and useStudyTime).
+export async function getTotalStudySeconds(userId: string): Promise<number> {
+  const [row] = await prisma.$queryRaw<{ seconds: bigint | null }[]>`
+    select
+      (select coalesce(sum(seconds), 0) from public.deck_study_time where user_id = ${userId}::uuid)
+      + (select coalesce(sum(seconds), 0) from public.challenge_study_time where user_id = ${userId}::uuid)
+      as seconds
+  `;
+  return Number(row?.seconds ?? 0);
+}
+
 export const getCourseStreaks = cache(async (): Promise<Record<string, number>> => {
   const user = await requireUser();
   const enrollments = await prisma.courseEnrollment.findMany({

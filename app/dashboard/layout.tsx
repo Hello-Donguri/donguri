@@ -7,7 +7,7 @@ import { ReviewDueNotifier } from "@/components/vocab/review-due-notifier";
 import { Toaster } from "@/components/ui/toast";
 import { GuestBanner } from "@/components/access/guest-banner";
 import { SpellingPreferencePrompt } from "@/components/settings/spelling-preference-field";
-import { getCourseStreaks, getLearningAllowance, getProfile, requireProfile } from "@/lib/dal";
+import { getCourseStreaks, getLearningAllowance, getProfile, getTotalStudySeconds, requireProfile } from "@/lib/dal";
 import { connection } from "next/server";
 import { parseDonguriConfig, type AccessoryId } from "@/lib/levels";
 import { DEFAULT_COURSE_HREF } from "@/lib/default-course";
@@ -56,7 +56,12 @@ async function loadHeader() {
   "use cache: private";
   cacheLife({ stale: 30, revalidate: 60, expire: 300 });
 
-  const [profile, streaks] = await Promise.all([requireProfile(), getCourseStreaks()]);
+  const profile = await requireProfile();
+  const [streaks, studySeconds] = await Promise.all([
+    getCourseStreaks(),
+    // Signed-up learners only — guests don't see their time.
+    profile.is_guest ? null : getTotalStudySeconds(profile.id),
+  ]);
   const equippedAccessory = (parseDonguriConfig(profile.donguriConfig)
     .equippedAccessory ?? null) as AccessoryId | null;
 
@@ -70,6 +75,7 @@ async function loadHeader() {
     equippedAccessory,
     streaks,
     xp: profile.xp,
+    studySeconds,
   };
 }
 
@@ -86,10 +92,11 @@ async function DashboardLogo() {
 }
 
 async function DashboardHeaderActions() {
-  const { profile, equippedAccessory, streaks, xp } = await loadHeader();
+  const { profile, equippedAccessory, streaks, xp, studySeconds } = await loadHeader();
 
   return (
     <HeaderActions
+      studySeconds={studySeconds}
       profile={profile}
       equippedAccessory={equippedAccessory}
       streaks={streaks}

@@ -898,6 +898,8 @@
   "header_stats.day_streak": "日連続学習",
   "header_stats.progress_label": "次のレベルまでの進捗",
   "header_stats.streak_title": "{{count}}日連続学習",
+  "header_stats.study_time": "{{hours}}時間",
+  "header_stats.study_time_title": "学習時間：{{hours}}時間",
   "home.challenge.eyebrow": "デイリーチャレンジ",
   "home.challenge.heading": "そのあと、Charles Duckとのチャットで使ってみましょう。",
   "home.challenge.scores_body": "文法、自然な表現、質問に答えられているか、どれくらい詳しく話せたかを評価します。",

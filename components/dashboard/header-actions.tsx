@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useDismissableMenu } from "@/components/ui/use-dismissable-menu";
 import { AnimatePresence, motion } from "framer-motion";
-import { Award, BookOpen, Bug, ChevronDown, RotateCcw, CreditCard, Flame, GraduationCap, LogIn, LogOut, Mail, Menu, Settings, User, UserPlus, Users, X } from "lucide-react";
+import { Award, BookOpen, Bug, ChevronDown, Clock, RotateCcw, CreditCard, Flame, GraduationCap, LogIn, LogOut, Mail, Menu, Settings, User, UserPlus, Users, X } from "lucide-react";
 import { DonguriAvatar } from "@/components/icons/DonguriAvatar";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { LocaleSwitcher } from "@/components/i18n/locale-switcher";
@@ -32,7 +32,38 @@ type HeaderActionsProps = {
   // in lib/dal.ts) — streaks are per course; see `useHeaderStreak`.
   streaks: Record<string, number>;
   xp: number;
+  // Total time spent in learn, test and review sessions (see
+  // getTotalStudySeconds); null for guests, who don't see it.
+  studySeconds: number | null;
 };
+
+// Hours to show: one decimal place under 100 hours, whole hours after.
+function formatHours(seconds: number): string {
+  const hours = seconds / 3600;
+  return hours < 100 ? hours.toFixed(1) : String(Math.floor(hours));
+}
+
+// Time spent learning, beside the XP pill.
+function HeaderStudyTime({ seconds, compact = false }: { seconds: number; compact?: boolean }) {
+  const t = useTranslations();
+  const hours = formatHours(seconds);
+  const title = t("header_stats.study_time_title", "{{hours}} hours spent learning", { hours });
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1 font-semibold whitespace-nowrap text-sumi",
+        compact ? "text-xs" : "text-sm",
+      )}
+      title={title}
+    >
+      <Clock className={cn("text-sumi-soft", compact ? "h-4 w-4" : "h-5 w-5")} aria-hidden="true" />
+      <span className="sr-only">{title}</span>
+      <span aria-hidden="true" className="tabular-nums">
+        {t("header_stats.study_time", "{{hours}}h", { hours })}
+      </span>
+    </span>
+  );
+}
 
 // The streak the header shows: the course you're in (from the URL), or —
 // anywhere else, like the dashboard — your best current streak.
@@ -434,7 +465,7 @@ function AccountPageLinks({ onNavigate }: { onNavigate: () => void }) {
   );
 }
 
-export function HeaderActions({ profile, equippedAccessory, streaks, xp }: HeaderActionsProps) {
+export function HeaderActions({ profile, equippedAccessory, streaks, xp, studySeconds }: HeaderActionsProps) {
   const t = useTranslations();
   const currentStreak = useHeaderStreak(streaks);
   const [desktopOpen, setDesktopOpen] = useState(false);
@@ -469,6 +500,7 @@ export function HeaderActions({ profile, equippedAccessory, streaks, xp }: Heade
       {/* Desktop */}
       <div className="hidden items-center gap-3 md:flex">
         <HeaderStats currentStreak={currentStreak} xp={xp} />
+        {studySeconds !== null && <HeaderStudyTime seconds={studySeconds} />}
         <ThemeToggle />
         <AdminMenu role={profile.role} />
 
@@ -514,6 +546,7 @@ export function HeaderActions({ profile, equippedAccessory, streaks, xp }: Heade
       {/* Mobile */}
       <div className="relative z-50 flex items-center gap-2 md:hidden">
         <HeaderStats currentStreak={currentStreak} xp={xp} compact />
+        {studySeconds !== null && <HeaderStudyTime seconds={studySeconds} compact />}
         <AdminMenu role={profile.role} />
         <button
           type="button"

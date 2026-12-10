@@ -898,6 +898,8 @@
   "header_stats.day_streak": "day streak",
   "header_stats.progress_label": "Progress to next level",
   "header_stats.streak_title": "{{count}} day streak",
+  "header_stats.study_time": "{{hours}}h",
+  "header_stats.study_time_title": "{{hours}} hours spent learning",
   "home.challenge.eyebrow": "Daily challenge",
   "home.challenge.heading": "Then use it, in a chat with Charles Duck.",
   "home.challenge.scores_body": "Grammar, natural phrasing, whether you answered what he asked, and how much you said.",
