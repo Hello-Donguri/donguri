@@ -6,6 +6,7 @@ import {
   ArrowRight,
   ChevronDown,
   FlaskConical,
+  Hourglass,
   Image as ImageIcon,
   Mars,
   MessageCircle,
@@ -16,7 +17,7 @@ import {
   Volume2,
   type LucideIcon,
 } from "lucide-react";
-import { setCategoryActive, setCategoryStarter, setCategoryTest } from "@/lib/actions/admin-content";
+import { setCategoryActive, setCategoryStarter, setDeckStage, type DeckStage } from "@/lib/actions/admin-content";
 import { useDeleteDeck } from "@/components/admin/use-delete-deck";
 import { ReadinessRing, deckReadiness } from "@/components/admin/readiness-ring";
 import { VisibilityToggle } from "@/components/ui/visibility-toggle";
@@ -29,6 +30,11 @@ import { cn } from "@/lib/utils";
 import type { AdminCategorySummary } from "@/lib/definitions";
 
 type Media = AdminCategorySummary["media"];
+
+// Which section of the page a deck is in (the starter deck aside).
+function stageOf(category: AdminCategorySummary): DeckStage {
+  return category.isTest ? "test" : category.isUpcoming ? "upcoming" : "live";
+}
 
 // Green once everything has it; muted grey until then, so the page isn't
 // a wall of red while recordings are still to come.
@@ -319,13 +325,13 @@ function DeckCover({ category, className }: { category: AdminCategorySummary; cl
 }
 
 // A deck's less-used actions, behind ⋯: make it (or stop it being) the
-// starter deck, move it between live and test, delete it.
+// starter deck, move it between live, upcoming and test, delete it.
 function DeckActionsMenu({
   category,
-  onSetTest,
+  onSetStage,
 }: {
   category: AdminCategorySummary;
-  onSetTest: (isTest: boolean) => void;
+  onSetStage: (stage: DeckStage) => void;
 }) {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
@@ -374,20 +380,29 @@ function DeckActionsMenu({
               ? t("admin_course_decks.unmark_starter", "Remove starter")
               : t("admin_course_decks.mark_starter", "Make starter")}
           </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              onSetTest(!category.isTest);
-            }}
-            className={cn(item, "text-sumi hover:bg-sumi/5")}
-          >
-            <FlaskConical className="h-4 w-4 shrink-0 text-sumi-soft" aria-hidden />
-            {category.isTest
-              ? t("admin_course_decks.mark_live", "Move to live")
-              : t("admin_course_decks.mark_test", "Mark as test")}
-          </button>
+          {(
+            [
+              { stage: "live", Icon: ArrowRight, label: t("admin_course_decks.mark_live", "Move to live") },
+              { stage: "upcoming", Icon: Hourglass, label: t("admin_course_decks.mark_upcoming", "Move to upcoming") },
+              { stage: "test", Icon: FlaskConical, label: t("admin_course_decks.mark_test", "Mark as test") },
+            ] as const
+          )
+            .filter(({ stage }) => stage !== stageOf(category))
+            .map(({ stage, Icon, label }) => (
+              <button
+                key={stage}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  onSetStage(stage);
+                }}
+                className={cn(item, "text-sumi hover:bg-sumi/5")}
+              >
+                <Icon className="h-4 w-4 shrink-0 text-sumi-soft" aria-hidden />
+                {label}
+              </button>
+            ))}
           <div className="my-1 border-t border-card-border" />
           <button
             type="button"
@@ -411,11 +426,11 @@ function DeckActionsMenu({
 function DeckCard({
   category,
   courseSlug,
-  onSetTest,
+  onSetStage,
 }: {
   category: AdminCategorySummary;
   courseSlug: string;
-  onSetTest: (isTest: boolean) => void;
+  onSetStage: (stage: DeckStage) => void;
 }) {
   const t = useTranslations();
   const href = `/dashboard/admin/courses/${courseSlug}/categories/${category.id}`;
@@ -424,7 +439,11 @@ function DeckCard({
     <article
       className={cn(
         "flex flex-col gap-3 rounded-2xl border bg-washi-soft p-4 shadow-sm",
-        category.isTest ? "border-dashed border-sumi/25" : "border-card-border",
+        category.isTest
+          ? "border-dashed border-sumi/25"
+          : category.isUpcoming
+            ? "border-kin/50"
+            : "border-card-border",
       )}
     >
       {/* Title, then size, then tags — so every card reads the same way
@@ -440,8 +459,14 @@ function DeckCard({
             </Link>
           </h3>
           <p className="text-sm text-sumi-soft">{contentCount(category, t)}</p>
-          {(category.isTest || category.tags.length > 0) && (
+          {(category.isTest || category.isUpcoming || category.tags.length > 0) && (
             <div className="mt-2 flex flex-wrap gap-1.5">
+              {category.isUpcoming && (
+                <span className="flex items-center gap-1 rounded-full bg-kin/15 px-2 py-0.5 text-xs font-medium text-acorn">
+                  <Hourglass className="h-3 w-3" aria-hidden />
+                  {t("admin_course_decks.upcoming_badge", "Upcoming")}
+                </span>
+              )}
               {category.isTest && (
                 <span className="flex items-center gap-1 rounded-full bg-neutral-soft px-2 py-0.5 text-xs font-medium text-sumi-soft">
                   <FlaskConical className="h-3 w-3" aria-hidden />
@@ -474,7 +499,7 @@ function DeckCard({
           {t("admin_course_decks.edit_deck", "Edit deck")}
           <ArrowRight className="h-4 w-4" aria-hidden />
         </Button>
-        <DeckActionsMenu category={category} onSetTest={onSetTest} />
+        <DeckActionsMenu category={category} onSetStage={onSetStage} />
       </div>
     </article>
   );
@@ -486,11 +511,11 @@ function DeckCard({
 function StarterDeckPanel({
   category,
   courseSlug,
-  onSetTest,
+  onSetStage,
 }: {
   category: AdminCategorySummary;
   courseSlug: string;
-  onSetTest: (isTest: boolean) => void;
+  onSetStage: (stage: DeckStage) => void;
 }) {
   const t = useTranslations();
   const [expanded, setExpanded] = useState(false);
@@ -528,7 +553,7 @@ function StarterDeckPanel({
           {t("admin_course_decks.media", "Media")}
           <ChevronDown className={cn("h-4 w-4 transition-transform", expanded && "rotate-180")} aria-hidden />
         </button>
-        <DeckActionsMenu category={category} onSetTest={onSetTest} />
+        <DeckActionsMenu category={category} onSetStage={onSetStage} />
       </div>
       {expanded && (
         <div className="flex items-center gap-4 border-t border-card-border px-4 py-3">
@@ -542,47 +567,76 @@ function StarterDeckPanel({
   );
 }
 
+// One of the page's deck sections — always shown with its title, so it's
+// clear where a deck would go — with how ready its decks' media is overall
+// (the same measure as each card's ring; see deckReadiness).
 function DeckSection({
   title,
   subtitle,
+  empty,
   categories,
   courseSlug,
-  onSetTest,
+  onSetStage,
 }: {
   title: string;
   subtitle?: string;
+  empty: string;
   categories: AdminCategorySummary[];
   courseSlug: string;
-  onSetTest: (id: string, isTest: boolean) => void;
+  onSetStage: (id: string, stage: DeckStage) => void;
 }) {
-  if (categories.length === 0) return null;
+  const t = useTranslations();
+  const percent = deckReadiness(sumMedia(categories));
 
   return (
     <section className="flex flex-col gap-3">
-      <div>
-        <h2 className="font-nunito text-xl font-bold text-sumi">
-          {title} <span className="text-base font-semibold text-sumi-soft">{categories.length}</span>
-        </h2>
-        {subtitle && <p className="text-sm text-sumi-soft">{subtitle}</p>}
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-nunito text-xl font-bold text-sumi">
+            {title} <span className="text-base font-semibold text-sumi-soft">{categories.length}</span>
+          </h2>
+          {subtitle && <p className="text-sm text-sumi-soft">{subtitle}</p>}
+        </div>
+        {categories.length > 0 && (
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="text-xs font-semibold text-sumi-soft">
+              {t("admin_course_decks.media_ready", "Media ready")}
+            </span>
+            <ReadinessRing
+              percent={percent}
+              label={t(
+                "admin_course_decks.section_readiness_title",
+                "{{percent}}% of media ready across these decks",
+                { percent },
+              )}
+            />
+          </div>
+        )}
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {categories.map((category) => (
-          <DeckCard
-            key={category.id}
-            category={category}
-            courseSlug={courseSlug}
-            onSetTest={(isTest) => onSetTest(category.id, isTest)}
-          />
-        ))}
-      </div>
+      {categories.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-card-border px-4 py-6 text-center text-sm text-sumi-soft">
+          {empty}
+        </p>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {categories.map((category) => (
+            <DeckCard
+              key={category.id}
+              category={category}
+              courseSlug={courseSlug}
+              onSetStage={(stage) => onSetStage(category.id, stage)}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
 
 // The admin course page's decks: the live decks' media, the starter deck,
-// then the live and test decks. "Mark as test" moves a card across straight
-// away via `useOptimistic`, then reconciles with the server once
-// `setCategoryTest`'s revalidation lands (or moves it back if the action
+// then the live, upcoming and test decks. Moving a deck between them (its ⋯
+// menu) moves the card straight away via `useOptimistic`, then reconciles
+// with the server once `setDeckStage`'s revalidation lands (or moves it back if the action
 // fails).
 export function AdminDeckGrid({
   categories,
@@ -593,22 +647,29 @@ export function AdminDeckGrid({
 }) {
   const t = useTranslations();
   const [, startTransition] = useTransition();
-  const [optimisticCategories, setOptimisticTest] = useOptimistic(
+  const [optimisticCategories, setOptimisticStage] = useOptimistic(
     categories,
-    (current, { id, isTest }: { id: string; isTest: boolean }) =>
-      current.map((category) => (category.id === id ? { ...category, isTest } : category)),
+    (current, { id, stage }: { id: string; stage: DeckStage }) =>
+      current.map((category) =>
+        category.id === id
+          ? { ...category, isTest: stage === "test", isUpcoming: stage === "upcoming" }
+          : category,
+      ),
   );
 
-  const handleSetTest = (id: string, isTest: boolean) => {
+  const handleSetStage = (id: string, stage: DeckStage) => {
     startTransition(async () => {
-      setOptimisticTest({ id, isTest });
-      await setCategoryTest(id, isTest);
+      setOptimisticStage({ id, stage });
+      await setDeckStage(id, stage);
     });
   };
 
   const starterDecks = optimisticCategories.filter((category) => category.isStarter);
-  const liveDecks = optimisticCategories.filter((category) => !category.isStarter && !category.isTest);
-  const testDecks = optimisticCategories.filter((category) => !category.isStarter && category.isTest);
+  const decksIn = (stage: DeckStage) =>
+    optimisticCategories.filter((category) => !category.isStarter && stageOf(category) === stage);
+  const liveDecks = decksIn("live");
+  const upcomingDecks = decksIn("upcoming");
+  const testDecks = decksIn("test");
 
   return (
     <>
@@ -627,7 +688,7 @@ export function AdminDeckGrid({
             key={category.id}
             category={category}
             courseSlug={courseSlug}
-            onSetTest={(isTest) => handleSetTest(category.id, isTest)}
+            onSetStage={(stage) => handleSetStage(category.id, stage)}
           />
         ))
       ) : categories.length > 0 ? (
@@ -641,16 +702,32 @@ export function AdminDeckGrid({
 
       <DeckSection
         title={t("admin_course_decks.live_decks", "Live decks")}
+        empty={t("admin_course_decks.live_decks_empty", "No live decks yet.")}
         categories={liveDecks}
         courseSlug={courseSlug}
-        onSetTest={handleSetTest}
+        onSetStage={handleSetStage}
+      />
+      <DeckSection
+        title={t("admin_course_decks.upcoming_decks", "Upcoming decks")}
+        subtitle={t(
+          "admin_course_decks.upcoming_decks_subtitle",
+          "Going live once they're finished — only admins can see them until then.",
+        )}
+        empty={t(
+          "admin_course_decks.upcoming_decks_empty",
+          "No upcoming decks. Use “Move to upcoming” in a deck's ⋯ menu.",
+        )}
+        categories={upcomingDecks}
+        courseSlug={courseSlug}
+        onSetStage={handleSetStage}
       />
       <DeckSection
         title={t("admin_course_decks.test_decks", "Test decks")}
         subtitle={t("admin_course_decks.test_decks_subtitle", "Only admins can see these — they'll never go live.")}
+        empty={t("admin_course_decks.test_decks_empty", "No test decks.")}
         categories={testDecks}
         courseSlug={courseSlug}
-        onSetTest={handleSetTest}
+        onSetStage={handleSetStage}
       />
     </>
   );

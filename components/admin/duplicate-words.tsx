@@ -56,7 +56,7 @@ export function DuplicateWords({ groups, courseSlug }: { groups: DuplicateWordGr
           <p className="text-xs text-sumi-soft">
             {t(
               "admin_duplicate_words.hint",
-              "Words that appear more than once in the live decks, ignoring case, “to”/“a”/“the” at the start, and UK/US spelling. Check the translations — some may be different meanings on purpose.",
+              "Words that appear more than once in the live decks, ignoring case and “to”/“a”/“the” at the start. Check the translations — some may be different meanings on purpose.",
             )}
           </p>
           <ul className="flex flex-col divide-y divide-card-border">

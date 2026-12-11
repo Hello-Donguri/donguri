@@ -2377,3 +2377,22 @@ group by c.user_id, date_trunc('month', c.day), c.course_id;
 
 alter table public.words add column if not exists recording_flagged_at timestamptz;
 alter table public.word_examples add column if not exists recording_flagged_at timestamptz;
+
+-- 73. Upcoming decks ----------------------------------------------------------------------
+-- A deck that's going live but isn't finished yet (words, pictures or
+-- recordings still to do). Like a test deck, only admins see it in the app;
+-- unlike one, it's meant to go live — the admin course page lists live,
+-- upcoming and test decks separately, each with how ready its media is.
+-- A deck is one or the other, never both.
+
+alter table public.language_decks
+  add column if not exists is_upcoming boolean not null default false;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'language_decks_upcoming_or_test_check') then
+    alter table public.language_decks
+      add constraint language_decks_upcoming_or_test_check check (not (is_upcoming and is_test));
+  end if;
+end;
+$$;

@@ -77,7 +77,7 @@ import {
 import { blankInputs, fillInputs, inputAnswers, stripGrammarMarks } from "@/lib/grammar-marks";
 import { orderLearnCandidates } from "@/lib/learn-order";
 import { isLatinTypeable } from "@/lib/language";
-import { testDeckFilter } from "@/lib/deck-visibility";
+import { RELEASED_DECK, testDeckFilter } from "@/lib/deck-visibility";
 import { levelForXp, parseDonguriConfig, type AccessoryId } from "@/lib/levels";
 import { usesUsSpelling, withPreferredSpelling } from "@/lib/spelling";
 import {
@@ -451,6 +451,7 @@ export const getAdminCategoryOverview = cache(
           active: languageDeck.active,
           tags: languageDeck.tags,
           isTest: languageDeck.isTest,
+          isUpcoming: languageDeck.isUpcoming,
           isStarter: languageDeck.isStarter,
           subheading: languageDeck.subheading,
           coverImage: deckCoverImagePath(languageDeck),
@@ -502,51 +503,32 @@ export type DuplicateWordGroup = {
 };
 
 // The course's vocab words that appear more than once in its live decks —
-// in one deck or across decks — for the admin course page (see DuplicateWords). A word's
-// US spelling counts too, so "colour" in one deck finds "color" in
-// another. Groups come in the course's deck order; `sameDeck` when two
+// in one deck or across decks — for the admin course page (see DuplicateWords).
+// Groups come in the course's deck order; `sameDeck` when two
 // copies share a deck.
 export async function getCourseDuplicateWords(courseSlug: string): Promise<DuplicateWordGroup[]> {
   const words = await prisma.word.findMany({
-    // Only the live decks — not test decks (copies for trying things
+    // Only the live decks — not test or upcoming decks (copies for trying things
     // out) or the starter deck (guests' first words, taken from the others).
-    where: { path: "vocab", languageDeck: { course: { slug: courseSlug }, isTest: false, isStarter: false } },
+    where: { path: "vocab", languageDeck: { course: { slug: courseSlug }, ...RELEASED_DECK, isStarter: false } },
     orderBy: [{ languageDeck: { position: "asc" } }, { position: "asc" }],
     select: {
       id: true,
       term: true,
-      usSpelling: true,
       translation: true,
       active: true,
       languageDeck: { select: { id: true, title: true, active: true } },
     },
   });
 
-  // Words sharing any key end up in one group (a word's term and US
-  // spelling are both its keys).
-  const parent = new Map<string, string>();
-  const find = (id: string): string => {
-    const up = parent.get(id) ?? id;
-    if (up === id) return id;
-    const root = find(up);
-    parent.set(id, root);
-    return root;
-  };
-  const byKey = new Map<string, string>();
-  for (const word of words) {
-    for (const spelling of [word.term, word.usSpelling]) {
-      const key = spelling ? duplicateKey(spelling) : "";
-      if (!key) continue;
-      const other = byKey.get(key);
-      if (other) parent.set(find(word.id), find(other));
-      else byKey.set(key, word.id);
-    }
-  }
-
+  // Words with the same term, compared loosely (see duplicateKey), are one
+  // group. Only the term counts — not a word's US spelling, which can be a
+  // different word altogether ("tin", US "can", isn't the verb "can").
   const groups = new Map<string, typeof words>();
   for (const word of words) {
-    const root = find(word.id);
-    groups.set(root, [...(groups.get(root) ?? []), word]);
+    const key = duplicateKey(word.term);
+    if (!key) continue;
+    groups.set(key, [...(groups.get(key) ?? []), word]);
   }
 
   return [...groups.values()]
@@ -1316,7 +1298,7 @@ const getActiveDeckIds = cache(
 
 function getDefaultDeck(courseId: string) {
   return prisma.languageDeck.findFirst({
-    where: { courseId, active: true, isTest: false, isStarter: false },
+    where: { courseId, active: true, ...RELEASED_DECK, isStarter: false },
     orderBy: { position: "asc" },
     select: { id: true, title: true },
   });
@@ -1431,7 +1413,7 @@ export const getDeckDetail = cache(
 export const getPublicDeckDetail = cache(
   async (courseSlug: string, deckId: string) => {
     const languageDeck = await prisma.languageDeck.findFirst({
-      where: { id: deckId, active: true, isTest: false, isStarter: false, course: { slug: courseSlug, active: true } },
+      where: { id: deckId, active: true, ...RELEASED_DECK, isStarter: false, course: { slug: courseSlug, active: true } },
       include: {
         course: true,
         words: {
@@ -2444,7 +2426,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 function publicLessonWhere(courseSlug: string) {
   return {
     active: true,
-    languageDeck: { active: true, isTest: false, course: { slug: courseSlug, active: true } },
+    languageDeck: { active: true, ...RELEASED_DECK, course: { slug: courseSlug, active: true } },
   } as const;
 }
 

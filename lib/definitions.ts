@@ -1352,6 +1352,8 @@ export type AdminCategorySummary = {
   active: boolean;
   tags: string[];
   isTest: boolean;
+  // Going live but not finished yet (see section 73 of supabase/schema.sql).
+  isUpcoming: boolean;
   // The course's starter deck (see section 66 of supabase/schema.sql).
   isStarter: boolean;
   subheading: string | null;

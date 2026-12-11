@@ -994,9 +994,12 @@ export async function setCategoryActive(languageDeckId: string, active: boolean)
   revalidatePath(`/dashboard/courses/${languageDeck.course.slug}`);
 }
 
-// Marks a deck as a test deck (never going live, admins only — see
-// lib/deck-visibility.ts) or back to a real one.
-export async function setCategoryTest(languageDeckId: string, isTest: boolean): Promise<void> {
+// Moves a deck between the admin course page's sections: live, upcoming
+// (going live but not finished — admins only until then) or test (never
+// going live, admins only). See lib/deck-visibility.ts.
+export type DeckStage = "live" | "upcoming" | "test";
+
+export async function setDeckStage(languageDeckId: string, stage: DeckStage): Promise<void> {
   const profile = await requireProfile();
 
   if (profile.role !== "admin") {
@@ -1005,7 +1008,7 @@ export async function setCategoryTest(languageDeckId: string, isTest: boolean): 
 
   const languageDeck = await prisma.languageDeck.update({
     where: { id: languageDeckId },
-    data: { isTest },
+    data: { isTest: stage === "test", isUpcoming: stage === "upcoming" },
     select: { course: { select: { slug: true } } },
   });
 

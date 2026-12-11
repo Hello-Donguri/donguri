@@ -162,6 +162,9 @@ model LanguageDeck {
   // A deck kept for trying things out that will never go live — only
   // admins ever see it. See section 62 of supabase/schema.sql.
   isTest        Boolean              @default(false) @map("is_test")
+  // Going live but not finished yet — admins only until it is (see
+  // section 73 of supabase/schema.sql and lib/deck-visibility.ts).
+  isUpcoming    Boolean              @default(false) @map("is_upcoming")
   // The three words "Get started" teaches a guest before they sign up —
   // one per course at most, never listed with the other decks. See
   // section 66 of supabase/schema.sql.
