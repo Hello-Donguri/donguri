@@ -19,6 +19,7 @@ import { HintText } from "@/components/vocab/hint-text";
 import { fillInputs, grammarSegments, hasGrammarMarks, inputAnswers, stripGrammarMarks } from "@/lib/grammar-marks";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { useDevMode } from "@/components/dashboard/dev-mode-context";
+import { groupFormsByType, type FormGroup, type FormKind } from "@/lib/word-form-groups";
 
 // The card's accents. Light mode uses the theme's sage green for every
 // card — green border, sage example panel, green highlights — on cream.
@@ -330,24 +331,53 @@ export const WordLesson = ({
   const hasForms = !isGrammar && word.forms.length > 0;
   const hasMoreExamples = moreExamples.length > 0;
 
+  // A word that's more than one type (a noun and a verb) gets a line of
+  // forms for each, headed and lightly tinted per type (see
+  // groupFormsByType); otherwise one plain row, as before.
+  const formGroups = hasForms ? groupFormsByType(word.forms, wordTypes) : [];
+  const splitForms = formGroups.length > 1;
+  const formTiles = (group: FormGroup<(typeof word.forms)[number]>) => (
+    <dl
+      className={`grid grid-cols-1 gap-2 ${group.forms.length > 1 ? "sm:grid-cols-2" : ""} ${FORM_COLUMNS[Math.min(group.forms.length, 6)]}`}
+    >
+      {group.forms.map((form) => (
+        // A column, the value pushed to the bottom, so the words line up
+        // across the row even when a label wraps onto two lines.
+        <div
+          key={form.id}
+          className={`flex flex-col items-center rounded-xl px-4 py-3 text-center ${
+            splitForms ? FORM_TINTS[group.kind ?? "other"].tile : "bg-washi-soft"
+          }`}
+        >
+          <dt className="text-xs text-sumi-soft">
+            {form.labelEn}
+            <span className="opacity-70"> / {form.labelJa}</span>
+          </dt>
+          <dd className="mt-auto pt-0.5 text-lg font-semibold text-sumi">{form.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+
   const formsBlock = hasForms && (
     <div>
       <h3 className="mb-3 font-nunito text-xl font-extrabold text-sumi">{t("learn_session.forms", "Forms")}</h3>
-      <dl
-        className={`grid grid-cols-1 gap-2 ${word.forms.length > 1 ? "sm:grid-cols-2" : ""} ${FORM_COLUMNS[Math.min(word.forms.length, 6)]}`}
-      >
-        {word.forms.map((form) => (
-          // A column, the value pushed to the bottom, so the words line up
-          // across the row even when a label wraps onto two lines.
-          <div key={form.id} className="flex flex-col items-center rounded-xl bg-washi-soft px-4 py-3 text-center">
-            <dt className="text-xs text-sumi-soft">
-              {form.labelEn}
-              <span className="opacity-70"> / {form.labelJa}</span>
-            </dt>
-            <dd className="mt-auto pt-0.5 text-lg font-semibold text-sumi">{form.value}</dd>
-          </div>
-        ))}
-      </dl>
+      {splitForms ? (
+        <div className="flex flex-col gap-4">
+          {formGroups.map((group) => (
+            <div key={group.kind ?? "other"}>
+              <p
+                className={`mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] ${FORM_TINTS[group.kind ?? "other"].label}`}
+              >
+                {group.type ? wordTypeLabel(group.type, t) : t("learn_session.other_forms", "Other forms")}
+              </p>
+              {formTiles(group)}
+            </div>
+          ))}
+        </div>
+      ) : (
+        formGroups[0] && formTiles(formGroups[0])
+      )}
     </div>
   );
 
@@ -404,6 +434,19 @@ function splitExplanation(text: string): { lead: string; tip: string | null } {
 }
 
 const MORE_EXAMPLES_SHOWN = 2;
+
+// When a word's forms are split by type: each type's tiles get a light
+// tint and its heading the matching colour — the same per type on every
+// lesson, so verbs always look like verbs.
+const FORM_TINTS: Record<FormKind | "other", { tile: string; label: string }> = {
+  noun: { tile: "bg-ai-soft/60", label: "text-ai-dark" },
+  verb: { tile: "bg-sakura-soft/60", label: "text-sakura-dark" },
+  adjective: { tile: "bg-kin/15", label: "text-acorn" },
+  adverb: { tile: "bg-matcha-soft/60", label: "text-matcha-dark" },
+  pronoun: { tile: "bg-neutral-soft", label: "text-sumi-soft" },
+  preposition: { tile: "bg-neutral-soft", label: "text-sumi-soft" },
+  other: { tile: "bg-washi-soft", label: "text-sumi-soft" },
+};
 
 // The forms row splits the full width evenly between however many forms
 // there are (up to six a row), written out so Tailwind finds each class.

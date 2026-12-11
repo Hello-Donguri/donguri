@@ -1194,6 +1194,7 @@
   "learn_session.more_examples": "もっと例文を見る",
   "learn_session.more_examples_title": "もっと例文を見る",
   "learn_session.nicely_done": "よくできました！",
+  "learn_session.other_forms": "その他の形",
   "learn_session.point_progress": "{{total}}個中{{current}}個目のポイント",
   "learn_session.ready_for_quiz": "どれくらい覚えられたか、さっそく確認してみましょう。",
   "learn_session.show_fewer_examples": "例文を少なく表示",
