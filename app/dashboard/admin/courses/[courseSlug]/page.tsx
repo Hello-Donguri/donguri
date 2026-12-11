@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireAdminProfile, getAdminCategoryOverview, getCourseDuplicateWords } from "@/lib/dal";
 import { AdminDeckGrid } from "@/components/admin/admin-deck-grid";
 import { DuplicateWords } from "@/components/admin/duplicate-words";
+import { AdminWordSearch } from "@/components/admin/admin-word-search";
 import { BatchWordImages } from "@/components/admin/batch-word-images";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,8 @@ export default async function AdminCourseCategoriesPage({ params }: PageProps) {
       {categories.length === 0 && (
         <p className="text-sumi-soft">{t("admin_course_decks.no_decks", "No decks yet.")}</p>
       )}
+
+      {categories.length > 0 && <AdminWordSearch courseSlug={courseSlug} />}
 
       {categories.length > 0 && <DuplicateWords groups={duplicates} courseSlug={courseSlug} />}
 

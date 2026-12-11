@@ -1,0 +1,150 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { EyeOff, Loader2, Search, X } from "lucide-react";
+import { searchCourseWords, type AdminWordSearchResult } from "@/lib/actions/admin-word-search";
+import { useTranslations } from "@/components/i18n/locale-provider";
+import { cn } from "@/lib/utils";
+
+// How long typing has to pause before searching.
+const DEBOUNCE_MS = 250;
+
+// The admin course page's word search: finds words in any of the course's
+// decks by term, translation or US spelling as you type (see
+// searchCourseWords), each linking to its card on its deck's admin page.
+export function AdminWordSearch({ courseSlug }: { courseSlug: string }) {
+  const t = useTranslations();
+  const [query, setQuery] = useState("");
+  const [searched, setSearched] = useState<{
+    query: string;
+    results: AdminWordSearchResult[];
+    more: boolean;
+  } | null>(null);
+  const [loading, setLoading] = useState(false);
+  // Only the latest search's answer is shown, however the replies arrive.
+  const latest = useRef(0);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (!q) return;
+    const id = ++latest.current;
+    const timer = window.setTimeout(() => {
+      setLoading(true);
+      searchCourseWords(courseSlug, q)
+        .then((found) => {
+          if (latest.current === id) setSearched({ query: q, ...found });
+        })
+        .catch(() => {
+          if (latest.current === id) setSearched({ query: q, results: [], more: false });
+        })
+        .finally(() => {
+          if (latest.current === id) setLoading(false);
+        });
+    }, DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [query, courseSlug]);
+
+  const clear = () => {
+    latest.current++;
+    setQuery("");
+    setSearched(null);
+    setLoading(false);
+  };
+
+  const stageLabel: Record<AdminWordSearchResult["deck"]["stage"], string | null> = {
+    live: null,
+    upcoming: t("admin_course_decks.upcoming_badge", "Upcoming"),
+    test: t("admin_course_decks.test_badge", "Test"),
+    starter: t("admin_word_search.starter", "Starter"),
+  };
+  const showResults = query.trim() !== "" && searched !== null;
+
+  return (
+    <section className="flex flex-col gap-2">
+      <div className="relative">
+        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-sumi-soft" />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            if (!event.target.value.trim()) clear();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") clear();
+          }}
+          placeholder={t("admin_word_search.placeholder", "Search words in this course…")}
+          aria-label={t("admin_word_search.label", "Search words")}
+          className="w-full rounded-2xl border border-card-border bg-washi-soft py-2.5 pr-10 pl-10 text-sm text-sumi outline-none transition placeholder:text-sumi-soft/70 focus:border-ai focus:ring-2 focus:ring-ai-soft [&::-webkit-search-cancel-button]:hidden"
+        />
+        {loading ? (
+          <Loader2 aria-hidden className="absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 animate-spin text-ai" />
+        ) : (
+          query && (
+            <button
+              type="button"
+              onClick={clear}
+              aria-label={t("admin_word_search.clear", "Clear search")}
+              className="absolute top-1/2 right-2.5 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-sumi-soft transition hover:bg-sumi/5 hover:text-sumi"
+            >
+              <X aria-hidden className="h-4 w-4" />
+            </button>
+          )
+        )}
+      </div>
+
+      {showResults && (
+        <div className="rounded-2xl border border-card-border bg-washi-soft">
+          {searched.results.length === 0 ? (
+            <p className="px-4 py-3 text-sm text-sumi-soft">
+              {t("admin_word_search.no_results", "No words match “{{query}}”.", { query: searched.query })}
+            </p>
+          ) : (
+            <>
+              <ul className="flex max-h-96 flex-col divide-y divide-card-border overflow-y-auto">
+                {searched.results.map((word) => {
+                  const hidden = !word.active || !word.deck.active;
+                  const stage = stageLabel[word.deck.stage];
+                  return (
+                    <li key={word.id}>
+                      <Link
+                        href={`/dashboard/admin/courses/${courseSlug}/categories/${word.deck.id}#word-${word.id}`}
+                        className={cn(
+                          "flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm transition hover:bg-ghost-hover",
+                          hidden && "opacity-60",
+                        )}
+                      >
+                        <span className="font-semibold text-sumi" translate="no">
+                          {word.term}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-sumi-soft">{word.translation}</span>
+                        <span className="flex shrink-0 items-center gap-1.5 text-xs text-sumi-soft">
+                          {hidden && <EyeOff aria-hidden className="h-3 w-3" />}
+                          {word.path === "grammar" && (
+                            <span className="rounded-full bg-matcha-soft px-2 py-0.5 font-medium text-matcha-dark">
+                              {t("admin_word_search.grammar", "Grammar")}
+                            </span>
+                          )}
+                          {stage && (
+                            <span className="rounded-full bg-neutral-soft px-2 py-0.5 font-medium">{stage}</span>
+                          )}
+                          <span className="font-medium text-sumi">{word.deck.title}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+              {searched.more && (
+                <p className="border-t border-card-border px-4 py-2 text-xs text-sumi-soft">
+                  {t("admin_word_search.more", "Showing the first 50 — type more to narrow it down.")}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
