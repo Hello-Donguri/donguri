@@ -3,7 +3,7 @@ import * as z from "zod";
 // importing anything that isn't a type from here bundles zod into the page.
 export * from "@/lib/options";
 import type { AccessTier } from "@/lib/access";
-import type { AccessoryId } from "@/lib/levels";
+import type { Outfit } from "@/lib/levels";
 import {
   LEARNING_REASONS,
   NATIVE_LANGUAGES,
@@ -1481,14 +1481,14 @@ export type PublicProfile = {
   currentStreak: number;
   longestStreak: number;
   activeToday: boolean;
-  equippedAccessory: AccessoryId | null;
+  outfit: Outfit;
   // Only ever true when `isSelf` — nobody else can load a hidden profile.
   hidden: boolean;
   isSelf: boolean;
   followers: number;
   following: number;
-  recentFollowers?: (AccessoryId | null)[];
-  recentFollowing?: (AccessoryId | null)[];
+  recentFollowers?: Outfit[];
+  recentFollowing?: Outfit[];
   // The viewer follows them / they follow the viewer — for the Follow /
   // Follow back / Following button.
   viewerFollows: boolean;
@@ -1502,8 +1502,8 @@ export type FollowCounts = {
   following: number;
   // The Donguris of the latest few on each side, for the counts' little
   // avatar stacks — absent where only the numbers are needed.
-  recentFollowers?: (AccessoryId | null)[];
-  recentFollowing?: (AccessoryId | null)[];
+  recentFollowers?: Outfit[];
+  recentFollowing?: Outfit[];
 };
 
 // One person in a followers / following list.
@@ -1511,7 +1511,7 @@ export type FollowUser = {
   id: string;
   // Their handle; null for the few who never picked one.
   username: string | null;
-  equippedAccessory: AccessoryId | null;
+  outfit: Outfit;
   level: number;
   profileHref: string | null;
   // Whether the viewer follows them — Following, or Follow / Follow back.
@@ -1529,7 +1529,7 @@ export type LeaderboardEntry = {
   xp: number;
   // XP earned in the trailing 7 days — what the leaderboard ranks by.
   weeklyXp: number;
-  equippedAccessory: AccessoryId | null;
+  outfit: Outfit;
   isSelf: boolean;
   // Their profile page, or null when they've hidden it (from everyone but
   // themselves) or never picked a username.

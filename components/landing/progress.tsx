@@ -22,7 +22,7 @@ export function Progress({ t }: { t: TFunction }) {
         outfitsTitle: t("home.progress.outfits_title", "Level up, dress up"),
         outfitsBody: t(
           "home.progress.outfits_body",
-          "Every level unlocks a new outfit for your Donguri — from a mohawk to a full dinosaur suit.",
+          "Every level lets you choose new clothes for your Donguri — hats, tops, shoes and more.",
         ),
         level: t("home.progress.level", "Level 7"),
         nextLevel: t("home.progress.next_level", "Level 8"),

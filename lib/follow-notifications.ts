@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
 import { newFollowerEmail } from "@/lib/emails/new-follower";
-import { levelForXp } from "@/lib/levels";
+import { getLevelForXp } from "@/lib/avatar";
 
 // Emails `followedId` that `followerId` just followed them — unless they've
 // turned these off (Profile.emailFollowed), are a guest with no inbox, or
@@ -35,7 +35,7 @@ async function sendNewFollowerEmail(followerId: string, followedId: string): Pro
       to: followed.email,
       name: followed.firstName ?? followed.username ?? "there",
       follower: follower.username,
-      followerLevel: levelForXp(follower.xp),
+      followerLevel: await getLevelForXp(follower.xp),
       followerXp: follower.xp,
       alreadyFollowing: followsBack > 0,
     }),

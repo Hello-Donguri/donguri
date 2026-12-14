@@ -22,7 +22,7 @@ import {
 import { DonguriAvatar } from "@/components/icons/DonguriAvatar";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { markTourSeen } from "@/lib/actions/profile";
-import type { AccessoryId } from "@/lib/levels";
+import type { Outfit } from "@/lib/levels";
 import { cn } from "@/lib/utils";
 
 // Dispatched on window by TourButton to take the tour again.
@@ -123,7 +123,7 @@ const STEPS: Step[] = [
     titleKey: "tour.xp_title",
     title: "Earn XP",
     bodyKey: "tour.xp_body",
-    body: "Every correct answer earns XP. Level up to unlock new outfits for me!",
+    body: "Every correct answer earns XP. Level up to choose new clothes for me!",
   },
   {
     id: "words",
@@ -229,13 +229,13 @@ export function AppTour({
   autoStart,
   askFirst = false,
   name,
-  equippedAccessory,
+  outfit,
   stats,
 }: {
   autoStart: boolean;
   askFirst?: boolean;
   name: string;
-  equippedAccessory: AccessoryId | null;
+  outfit: Outfit;
   stats: TourStat[];
 }) {
   const t = useTranslations();
@@ -407,7 +407,7 @@ export function AppTour({
               animate={{ y: 0, rotate: 0, opacity: 1 }}
               transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 260, damping: 14 }}
             >
-              <DonguriAvatar equippedAccessory={equippedAccessory} className="h-16 w-auto drop-shadow-md" />
+              <DonguriAvatar outfit={outfit} className="h-16 w-auto drop-shadow-md" />
             </motion.div>
 
             <button

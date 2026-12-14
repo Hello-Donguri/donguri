@@ -15,8 +15,8 @@ import {
   streakBonusXp,
   toUTCDateString,
 } from "@/lib/srs";
-import { levelForXp, parseDonguriConfig, type AccessoryId } from "@/lib/levels";
-import { unlockEarnedAccessories } from "@/lib/accessory-unlocks";
+import { parseDonguriConfig } from "@/lib/levels";
+import { getLevelUpState } from "@/lib/avatar";
 import { scheduleWeeklyCrownCheck } from "@/lib/weekly-crown";
 import type { OptionMeaning, QuizDirection } from "@/lib/definitions";
 import { isLatinTypeable } from "@/lib/language";
@@ -923,10 +923,10 @@ export async function completeQuiz(
   xp: number;
   bonusAwarded: boolean;
   streakBonus: number;
-  previousLevel: number;
-  newLevel: number;
-  newlyUnlockedAccessories: AccessoryId[];
-  unlockedAccessories: AccessoryId[];
+  // A level reached that the learner hasn't been shown yet — null when
+  // there's none, or it was already shown (e.g. by the course page after an
+  // earlier session they left early), so it's never shown twice.
+  levelUp: { newLevel: number } | null;
 }> {
   const user = await requireLearner();
 
@@ -956,15 +956,8 @@ export async function completeQuiz(
 
   const xp = await awardXp(user.id, (perfect ? 5 : 0) + streakBonus);
 
-  const previousLevel = levelForXp(initialXp);
-  const newLevel = levelForXp(xp);
-
-  // Unlocks whatever this XP has reached, including a level crossed by an
-  // answer earlier in the session. Empty if it was already claimed (e.g. by
-  // the course page after an earlier session the learner left early) — the
-  // sessions show the level-up modal only when something new unlocked here,
-  // so it's never shown twice.
-  const { newlyUnlockedAccessories, unlockedAccessories } = await unlockEarnedAccessories(user.id, xp);
+  // Including a level crossed by an answer earlier in the session.
+  const { level, levelUpUnseen } = await getLevelUpState(user.id, xp);
 
   // Deliberately NOT revalidating here (see `refreshDashboardHeader` below)
   // — a level-up modal may still be showing, and revalidating now was
@@ -978,10 +971,7 @@ export async function completeQuiz(
     xp,
     bonusAwarded: perfect,
     streakBonus,
-    previousLevel,
-    newLevel,
-    newlyUnlockedAccessories,
-    unlockedAccessories,
+    levelUp: levelUpUnseen ? { newLevel: level } : null,
   };
 }
 
@@ -1190,17 +1180,17 @@ export async function resetCourseProgress(courseId: string): Promise<void> {
       where: { userId: user.id, word: { languageDeck: { courseId } } },
     }),
     prisma.dailyChallengeAttempt.deleteMany({ where: { userId: user.id, courseId } }),
+    // Clothing is chosen with levels' picks, so it goes with the XP.
+    prisma.userAvatarItem.deleteMany({ where: { userId: user.id } }),
   ]);
 
   await prisma.profile.update({
     where: { id: user.id },
     data: {
       xp: 0,
-      // Accessories are gated by XP/level, so resetting back to 0 XP also
-      // clears which ones are unlocked/equipped — otherwise the header
-      // would show "Lv 0" while still wearing a costume that requires
-      // Lv 1+. Other hand-edited keys in the JSON blob are left alone.
-      donguriConfig: { ...config, unlockedAccessories: [], equippedAccessory: null },
+      // Back to level 0, so no level-up counts as seen any more. Other
+      // hand-edited keys in the JSON blob are left alone.
+      donguriConfig: { ...config, celebratedLevel: 0 },
     },
   });
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BookOpen, Flame, Sparkles, TrendingUp } from "lucide-react";
 import { DonguriAvatar } from "@/components/icons/DonguriAvatar";
 import { levelRingClass } from "@/components/donguri/level-ring";
-import type { AccessoryId } from "@/lib/levels";
+import type { Outfit } from "@/lib/levels";
 import { cn } from "@/lib/utils";
 
 type Stat = { key: string; label: string; value: string };
@@ -20,7 +20,7 @@ const STAT_ICONS: Record<string, React.ReactNode> = {
 // so the action cards start near the top of the page. Donguri itself opens
 // the full profile.
 export function ProfileSnapshot({
-  equippedAccessory,
+  outfit,
   level,
   levelLabel,
   stats,
@@ -30,7 +30,7 @@ export function ProfileSnapshot({
   follows,
   today,
 }: {
-  equippedAccessory: AccessoryId | null;
+  outfit: Outfit;
   level: number;
   levelLabel: string;
   // Words, streak, XP, XP this week — keyed for their icons.
@@ -72,7 +72,7 @@ export function ProfileSnapshot({
             {/* The bob on a wrapper, so it never fights the plain mascot's
                 own animation. */}
             <div className="profile-bob">
-              <DonguriAvatar equippedAccessory={equippedAccessory} className="h-16 w-16" />
+              <DonguriAvatar outfit={outfit} className="h-16 w-16" />
             </div>
           </div>
           <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 -rotate-3 rounded-full bg-acorn px-2 py-0.5 font-nunito text-xs font-extrabold whitespace-nowrap text-ink-on-dark ring-2 ring-washi-soft">

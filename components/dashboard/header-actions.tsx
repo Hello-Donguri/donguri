@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useDismissableMenu } from "@/components/ui/use-dismissable-menu";
 import { AnimatePresence, motion } from "framer-motion";
-import { Award, BookOpen, Bug, ChevronDown, Clock, RotateCcw, CreditCard, Flame, GraduationCap, LogIn, LogOut, Mail, Menu, Settings, User, UserPlus, Users, X } from "lucide-react";
+import { Award, BarChart3, BookOpen, Bug, ChevronDown, Flag, Shirt, Clock, RotateCcw, CreditCard, Flame, GraduationCap, LogIn, LogOut, Mail, Menu, Settings, User, UserPlus, Users, X } from "lucide-react";
 import { DonguriAvatar } from "@/components/icons/DonguriAvatar";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { LocaleSwitcher } from "@/components/i18n/locale-switcher";
@@ -14,7 +14,8 @@ import { useDevMode } from "@/components/dashboard/dev-mode-context";
 import { logout } from "@/lib/actions/auth";
 import { resetDailyChallengeToday } from "@/lib/actions/daily-challenge";
 import { sendTestCrownEmail, type TestEmailResult } from "@/lib/actions/dev-emails";
-import { levelForXp, xpRangeForLevel, type AccessoryId } from "@/lib/levels";
+import type { Outfit } from "@/lib/levels";
+import { useLevel } from "@/components/levels/levels-context";
 import type { UserRole } from "@/lib/definitions";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +28,7 @@ type HeaderActionsProps = {
     // sign-up and log-in instead of account pages.
     isGuest: boolean;
   };
-  equippedAccessory: AccessoryId | null;
+  outfit: Outfit;
   // Each enrolled course's current streak by slug (see `getCourseStreaks`
   // in lib/dal.ts) — streaks are per course; see `useHeaderStreak`.
   streaks: Record<string, number>;
@@ -89,8 +90,7 @@ function HeaderStats({
   compact?: boolean;
 }) {
   const t = useTranslations();
-  const level = levelForXp(xp);
-  const { min, max } = xpRangeForLevel(level);
+  const { level, min, max } = useLevel(xp);
   const progress = max === null ? 1 : (xp - min) / (max - min);
   const displayXp = Number.isInteger(xp) ? xp : xp.toFixed(1);
 
@@ -232,6 +232,14 @@ function AdminMenu({ role, className }: { role: UserRole; className?: string }) 
             className="absolute right-0 top-full z-50 mt-2 w-64 origin-top-right rounded-2xl border border-card-border bg-washi p-2 shadow-xl"
           >
             <Link
+              href="/dashboard/admin/analytics"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sumi transition hover:bg-sumi/5"
+            >
+              <BarChart3 className="h-4 w-4 text-sumi-soft" aria-hidden="true" />
+              {t("admin_analytics.title", "Analytics")}
+            </Link>
+            <Link
               href="/dashboard/admin/courses"
               onClick={() => setOpen(false)}
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sumi transition hover:bg-sumi/5"
@@ -254,6 +262,22 @@ function AdminMenu({ role, className }: { role: UserRole; className?: string }) 
             >
               <Award className="h-4 w-4 text-sumi-soft" aria-hidden="true" />
               {t("admin_badges.title", "Badges")}
+            </Link>
+            <Link
+              href="/dashboard/admin/avatar"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sumi transition hover:bg-sumi/5"
+            >
+              <Shirt className="h-4 w-4 text-sumi-soft" aria-hidden="true" />
+              {t("admin_hub.avatar_title", "Avatar and levels")}
+            </Link>
+            <Link
+              href="/dashboard/admin/recording-flags"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sumi transition hover:bg-sumi/5"
+            >
+              <Flag className="h-4 w-4 text-sumi-soft" aria-hidden="true" />
+              {t("admin_recording_flags.title", "Flagged for recording")}
             </Link>
 
             <div className="my-1 border-t border-card-border" />
@@ -431,7 +455,7 @@ function AccountLinks({
   );
 }
 
-// Profile, settings and membership — only for real accounts.
+// Profile, wardrobe, settings and membership — only for real accounts.
 function AccountPageLinks({ onNavigate }: { onNavigate: () => void }) {
   const t = useTranslations();
 
@@ -444,6 +468,14 @@ function AccountPageLinks({ onNavigate }: { onNavigate: () => void }) {
       >
         <User className="h-4 w-4 text-sumi-soft" aria-hidden="true" />
         {t("dashboard_layout.profile", "Profile")}
+      </Link>
+      <Link
+        href="/dashboard/wardrobe"
+        onClick={onNavigate}
+        className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sumi transition hover:bg-sumi/5"
+      >
+        <Shirt className="h-4 w-4 text-sumi-soft" aria-hidden="true" />
+        {t("dashboard_layout.wardrobe", "Wardrobe")}
       </Link>
       <Link
         href="/dashboard/settings"
@@ -465,7 +497,7 @@ function AccountPageLinks({ onNavigate }: { onNavigate: () => void }) {
   );
 }
 
-export function HeaderActions({ profile, equippedAccessory, streaks, xp, studySeconds }: HeaderActionsProps) {
+export function HeaderActions({ profile, outfit, streaks, xp, studySeconds }: HeaderActionsProps) {
   const t = useTranslations();
   const currentStreak = useHeaderStreak(streaks);
   const [desktopOpen, setDesktopOpen] = useState(false);
@@ -513,7 +545,7 @@ export function HeaderActions({ profile, equippedAccessory, streaks, xp, studySe
             aria-label={t("dashboard_layout.account_menu", "Account menu")}
             className="block h-10 w-10 shrink-0 rounded-lg transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ai"
           >
-            <DonguriAvatar equippedAccessory={equippedAccessory} className="h-10 w-10" />
+            <DonguriAvatar outfit={outfit} className="h-10 w-10" />
           </button>
 
           <AnimatePresence>
@@ -527,7 +559,7 @@ export function HeaderActions({ profile, equippedAccessory, streaks, xp, studySe
                 className="absolute right-0 top-full z-50 mt-2 w-72 origin-top-right rounded-2xl border border-card-border bg-washi p-2 shadow-xl"
               >
                 <div className="flex items-center gap-3 rounded-xl px-3 py-2.5">
-                  <DonguriAvatar equippedAccessory={equippedAccessory} className="h-11 w-11 shrink-0" />
+                  <DonguriAvatar outfit={outfit} className="h-11 w-11 shrink-0" />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-sumi">{displayName}</p>
                     <p className="truncate text-xs text-sumi-soft">{subtitle}</p>
@@ -589,7 +621,7 @@ export function HeaderActions({ profile, equippedAccessory, streaks, xp, studySe
               className="absolute inset-x-0 top-full z-50 border-b border-card-border bg-washi p-4 shadow-xl md:hidden"
             >
               <div className="flex items-center gap-3 rounded-xl px-3 py-2.5">
-                <DonguriAvatar equippedAccessory={equippedAccessory} className="h-12 w-12 shrink-0" />
+                <DonguriAvatar outfit={outfit} className="h-12 w-12 shrink-0" />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-sumi">{displayName}</p>
                   <p className="truncate text-xs text-sumi-soft">{subtitle}</p>

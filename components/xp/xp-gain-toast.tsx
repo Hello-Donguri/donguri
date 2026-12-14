@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "framer-motion";
 import { formatXp, levelForXp } from "@/lib/levels";
+import { useLevelThresholds } from "@/components/levels/levels-context";
 import { useTranslations } from "@/components/i18n/locale-provider";
 
 // How long the pill stays up, counting included, before it drops away —
@@ -62,6 +63,7 @@ export function XpGainPill({
   delay?: number;
 }) {
   const t = useTranslations();
+  const thresholds = useLevelThresholds();
   const reduceMotion = useReducedMotion();
   const count = useMotionValue(gain.from);
   const [display, setDisplay] = useState(reduceMotion ? gain.to : gain.from);
@@ -92,7 +94,7 @@ export function XpGainPill({
   return (
     <div className="inline-flex items-center gap-2 rounded-full bg-pill px-3 py-1.5 text-pill-foreground shadow-lg">
       <span className="rounded-full bg-pill-accent px-1.5 py-0.5 text-[10px] font-bold text-pill-accent-foreground">
-        {t("xp_counter.level", "Lv {{level}}", { level: levelForXp(display) })}
+        {t("xp_counter.level", "Lv {{level}}", { level: levelForXp(display, thresholds) })}
       </span>
       <span className="inline-flex font-mono text-sm font-bold tabular-nums">
         <span className="inline-block text-right" style={{ minWidth: wholeWidth }}>

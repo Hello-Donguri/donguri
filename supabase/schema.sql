@@ -2396,3 +2396,112 @@ begin
   end if;
 end;
 $$;
+
+-- 74. Avatar clothing ---------------------------------------------------------------------
+-- Donguri's look is built from clothing layered over the mascot, replacing
+-- the old one-picture-per-costume accessories (which lived only in
+-- profiles.donguri_config and lib/levels.ts).
+--
+-- avatar_levels: the XP each level starts at, and how many clothing items
+-- reaching it lets a learner choose — edited on the admin "Avatar" page.
+-- A learner's level is how many levels' xp_required their XP has reached.
+--
+-- avatar_items: each piece of clothing — its type (`slot`), the level it's
+-- available from, its image (on bunny.net), and where it sits on the
+-- mascot: `x`/`y` its centre as fractions of the mascot's width/height,
+-- `scale` its size as a fraction of the mascot's width. Hidden (`active`
+-- false) ones can't be chosen any more; learners who own them keep them.
+--
+-- user_avatar_items: what each learner owns — chosen with their level's
+-- picks from items at or below their level — and whether they're wearing
+-- it. One worn item per slot, and a full_body item instead of a top and
+-- bottoms (enforced by lib/actions/donguri.ts).
+
+create table if not exists public.avatar_levels (
+  level integer primary key check (level >= 1),
+  xp_required numeric not null check (xp_required >= 0),
+  picks integer not null default 1 check (picks >= 0)
+);
+
+insert into public.avatar_levels (level, xp_required, picks) values
+  (1, 10, 1), (2, 50, 1), (3, 120, 1), (4, 250, 1), (5, 400, 1)
+on conflict (level) do nothing;
+
+create table if not exists public.avatar_items (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  slot text not null check (slot in ('head', 'eyes', 'nose', 'mouth', 'top', 'bottoms', 'feet', 'full_body')),
+  level integer not null default 1 check (level >= 1),
+  image_key text not null,
+  x double precision not null default 0.5,
+  y double precision not null default 0.5,
+  scale double precision not null default 0.4 check (scale > 0),
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.user_avatar_items (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  item_id uuid not null references public.avatar_items (id) on delete cascade,
+  worn boolean not null default false,
+  acquired_at timestamptz not null default now(),
+  primary key (user_id, item_id)
+);
+
+create index if not exists user_avatar_items_worn_idx
+  on public.user_avatar_items (user_id) where worn;
+
+alter table public.avatar_levels enable row level security;
+alter table public.avatar_items enable row level security;
+alter table public.user_avatar_items enable row level security;
+
+drop policy if exists "Anyone can view avatar levels" on public.avatar_levels;
+create policy "Anyone can view avatar levels" on public.avatar_levels for select using (true);
+drop policy if exists "Anyone can view avatar items" on public.avatar_items;
+create policy "Anyone can view avatar items" on public.avatar_items for select using (true);
+drop policy if exists "Users can view own avatar items" on public.user_avatar_items;
+create policy "Users can view own avatar items" on public.user_avatar_items for select using (auth.uid() = user_id);
+
+-- The old accessories are retired: their keys come out of every profile's
+-- donguri_config, and each learner's current level is recorded as already
+-- celebrated, so nobody gets a level-up pop-up for a level they reached
+-- before this — they choose their clothing from the profile page instead.
+update public.profiles p
+set donguri_config =
+  (coalesce(p.donguri_config, '{}'::jsonb) - 'unlockedAccessories' - 'equippedAccessory' - 'canChooseOutfit')
+  || jsonb_build_object('celebratedLevel', (select count(*) from public.avatar_levels l where l.xp_required <= p.xp))
+where jsonb_typeof(p.donguri_config) = 'object'
+  and p.donguri_config ?| array['unlockedAccessories', 'equippedAccessory', 'canChooseOutfit'];
+
+-- 75. Belt clothing type ------------------------------------------------------------------
+-- A belt, drawn over the top, bottoms or full-body item, and worn with any
+-- of them (see AVATAR_SLOTS in lib/levels.ts).
+
+alter table public.avatar_items drop constraint if exists avatar_items_slot_check;
+alter table public.avatar_items
+  add constraint avatar_items_slot_check
+  check (slot in ('head', 'eyes', 'nose', 'mouth', 'top', 'bottoms', 'belt', 'feet', 'full_body'));
+
+-- 76. Flipping clothing -------------------------------------------------------------------
+-- Draws an item's picture mirrored left to right, around its own centre — so
+-- one picture can face either way (set on the admin "Avatar" page).
+
+alter table public.avatar_items add column if not exists flip boolean not null default false;
+
+-- 77. Flipping clothing vertically --------------------------------------------------------
+-- Like `flip` (section 76, left to right), but upside down — around the
+-- item's own centre. Either or both.
+
+alter table public.avatar_items add column if not exists flip_vertical boolean not null default false;
+
+-- 78. Clothing stacking order -------------------------------------------------------------
+-- Where an item sits in the stack: 0 or more is drawn over Donguri, below 0
+-- behind it (a cape, wings, a tail). Higher numbers go on top; items with
+-- the same number keep the usual order by type (see AVATAR_SLOTS in
+-- lib/levels.ts).
+
+alter table public.avatar_items add column if not exists stack_order integer not null default 0;
+alter table public.avatar_items drop constraint if exists avatar_items_stack_order_check;
+alter table public.avatar_items
+  add constraint avatar_items_stack_order_check check (stack_order between -10 and 10);

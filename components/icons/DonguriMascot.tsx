@@ -2,22 +2,81 @@
 
 import * as React from "react";
 import { motion, type SVGMotionProps } from "framer-motion";
+import type { AvatarLayer, Outfit } from "@/lib/levels";
+import {
+  MASCOT_CAP,
+  MASCOT_EYE,
+  MASCOT_FACE,
+  MASCOT_FACE_ELLIPSE,
+  MASCOT_HEIGHT,
+  MASCOT_LEFT_EYE,
+  MASCOT_NOSE,
+  MASCOT_NOSE_CIRCLE,
+  MASCOT_NOSE_STROKE,
+  MASCOT_PATHS,
+  MASCOT_RIGHT_EYE,
+  MASCOT_SKIN,
+  MASCOT_STROKE,
+  MASCOT_WIDTH,
+  outfitViewBox,
+} from "@/lib/mascot-shapes";
 
 type DonguriMascotProps = Omit<
   SVGMotionProps<SVGSVGElement>,
   "ref" | "children"
->;
+> & {
+  // Clothing to draw over (or behind) the mascot, in drawing order (see
+  // sortOutfit).
+  outfit?: Outfit;
+  // Holds still — no bounce, wave or blink — e.g. while placing clothing.
+  still?: boolean;
+};
+
+export { MASCOT_HEIGHT, MASCOT_WIDTH, outfitViewBox } from "@/lib/mascot-shapes";
 
 const LOOP_DURATION = 6;
 
-const DonguriMascot = (props: DonguriMascotProps) => {
+// Below 0 in the stack, an item is drawn behind Donguri — a cape, wings.
+function isBehind(layer: AvatarLayer): boolean {
+  return (layer.stackOrder ?? 0) < 0;
+}
+
+// One item of clothing, drawn inside the bouncing group so it moves with
+// Donguri: centred on its x/y, in a square as wide as its scale, the picture
+// fitted inside — mirrored around its centre when flipped (either way, or
+// both), which leaves the square (and so the frame) where it was. Each side
+// of the stack keeps the outfit's order (see sortOutfit).
+function renderLayer(layer: AvatarLayer) {
+  const size = layer.scale * MASCOT_WIDTH;
+  const cx = layer.x * MASCOT_WIDTH;
+  const cy = layer.y * MASCOT_HEIGHT;
+  const flipped = layer.flip || layer.flipVertical;
+  return (
+    <image
+      key={layer.id}
+      href={layer.image}
+      x={cx - size / 2}
+      y={cy - size / 2}
+      width={size}
+      height={size}
+      preserveAspectRatio="xMidYMid meet"
+      transform={
+        flipped
+          ? `translate(${layer.flip ? 2 * cx : 0} ${layer.flipVertical ? 2 * cy : 0}) scale(${layer.flip ? -1 : 1} ${layer.flipVertical ? -1 : 1})`
+          : undefined
+      }
+    />
+  );
+}
+
+const DonguriMascot = ({ outfit, still = false, ...props }: DonguriMascotProps) => {
   const titleId = React.useId();
   const descriptionId = React.useId();
 
   return (
     <motion.svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 1224 1285"
+      viewBox={outfitViewBox(outfit)}
       role="img"
       aria-labelledby={`${titleId} ${descriptionId}`}
       {...props}
@@ -29,7 +88,7 @@ const DonguriMascot = (props: DonguriMascotProps) => {
       </desc>
 
       <motion.g
-        animate={{
+        animate={still ? undefined : {
           y: [0, -14, 0, -5, 0, 0],
           scaleX: [1, 0.992, 1.012, 0.998, 1, 1],
           scaleY: [1, 1.012, 0.986, 1.004, 1, 1],
@@ -45,13 +104,16 @@ const DonguriMascot = (props: DonguriMascotProps) => {
           transformOrigin: "center bottom",
         }}
       >
-        <g stroke="#562b16" strokeLinecap="round" strokeLinejoin="round">
+        {/* Clothing stacked behind Donguri (stacking order below 0). */}
+        {outfit?.filter(isBehind).map(renderLayer)}
+
+        <g stroke={MASCOT_STROKE} strokeLinecap="round" strokeLinejoin="round">
           {/* Enthusiastic wave after the bounce */}
           <motion.path
-            fill="#FFE8C4"
+            fill={MASCOT_SKIN}
             strokeWidth={14}
-            d="M304 657c-39-23-75-22-105 0-28 21-21 54 3 76s58 29 98 15Z"
-            animate={{
+            d={MASCOT_PATHS.arm}
+            animate={still ? undefined : {
               rotate: [0, 0, -18, 16, -20, 17, -18, 14, -10, 0, 0],
             }}
             transition={{
@@ -70,48 +132,43 @@ const DonguriMascot = (props: DonguriMascotProps) => {
 
           {/* Body and legs */}
           <path
-            fill="#FFE8C4"
+            fill={MASCOT_SKIN}
             strokeWidth={15}
-            d="M411 355c-61 59-105 139-127 238-28 121-15 273 35 390 22 51 59 96 110 126-10 43-5 78 18 97 24 20 65 11 81-34 81 19 176 20 259 8 3 41 19 63 45 67 34 5 56-20 63-75 26-9 47-17 67-27 37 18 76 25 113 18-20-25-33-46-41-70 53-85 70-189 60-304-14-161-67-320-163-419-148-46-366-51-520-15Z"
+            d={MASCOT_PATHS.body}
           />
 
           {/* Acorn cap */}
           <path
-            fill="#DFA05A"
+            fill={MASCOT_CAP}
             strokeWidth={15}
-            d="M384 368c-47-21-47-59-33-97 31-85 120-153 221-172 28-5 53-8 78-8l-7-41c-3-22 9-30 36-31h20c27 1 36 12 31 34l-11 45c105 4 199 48 252 121 36 49 56 111 15 148-42 38-134 46-303 46-152 0-252-16-299-45Z"
+            d={MASCOT_PATHS.cap}
           />
 
           <path
-            fill="#DFA05A"
+            fill={MASCOT_CAP}
             strokeWidth={14}
-            d="m648 107-11-59c-4-22 12-31 41-31h23c26 1 37 12 32 34l-13 57"
+            d={MASCOT_PATHS.stem}
           />
 
           <path
             fill="none"
             strokeWidth={12}
-            d="M515 173c95 15 237 17 331 5M444 238c128 31 346 33 474 7M418 309c149 40 388 42 520 8"
+            d={MASCOT_PATHS.capLines}
           />
 
           {/* Face */}
           <ellipse
-            cx={348}
-            cy={608}
-            fill="#FFF0C9"
+            {...MASCOT_FACE_ELLIPSE}
+            fill={MASCOT_FACE}
             strokeWidth={13}
-            rx={108}
-            ry={112}
           />
 
           {/* Left blinking eye */}
           <motion.circle
-            cx={466}
-            cy={500}
-            r={17}
-            fill="#3d2014"
+            {...MASCOT_LEFT_EYE}
+            fill={MASCOT_EYE}
             stroke="none"
-            animate={{
+            animate={still ? undefined : {
               scaleY: [1, 1, 0.08, 1, 1, 0.08, 1, 1],
               scaleX: [1, 1, 1.18, 1, 1, 1.18, 1, 1],
             }}
@@ -128,12 +185,10 @@ const DonguriMascot = (props: DonguriMascotProps) => {
 
           {/* Right blinking eye */}
           <motion.circle
-            cx={574}
-            cy={541}
-            r={18}
-            fill="#3d2014"
+            {...MASCOT_RIGHT_EYE}
+            fill={MASCOT_EYE}
             stroke="none"
-            animate={{
+            animate={still ? undefined : {
               scaleY: [1, 1, 0.08, 1, 1, 0.08, 1, 1],
               scaleX: [1, 1, 1.18, 1, 1, 1.18, 1, 1],
             }}
@@ -149,24 +204,25 @@ const DonguriMascot = (props: DonguriMascotProps) => {
           />
 
           <circle
-            cx={273}
-            cy={548}
-            r={55}
-            fill="#3B548D"
-            stroke="#202845"
+            {...MASCOT_NOSE_CIRCLE}
+            fill={MASCOT_NOSE}
+            stroke={MASCOT_NOSE_STROKE}
             strokeWidth={13}
           />
 
           <path
             fill="none"
             strokeWidth={13}
-            d="M730 799c16 41 51 69 78 72 29 3 47-38 18-82"
+            d={MASCOT_PATHS.smile}
           />
 
-          <path fill="none" strokeWidth={10} d="M129 535c-19 20-22 45-11 67" />
+          <path fill="none" strokeWidth={10} d={MASCOT_PATHS.whiskerOuter} />
 
-          <path fill="none" strokeWidth={9} d="M161 551c-14 16-15 36-7 52" />
+          <path fill="none" strokeWidth={9} d={MASCOT_PATHS.whiskerInner} />
         </g>
+
+        {/* Clothing stacked over Donguri (stacking order 0 or more). */}
+        {outfit?.filter((layer) => !isBehind(layer)).map(renderLayer)}
       </motion.g>
     </motion.svg>
   );

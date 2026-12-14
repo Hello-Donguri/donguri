@@ -6,7 +6,7 @@ import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { BookOpen, Flame, Sparkles, Target } from "lucide-react";
 import { StreakChart } from "@/components/vocab/streak-chart";
 import { LeaderboardList } from "@/components/leaderboard/leaderboard-row";
-import type { AccessoryId } from "@/lib/levels";
+import type { Outfit } from "@/lib/levels";
 import type { DailyActivityCount, LeaderboardEntry } from "@/lib/definitions";
 
 export type ProgressLabels = {
@@ -52,19 +52,19 @@ const ACTIVITY: DailyActivityCount[] = [
 
 // Made-up learners, each a Donguri in a different outfit.
 function leaderboard(you: string): LeaderboardEntry[] {
-  const rows: [string, number, number, AccessoryId | null, boolean][] = [
-    ["yuki_t", 1840, 214, "viking", false],
-    [you, 1622, 198, "pirate", true],
-    ["haru.eng", 2310, 176, "dinosaur", false],
-    ["mika_k", 960, 141, "flower", false],
-    ["ken.s", 1205, 118, "shark", false],
+  const rows: [string, number, number, Outfit, boolean][] = [
+    ["yuki_t", 1840, 214, [], false],
+    [you, 1622, 198, [], true],
+    ["haru.eng", 2310, 176, [], false],
+    ["mika_k", 960, 141, [], false],
+    ["ken.s", 1205, 118, [], false],
   ];
-  return rows.map(([name, xp, weeklyXp, equippedAccessory, isSelf]) => ({
+  return rows.map(([name, xp, weeklyXp, outfit, isSelf]) => ({
     id: name,
     name,
     xp,
     weeklyXp,
-    equippedAccessory,
+    outfit,
     isSelf,
     profileHref: null,
   }));

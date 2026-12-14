@@ -68,6 +68,7 @@ model Profile {
   reviewEvents           ReviewEvent[]
   deckStudyTime          DeckStudyTime[]
   challengeStudyTime     ChallengeStudyTime[]
+  avatarItems            UserAvatarItem[]
   subscription           Subscription?
   badges                 UserBadge[]
   weeklyLeader           WeeklyLeader[]
@@ -516,6 +517,61 @@ model ChallengeStudyTime {
 
   @@id([userId, courseId, day])
   @@map("challenge_study_time")
+}
+
+// The XP each level starts at, and how many clothing items reaching it lets
+// a learner choose (see section 74 of supabase/schema.sql and lib/avatar.ts).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model AvatarLevel {
+  level      Int     @id
+  xpRequired Decimal @map("xp_required") @db.Decimal
+  picks      Int     @default(1)
+
+  @@map("avatar_levels")
+}
+
+// One piece of Donguri clothing, layered over the mascot: its type
+// (`slot` — see AVATAR_SLOTS in lib/levels.ts), the level it's available
+// from, and where it sits — `x`/`y` its centre and `scale` its size, as
+// fractions of the mascot's width/height (see DonguriMascot).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model AvatarItem {
+  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  slot         String
+  level        Int              @default(1)
+  imageKey     String           @map("image_key")
+  x            Float            @default(0.5)
+  y            Float            @default(0.5)
+  scale        Float            @default(0.4)
+  // Drawn mirrored left to right, and/or upside down (see sections 76
+  // and 77 of supabase/schema.sql).
+  flip         Boolean          @default(false)
+  flipVertical Boolean          @default(false) @map("flip_vertical")
+  // 0 or more: drawn over Donguri; below 0: behind it. Higher on top (see
+  // section 78 of supabase/schema.sql).
+  stackOrder   Int              @default(0) @map("stack_order")
+  active       Boolean          @default(true)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime         @default(now()) @map("updated_at") @db.Timestamptz(6)
+  owners       UserAvatarItem[]
+
+  @@map("avatar_items")
+}
+
+// A clothing item a learner owns, and whether they're wearing it — one worn
+// per slot (see lib/actions/donguri.ts).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model UserAvatarItem {
+  userId     String     @map("user_id") @db.Uuid
+  itemId     String     @map("item_id") @db.Uuid
+  worn       Boolean    @default(false)
+  acquiredAt DateTime   @default(now()) @map("acquired_at") @db.Timestamptz(6)
+  profile    Profile    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  item       AvatarItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([userId, itemId])
+  @@map("user_avatar_items")
 }
 
 // A user's Stripe customer and a synced copy of their subscription — see

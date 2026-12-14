@@ -5,7 +5,8 @@ import { cacheLife } from "next/cache";
 import { Award, BookOpen, CalendarHeart, EyeOff, Flame, Sparkles } from "lucide-react";
 import { getPublicProfile } from "@/lib/dal";
 import { earnedBadges } from "@/lib/badges";
-import { formatXp, levelForXp } from "@/lib/levels";
+import { formatXp } from "@/lib/levels";
+import { getLevelForXp } from "@/lib/avatar";
 import { Button } from "@/components/ui/button";
 import { DonguriAvatar } from "@/components/icons/DonguriAvatar";
 import { BadgeTile } from "@/components/badges/badge-tile";
@@ -91,7 +92,7 @@ export default async function UserProfilePage({ params }: PageProps) {
     year: "numeric",
     timeZone: "UTC",
   }).format(profile.memberSince);
-  const level = levelForXp(profile.xp);
+  const level = await getLevelForXp(profile.xp);
   const activeNow = lastActiveAgoMs !== null && lastActiveAgoMs < NOW_WINDOW;
   const activeToday = lastActiveAgoMs !== null && lastActiveAgoMs < DAY;
 
@@ -119,7 +120,7 @@ export default async function UserProfilePage({ params }: PageProps) {
           <div className="group relative shrink-0">
             <div className={`flex h-44 w-44 items-center justify-center rounded-full bg-washi/80 shadow-inner sm:h-56 sm:w-56 ${levelRingClass(level)}`}>
               <DonguriAvatar
-                equippedAccessory={profile.equippedAccessory}
+                outfit={profile.outfit}
                 className="profile-bob h-36 w-36 drop-shadow-md sm:h-48 sm:w-48"
               />
             </div>

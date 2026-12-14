@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { levelForXp, xpRangeForLevel } from "@/lib/levels";
+import { useLevel } from "@/components/levels/levels-context";
 import { XpInfoTooltip } from "@/components/xp/xp-info-tooltip";
 import { useTranslations } from "@/components/i18n/locale-provider";
 
@@ -52,8 +52,7 @@ type XpCounterProps = {
 
 export function XpCounter({ value, className = "" }: XpCounterProps) {
   const t = useTranslations();
-  const level = levelForXp(value);
-  const { max } = xpRangeForLevel(level);
+  const { level, max } = useLevel(value);
   // The number itself is always the running total — it never resets at a
   // level boundary, just keeps climbing. Only the "/target" denominator
   // changes, to whatever the next level's threshold is (absent once

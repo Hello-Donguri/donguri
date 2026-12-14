@@ -2,13 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { AccessoryPicker } from "@/components/donguri/accessory-picker";
-import { DonguriAvatar } from "@/components/icons/DonguriAvatar";
+import { Wardrobe } from "@/components/donguri/wardrobe";
 import { ShareButton } from "@/components/ui/share-button";
 import { Button } from "@/components/ui/button";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { useTranslations } from "@/components/i18n/locale-provider";
-import type { AccessoryId } from "@/lib/levels";
 
 const CONFETTI_COLORS = ["#c0392b", "#3f8f5f", "#3d7dc4", "#e0a92e", "#b5548f"];
 
@@ -41,25 +39,16 @@ function useConfetti(count: number): ConfettiPiece[] {
 
 type LevelUpModalProps = {
   newLevel: number;
-  newlyUnlockedAccessories: AccessoryId[];
-  unlockedAccessories: AccessoryId[];
-  equippedAccessory: AccessoryId | null;
-  onDone: (equippedAccessory: AccessoryId | null) => void;
+  onDone: () => void;
 };
 
-export function LevelUpModal({
-  newLevel,
-  newlyUnlockedAccessories,
-  unlockedAccessories,
-  equippedAccessory,
-  onDone,
-}: LevelUpModalProps) {
+// A level-up: a burst of confetti, then the learner's wardrobe — to choose
+// the clothing this level's picks allow (this level's items marked new) and
+// dress their Donguri.
+export function LevelUpModal({ newLevel, onDone }: LevelUpModalProps) {
   const t = useTranslations();
   const [phase, setPhase] = useState<"celebrate" | "choose">("celebrate");
-  const [chosen, setChosen] = useState<AccessoryId | null>(equippedAccessory);
   const confetti = useConfetti(18);
-
-  const hasNewAccessories = newlyUnlockedAccessories.length > 0;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-sumi/60 p-4">
@@ -100,13 +89,11 @@ export function LevelUpModal({
             <PageTitle className="mt-5">{t("level_up.title", "Level up!")}</PageTitle>
 
             <PageSubtitle className="mt-2">
-              {hasNewAccessories
-                ? t(
-                    "level_up.reached_with_accessories",
-                    "You've reached Level {{level}} and unlocked new looks for your Donguri.",
-                    { level: newLevel },
-                  )
-                : t("level_up.reached", "You've reached Level {{level}}.", { level: newLevel })}
+              {t(
+                "level_up.reached_with_clothes",
+                "You've reached Level {{level}} — choose new clothes for your Donguri.",
+                { level: newLevel },
+              )}
             </PageSubtitle>
 
             <Button
@@ -124,19 +111,10 @@ export function LevelUpModal({
               {t("level_up.pick_a_look", "Pick a look")}
             </h1>
 
-            <div className="mx-auto mt-4 flex w-28 shrink-0 justify-center sm:w-40">
-              <DonguriAvatar equippedAccessory={chosen} className="w-28 sm:w-40" />
-            </div>
-
             {/* Padded (and pulled back out by the same) so the "new" tags
                 poking above each tile aren't clipped by the scroll edge. */}
-            <div className="-mx-2 mt-5 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-2 pb-1">
-              <AccessoryPicker
-                unlockedAccessories={unlockedAccessories}
-                equippedAccessory={equippedAccessory}
-                highlightAccessories={newlyUnlockedAccessories}
-                onEquipped={setChosen}
-              />
+            <div className="-mx-2 mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-2 pb-1 text-left">
+              <Wardrobe highlightLevel={newLevel} />
             </div>
 
             <div className="mt-6 flex shrink-0 flex-col gap-3">
@@ -149,7 +127,7 @@ export function LevelUpModal({
               <Button
                 size="lg"
                 fullWidth
-                onClick={() => onDone(chosen)}
+                onClick={onDone}
                 className="shadow-sm hover:-translate-y-0.5 hover:shadow-md"
               >
                 {t("common.continue", "Continue")}

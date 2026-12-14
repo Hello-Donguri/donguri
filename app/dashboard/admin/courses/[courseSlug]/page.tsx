@@ -3,6 +3,7 @@ import { requireAdminProfile, getAdminCategoryOverview, getCourseDuplicateWords 
 import { AdminDeckGrid } from "@/components/admin/admin-deck-grid";
 import { DuplicateWords } from "@/components/admin/duplicate-words";
 import { AdminWordSearch } from "@/components/admin/admin-word-search";
+import { CourseRecording } from "@/components/admin/course-recording";
 import { BatchWordImages } from "@/components/admin/batch-word-images";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Button } from "@/components/ui/button";
@@ -59,6 +60,8 @@ export default async function AdminCourseCategoriesPage({ params }: PageProps) {
       )}
 
       {categories.length > 0 && <AdminWordSearch courseSlug={courseSlug} />}
+
+      {categories.length > 0 && <CourseRecording courseSlug={courseSlug} courseTitle={course.title} />}
 
       {categories.length > 0 && <DuplicateWords groups={duplicates} courseSlug={courseSlug} />}
 

@@ -11,13 +11,13 @@ import { Jyutping } from "@/components/vocab/jyutping";
 import { cn } from "@/lib/utils";
 import { RainbowAvatar } from "@/components/donguri/rainbow-avatar";
 import { ScoreBar } from "@/components/vocab/score-bar";
-import type { AccessoryId } from "@/lib/levels";
+import type { Outfit } from "@/lib/levels";
 
 type Props = {
   courseSlug: string;
   results: DailyChallengeResult[];
   maxAttemptsPerDay: number;
-  equippedAccessory: AccessoryId | null;
+  outfit: Outfit;
   reviewPromise: Promise<DailyChallengeReview | null>;
 };
 
@@ -47,7 +47,7 @@ export async function DailyChallengeSummary({
   courseSlug,
   results,
   maxAttemptsPerDay,
-  equippedAccessory,
+  outfit,
   reviewPromise,
 }: Props) {
   const { t } = await getTranslator();
@@ -77,7 +77,7 @@ export async function DailyChallengeSummary({
     <div className="flex w-full flex-col gap-6">
       <section className="flex flex-col gap-4 rounded-3xl border border-kin/40 bg-kin/10 p-5 shadow-sm sm:flex-row sm:items-center sm:gap-6 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-4">
-          <RainbowAvatar equippedAccessory={equippedAccessory} />
+          <RainbowAvatar outfit={outfit} />
           <div className="min-w-0">
             <h2 className="text-xl font-bold text-sumi">
               {t(

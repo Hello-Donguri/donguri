@@ -9,7 +9,8 @@ import { GuestBanner } from "@/components/access/guest-banner";
 import { SpellingPreferencePrompt } from "@/components/settings/spelling-preference-field";
 import { getCourseStreaks, getLearningAllowance, getProfile, getTotalStudySeconds, requireProfile } from "@/lib/dal";
 import { connection } from "next/server";
-import { parseDonguriConfig, type AccessoryId } from "@/lib/levels";
+import { getOutfit } from "@/lib/avatar";
+import { LevelsProvider } from "@/components/levels/levels-provider";
 import { DEFAULT_COURSE_HREF } from "@/lib/default-course";
 
 export default function DashboardLayout({
@@ -18,6 +19,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
+    <LevelsProvider>
     <DevModeProvider>
       <div className="min-h-screen bg-washi">
         <header className="relative z-50 border-b border-header-border bg-header">
@@ -44,6 +46,7 @@ export default function DashboardLayout({
         <Toaster />
       </div>
     </DevModeProvider>
+    </LevelsProvider>
   );
 }
 
@@ -57,13 +60,12 @@ async function loadHeader() {
   cacheLife({ stale: 30, revalidate: 60, expire: 300 });
 
   const profile = await requireProfile();
-  const [streaks, studySeconds] = await Promise.all([
+  const [streaks, studySeconds, outfit] = await Promise.all([
     getCourseStreaks(),
     // Signed-up learners only — guests don't see their time.
     profile.is_guest ? null : getTotalStudySeconds(profile.id),
+    getOutfit(profile.id),
   ]);
-  const equippedAccessory = (parseDonguriConfig(profile.donguriConfig)
-    .equippedAccessory ?? null) as AccessoryId | null;
 
   return {
     profile: {
@@ -72,7 +74,7 @@ async function loadHeader() {
       role: profile.role,
       isGuest: profile.is_guest,
     },
-    equippedAccessory,
+    outfit,
     streaks,
     xp: profile.xp,
     studySeconds,
@@ -92,13 +94,13 @@ async function DashboardLogo() {
 }
 
 async function DashboardHeaderActions() {
-  const { profile, equippedAccessory, streaks, xp, studySeconds } = await loadHeader();
+  const { profile, outfit, streaks, xp, studySeconds } = await loadHeader();
 
   return (
     <HeaderActions
       studySeconds={studySeconds}
       profile={profile}
-      equippedAccessory={equippedAccessory}
+      outfit={outfit}
       streaks={streaks}
       xp={xp}
     />

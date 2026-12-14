@@ -64,6 +64,11 @@ export function buildBadgeImageKey(mime: string): string {
   return buildImageKey("badges", mime);
 }
 
+// Donguri's clothing (see AvatarItem in prisma/schema.prisma).
+export function buildAvatarImageKey(mime: string): string {
+  return buildImageKey("avatar", mime);
+}
+
 // Country slides, items and the room background (see lib/world.ts).
 export function buildWorldImageKey(mime: string): string {
   return buildImageKey("world", mime);

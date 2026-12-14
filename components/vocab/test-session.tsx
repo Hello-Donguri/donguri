@@ -41,7 +41,7 @@ import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { Jyutping, JyutpingInput } from "@/components/vocab/jyutping";
 import { LessonButton, lessonAccent } from "@/components/vocab/word-lesson";
-import { parseDonguriConfig, formatXp, type AccessoryId } from "@/lib/levels";
+import { formatXp } from "@/lib/levels";
 import { useAnswerSound } from "@/lib/use-answer-sound";
 import { useStudyTime } from "@/lib/study-time";
 
@@ -53,7 +53,6 @@ type TestSessionProps = {
   quiz: QuizQuestion[];
   courseSlug: string;
   initialXp: number;
-  initialDonguriConfig: unknown;
 };
 
 type Feedback = ChoiceFeedback;
@@ -61,11 +60,7 @@ type Feedback = ChoiceFeedback;
 // What both typed-answer actions return (submitTypedAnswer, submitFormAnswer).
 type TypedResult = Awaited<ReturnType<typeof submitFormAnswer | typeof submitTypedAnswer>>;
 
-type LevelUpInfo = {
-  newLevel: number;
-  newlyUnlockedAccessories: AccessoryId[];
-  unlockedAccessories: AccessoryId[];
-};
+type LevelUpInfo = { newLevel: number };
 
 // How many extra times a question answered wrong comes back at the end of
 // the test (so up to three tries in all).
@@ -75,7 +70,6 @@ export const TestSession = ({
   quiz: initialQuiz,
   courseSlug,
   initialXp,
-  initialDonguriConfig,
 }: TestSessionProps) => {
   // The questions are fixed for the whole session. The page can re-render
   // underneath it (e.g. the header refresh once it's finished), and the
@@ -106,9 +100,6 @@ export const TestSession = ({
   const [startXp] = useState(initialXp);
   const [bonusAwarded, setBonusAwarded] = useState(false);
   const [streakBonus, setStreakBonus] = useState(0);
-  const [equippedAccessory, setEquippedAccessory] = useState<AccessoryId | null>(
-    (parseDonguriConfig(initialDonguriConfig).equippedAccessory as AccessoryId | undefined) ?? null,
-  );
   const [levelUpInfo, setLevelUpInfo] = useState<LevelUpInfo | null>(null);
 
   const question = quiz[quizIndex];
@@ -336,12 +327,8 @@ export const TestSession = ({
         setStreakBonus(result.streakBonus);
         // Only when something unlocked just now — a level-up already shown
         // elsewhere (see LevelUpCelebration) isn't shown again.
-        if (result.newlyUnlockedAccessories.length > 0) {
-          setLevelUpInfo({
-            newLevel: result.newLevel,
-            newlyUnlockedAccessories: result.newlyUnlockedAccessories,
-            unlockedAccessories: result.unlockedAccessories,
-          });
+        if (result.levelUp) {
+          setLevelUpInfo(result.levelUp);
         } else {
           // No level-up modal to protect — safe to refresh the header now.
           // When there IS a level-up, this is deferred to the modal's
@@ -424,11 +411,7 @@ export const TestSession = ({
         {levelUpInfo && (
           <LevelUpModal
             newLevel={levelUpInfo.newLevel}
-            newlyUnlockedAccessories={levelUpInfo.newlyUnlockedAccessories}
-            unlockedAccessories={levelUpInfo.unlockedAccessories}
-            equippedAccessory={equippedAccessory}
-            onDone={(id) => {
-              setEquippedAccessory(id);
+            onDone={() => {
               markLevelUpSeen(levelUpInfo.newLevel).catch((error) =>
                 console.error("Couldn't record the level-up as seen:", error),
               );

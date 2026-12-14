@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import { requireRegisteredProfile } from "@/lib/dal";
 import { ProfileForm } from "@/components/profile/profile-form";
-import { DonguriCharacterCard } from "@/components/donguri/donguri-character-card";
+import { ProfileWardrobe } from "@/components/donguri/profile-wardrobe";
 import { XpCounter } from "@/components/xp/xp-counter";
 import { LearningReasonSetting } from "@/components/settings/learning-reason-field";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { PageTitle } from "@/components/ui/page-heading";
-import { levelForXp, parseDonguriConfig, type AccessoryId } from "@/lib/levels";
+import { getWardrobe } from "@/lib/avatar";
 import { getTranslator } from "@/lib/i18n/server";
 
 export const metadata: Metadata = {
@@ -22,20 +22,15 @@ async function loadProfile() {
   "use cache: private";
   cacheLife({ stale: 30, revalidate: 60, expire: 300 });
 
-  return requireRegisteredProfile();
+  const profile = await requireRegisteredProfile();
+  return { profile, wardrobe: await getWardrobe(profile.id) };
 }
 
 export default async function ProfilePage() {
-  const profile = await loadProfile();
+  const { profile, wardrobe } = await loadProfile();
   const { t } = await getTranslator();
 
   const donguriConfigText = profile.donguriConfig ? JSON.stringify(profile.donguriConfig, null, 2) : "";
-  const config = parseDonguriConfig(profile.donguriConfig);
-  const unlockedAccessories = (config.unlockedAccessories ?? []) as AccessoryId[];
-  const equippedAccessory = (config.equippedAccessory ?? null) as AccessoryId | null;
-  // Absent means unlocked (older data, before this flag existed).
-  const canChooseOutfit = config.canChooseOutfit ?? true;
-
   return (
     <div className="flex flex-col gap-8">
       <div>
@@ -48,12 +43,7 @@ export default async function ProfilePage() {
         <PageTitle>{t("profile_page.heading", "Your profile")}</PageTitle>
       </div>
 
-      <DonguriCharacterCard
-        level={levelForXp(profile.xp)}
-        unlockedAccessories={unlockedAccessories}
-        initialEquippedAccessory={equippedAccessory}
-        initialCanChooseOutfit={canChooseOutfit}
-      />
+      <ProfileWardrobe wardrobe={wardrobe} />
 
       <div className="flex items-center justify-between gap-4 rounded-2xl border border-card-border bg-washi-soft p-6">
         <div>

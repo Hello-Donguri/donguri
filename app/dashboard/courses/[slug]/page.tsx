@@ -31,12 +31,8 @@ import { FollowCounts } from "@/components/social/follow-counts";
 import { TodaySummary } from "@/components/dashboard/today-summary";
 import { AppTour } from "@/components/tour/app-tour";
 import { TourButton } from "@/components/tour/tour-button";
-import {
-  levelForXp,
-  parseDonguriConfig,
-  formatXp,
-  type AccessoryId,
-} from "@/lib/levels";
+import { formatXp } from "@/lib/levels";
+import { getLevelForXp, getOutfit } from "@/lib/avatar";
 import { getCourseGreeting } from "@/lib/course-greetings";
 import { LeaderboardTabs } from "@/components/leaderboard/leaderboard-tabs";
 import { DeckCompleteCelebration } from "@/components/vocab/deck-complete-celebration";
@@ -224,11 +220,7 @@ export default async function CourseHomePage({ params }: PageProps) {
     (allowance.remaining.vocab === 0 && allowance.remaining.grammar === 0);
 
   // Beside the greeting: the learner's Donguri and profile stats.
-  const equippedAccessory =
-    (parseDonguriConfig(profile.donguriConfig).equippedAccessory as
-      | AccessoryId
-      | undefined) ?? null;
-  const level = levelForXp(profile.xp);
+  const [outfit, level] = await Promise.all([getOutfit(profile.id), getLevelForXp(profile.xp)]);
   // The activity chart's last day is today; its pills only once there's
   // something to show, so the card keeps no room for them otherwise.
   const todayActivity = dailyActivity.at(-1);
@@ -464,7 +456,7 @@ export default async function CourseHomePage({ params }: PageProps) {
         autoStart={tourAutoStart}
         askFirst={starter.done}
         name={profile.first_name ?? ""}
-        equippedAccessory={equippedAccessory}
+        outfit={outfit}
         stats={[
           {
             key: "words",
@@ -520,7 +512,7 @@ export default async function CourseHomePage({ params }: PageProps) {
                     size="sm"
                   />
                 }
-                equippedAccessory={equippedAccessory}
+                outfit={outfit}
                 level={level}
                 levelLabel={t("xp_counter.level", "Lv {{level}}", { level })}
                 stats={[
@@ -811,7 +803,7 @@ export default async function CourseHomePage({ params }: PageProps) {
           <p className="mt-1 text-sm text-sumi-soft">
             {t(
               "course_home.start_over_subtitle",
-              "Clears course progress and streaks, plus your account XP and accessory unlocks.",
+              "Clears course progress and streaks, plus your account XP and your Donguri's clothes.",
             )}
           </p>
         </div>

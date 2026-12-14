@@ -62,7 +62,7 @@ export function ResetProgressButton({ courseId }: { courseId: string }) {
           <p>
             {t(
               "reset_progress.description",
-              "This will permanently delete your progress, streaks and review history for this course. It will also reset your account XP and remove all unlocked and equipped accessories.",
+              "This will permanently delete your progress, streaks and review history for this course. It will also reset your account XP and remove all your Donguri's clothes.",
             )}
           </p>
           <p className="rounded-xl border border-shu/20 bg-shu/5 px-4 py-3 font-semibold text-shu">

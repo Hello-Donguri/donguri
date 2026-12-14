@@ -31,9 +31,6 @@ export function LevelUpCelebration() {
   return (
     <LevelUpModal
       newLevel={levelUp.newLevel}
-      newlyUnlockedAccessories={levelUp.newlyUnlockedAccessories}
-      unlockedAccessories={levelUp.unlockedAccessories}
-      equippedAccessory={levelUp.equippedAccessory}
       onDone={() => {
         markLevelUpSeen(levelUp.newLevel).catch((error) =>
           console.error("Couldn't record the level-up as seen:", error),

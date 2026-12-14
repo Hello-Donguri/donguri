@@ -59,7 +59,6 @@ export default async function CourseReviewPage({ params }: PageProps) {
           quiz={quiz}
           courseSlug={slug}
           initialXp={profile.xp}
-          initialDonguriConfig={profile.donguriConfig}
           flaggedWordIds={flaggedWords.map((word) => word.id)}
         />
       </FreshSession>

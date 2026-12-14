@@ -49,7 +49,7 @@ import { GlossedJyutping, GlossedText } from "@/components/vocab/glossed-text";
 import { RainbowAvatar } from "@/components/donguri/rainbow-avatar";
 import { ScoreBar } from "@/components/vocab/score-bar";
 import { ChallengeIntroModal } from "@/components/vocab/challenge-intro-modal";
-import type { AccessoryId } from "@/lib/levels";
+import type { Outfit } from "@/lib/levels";
 import { useStudyTime } from "@/lib/study-time";
 
 // How long Charles's quack plays before his reply appears.
@@ -101,12 +101,12 @@ export function DailyChallenge({
   courseSlug,
   challenge,
   openerPromise,
-  equippedAccessory,
+  outfit,
   heading,
   emptyState,
 }: Attempt & {
   courseSlug: string;
-  equippedAccessory: AccessoryId | null;
+  outfit: Outfit;
   heading: ReactNode;
   emptyState: ReactNode;
 }) {
@@ -136,7 +136,7 @@ export function DailyChallenge({
     <DailyChallengeChat
       key={shown.attemptsToday}
       courseSlug={courseSlug}
-      equippedAccessory={equippedAccessory}
+      outfit={outfit}
       heading={heading}
       target={shown.target}
       openerPromise={shownOpener}
@@ -151,7 +151,7 @@ export function DailyChallenge({
 
 type Props = {
   courseSlug: string;
-  equippedAccessory: AccessoryId | null;
+  outfit: Outfit;
   heading: ReactNode;
   target: ChallengeTarget;
   // Charles's generated first message, streamed from the page.
@@ -169,7 +169,7 @@ type Props = {
 // moving on to the next attempt starts a fresh chat.
 function DailyChallengeChat({
   courseSlug,
-  equippedAccessory,
+  outfit,
   heading,
   target,
   openerPromise,
@@ -521,7 +521,7 @@ function DailyChallengeChat({
             courseSlug={courseSlug}
             completion={completion}
             finalItem={finalItem}
-            equippedAccessory={equippedAccessory}
+            outfit={outfit}
             hasMoreAttempts={hasMoreAttempts}
             isAdvancing={isAdvancing}
             onNext={onAdvance}
@@ -1247,7 +1247,7 @@ function CompletionBanner({
   courseSlug,
   completion,
   finalItem,
-  equippedAccessory,
+  outfit,
   hasMoreAttempts,
   isAdvancing,
   onNext,
@@ -1255,7 +1255,7 @@ function CompletionBanner({
   courseSlug: string;
   completion: ChallengeCompletion;
   finalItem: FeedbackItem;
-  equippedAccessory: AccessoryId | null;
+  outfit: Outfit;
   hasMoreAttempts: boolean;
   isAdvancing: boolean;
   onNext: () => void;
@@ -1278,7 +1278,7 @@ function CompletionBanner({
     >
       <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:gap-6 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-4">
-          <RainbowAvatar equippedAccessory={equippedAccessory} />
+          <RainbowAvatar outfit={outfit} />
           <div className="min-w-0">
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xl font-bold text-sumi">
               {t("daily_challenge.result_title", "Challenge complete")}

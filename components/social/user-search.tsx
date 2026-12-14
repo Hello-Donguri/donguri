@@ -94,7 +94,7 @@ export function UserSearch() {
               {results.map((person) => (
                 <li key={person.id} className="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-washi-soft">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-raised">
-                    <DonguriAvatar equippedAccessory={person.equippedAccessory} className="h-7 w-7" />
+                    <DonguriAvatar outfit={person.outfit} className="h-7 w-7" />
                   </span>
                   <div className="min-w-0 flex-1">
                     {person.profileHref ? (

@@ -881,6 +881,9 @@ export function RecordDeckAudio({
   );
 }
 
+const LIST_BEFORE = 40;
+const LIST_AFTER = 160;
+
 // The session's items down the side of the recording window, to jump
 // around. Memoised: the window re-renders ten times a second while
 // recording (the timer and level meter), and with a long list that kept the
@@ -898,6 +901,7 @@ const TakeList = memo(function TakeList({
   voice: RecordingVoice;
   onPick: (position: number) => void;
 }) {
+  const t = useTranslations();
   const statusIcon = (item: RecordingItem) => {
     const entry = takes[itemKey(item)];
     if (entry?.status === "processing") return <Loader2 aria-hidden className="h-3.5 w-3.5 shrink-0 animate-spin text-ai" />;
@@ -909,25 +913,45 @@ const TakeList = memo(function TakeList({
     return <CircleDashed aria-hidden className="h-3.5 w-3.5 shrink-0 text-sumi-soft/50" />;
   };
 
-  return list.map((item, position) => (
-    <li key={itemKey(item)}>
-      <button
-        type="button"
-        onClick={() => onPick(position)}
-        aria-current={position === index ? "step" : undefined}
-        className={cn(
-          "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition",
-          position === index ? "bg-ai-soft font-semibold text-ai-dark" : "text-sumi hover:bg-ghost-hover",
-        )}
-      >
-        {item.target === "word" ? (
-          <Type aria-hidden className="h-3.5 w-3.5 shrink-0 text-sumi-soft" />
-        ) : (
-          <MessageSquareText aria-hidden className="h-3.5 w-3.5 shrink-0 text-sumi-soft" />
-        )}
-        <span className="min-w-0 flex-1 truncate">{item.text}</span>
-        {statusIcon(item)}
-      </button>
+  // Only the part of a long session around the current one is listed — a
+  // whole course's worth (thousands, see CourseRecording) re-rendering after
+  // every take would make the window sluggish.
+  const start = Math.max(0, index - LIST_BEFORE);
+  const end = Math.min(list.length, index + LIST_AFTER);
+  const gap = (count: number, key: string) => (
+    <li key={key} className="px-2 py-1 text-center text-[11px] text-sumi-soft">
+      {t("record_audio.list_more", "… {{count}} more", { count })}
     </li>
-  ));
+  );
+
+  return (
+    <>
+      {start > 0 && gap(start, "before")}
+      {list.slice(start, end).map((item, offset) => {
+        const position = start + offset;
+        return (
+          <li key={itemKey(item)}>
+            <button
+              type="button"
+              onClick={() => onPick(position)}
+              aria-current={position === index ? "step" : undefined}
+              className={cn(
+                "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition",
+                position === index ? "bg-ai-soft font-semibold text-ai-dark" : "text-sumi hover:bg-ghost-hover",
+              )}
+            >
+              {item.target === "word" ? (
+                <Type aria-hidden className="h-3.5 w-3.5 shrink-0 text-sumi-soft" />
+              ) : (
+                <MessageSquareText aria-hidden className="h-3.5 w-3.5 shrink-0 text-sumi-soft" />
+              )}
+              <span className="min-w-0 flex-1 truncate">{item.text}</span>
+              {statusIcon(item)}
+            </button>
+          </li>
+        );
+      })}
+      {end < list.length && gap(list.length - end, "after")}
+    </>
+  );
 });

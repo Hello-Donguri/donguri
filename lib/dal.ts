@@ -78,7 +78,8 @@ import { blankInputs, fillInputs, inputAnswers, stripGrammarMarks } from "@/lib/
 import { orderLearnCandidates } from "@/lib/learn-order";
 import { isLatinTypeable } from "@/lib/language";
 import { RELEASED_DECK, testDeckFilter } from "@/lib/deck-visibility";
-import { levelForXp, parseDonguriConfig, type AccessoryId } from "@/lib/levels";
+import { levelForXp, type Outfit } from "@/lib/levels";
+import { getLevelThresholds, getOutfits } from "@/lib/avatar";
 import { usesUsSpelling, withPreferredSpelling } from "@/lib/spelling";
 import {
   pickChallengeTarget,
@@ -546,44 +547,44 @@ export async function getCourseDuplicateWords(courseSlug: string): Promise<Dupli
     }));
 }
 
-// What the admin deck page's recording windows (see RecordDeckAudio) take
-// the recorder through, in deck order: each vocab word, then its example
-// sentences — always in the language being learnt (`term` is; an example's
-// `en` side is when that's English, its `ja` side otherwise) — with the
-// recordings each already has. Grammar points' own patterns aren't said
-// aloud, but their example sentences are.
-export const getDeckRecordingItems = cache(async (languageDeckId: string): Promise<RecordingItem[]> => {
-  await requireAdminProfile();
-  const deck = await prisma.languageDeck.findUnique({
-    where: { id: languageDeckId },
-    select: {
-      course: { select: { targetLanguage: true } },
-      words: {
-        orderBy: { position: "asc" },
-        select: {
-          id: true,
-          path: true,
-          term: true,
-          translation: true,
-          audioFemaleKey: true,
-          audioMaleKey: true,
-          recordingFlaggedAt: true,
-          // Flagged as odd while recording (see setRecordingFlag) — left out
-          // until they're sorted out.
-          examples: {
-            where: { recordingFlaggedAt: null },
-            orderBy: { position: "asc" },
-            select: { id: true, en: true, ja: true, audioFemaleKey: true, audioMaleKey: true },
-          },
-        },
-      },
-    },
-  });
-  if (!deck) return [];
-  const englishIsTarget = deck.course.targetLanguage === "en";
-  const url = (key: string | null) => (key ? imageUrl(key) : null);
+// What a recording window (see RecordDeckAudio) takes the recorder
+// through: each vocab word, then its example sentences — always in the
+// language being learnt (`term` is; an example's `en` side is when that's
+// English, its `ja` side otherwise) — with the recordings each already has.
+// Grammar points' own patterns aren't said aloud, but their example
+// sentences are.
+const RECORDING_WORD_SELECT = {
+  id: true,
+  path: true,
+  term: true,
+  translation: true,
+  audioFemaleKey: true,
+  audioMaleKey: true,
+  recordingFlaggedAt: true,
+  // Flagged as odd while recording (see setRecordingFlag) — left out until
+  // they're sorted out.
+  examples: {
+    where: { recordingFlaggedAt: null },
+    orderBy: { position: "asc" },
+    select: { id: true, en: true, ja: true, audioFemaleKey: true, audioMaleKey: true },
+  },
+} as const;
 
-  return deck.words.flatMap((word): RecordingItem[] => [
+type RecordingWordRow = {
+  id: string;
+  path: string;
+  term: string;
+  translation: string;
+  audioFemaleKey: string | null;
+  audioMaleKey: string | null;
+  recordingFlaggedAt: Date | null;
+  examples: { id: string; en: string; ja: string; audioFemaleKey: string | null; audioMaleKey: string | null }[];
+};
+
+function toRecordingItems(words: RecordingWordRow[], targetLanguage: string): RecordingItem[] {
+  const englishIsTarget = targetLanguage === "en";
+  const url = (key: string | null) => (key ? imageUrl(key) : null);
+  return words.flatMap((word): RecordingItem[] => [
     ...(word.path === "vocab" && !word.recordingFlaggedAt
       ? [
           {
@@ -603,7 +604,44 @@ export const getDeckRecordingItems = cache(async (languageDeckId: string): Promi
       audio: { female: url(example.audioFemaleKey), male: url(example.audioMaleKey) },
     })),
   ]).filter((item) => item.text.trim());
+}
+
+// One deck's, in deck order — for the admin deck page.
+export const getDeckRecordingItems = cache(async (languageDeckId: string): Promise<RecordingItem[]> => {
+  await requireAdminProfile();
+  const deck = await prisma.languageDeck.findUnique({
+    where: { id: languageDeckId },
+    select: {
+      course: { select: { targetLanguage: true } },
+      words: { orderBy: { position: "asc" }, select: RECORDING_WORD_SELECT },
+    },
+  });
+  if (!deck) return [];
+  return toRecordingItems(deck.words, deck.course.targetLanguage);
 });
+
+// Every live and upcoming deck's in a course (not test decks) — for
+// recording across the whole course at once from its admin page. The
+// recording window shuffles them anyway.
+export async function getCourseRecordingItems(courseSlug: string): Promise<RecordingItem[]> {
+  await requireAdminProfile();
+  const course = await prisma.course.findUnique({
+    where: { slug: courseSlug },
+    select: {
+      targetLanguage: true,
+      languageDecks: {
+        where: { isTest: false },
+        orderBy: { position: "asc" },
+        select: { words: { orderBy: { position: "asc" }, select: RECORDING_WORD_SELECT } },
+      },
+    },
+  });
+  if (!course) return [];
+  return toRecordingItems(
+    course.languageDecks.flatMap((deck) => deck.words),
+    course.targetLanguage,
+  );
+}
 
 // Full word list for one category (LanguageDeck), unfiltered by `active` — used by
 // the admin category-detail page and by the import flow's word-selection
@@ -1823,6 +1861,7 @@ function toLeaderboardEntry(
   profile: LeaderboardProfile,
   weeklyXp: number,
   selfId: string,
+  outfit: Outfit = [],
 ): LeaderboardEntry {
   return {
     id: profile.id,
@@ -1830,10 +1869,7 @@ function toLeaderboardEntry(
     name: profile.username ?? profile.fullName ?? profile.email.split("@")[0],
     xp: profile.xp,
     weeklyXp,
-    equippedAccessory:
-      (parseDonguriConfig(profile.donguriConfig).equippedAccessory as
-        | AccessoryId
-        | undefined) ?? null,
+    outfit,
     isSelf: profile.id === selfId,
     profileHref: profileHref(profile, selfId),
   };
@@ -1894,11 +1930,12 @@ export async function getFriendsLeaderboard(
   ]);
 
   const profiles = [self, ...friendships.map((friendship) => friendship.friend)];
-  const weeklyXp = await getWeeklyXpByUser(profiles.map((profile) => profile.id));
+  const ids = profiles.map((profile) => profile.id);
+  const [weeklyXp, outfits] = await Promise.all([getWeeklyXpByUser(ids), getOutfits(ids)]);
 
   return profiles
     .map((profile) =>
-      toLeaderboardEntry(profile, weeklyXp.get(profile.id) ?? 0, userId),
+      toLeaderboardEntry(profile, weeklyXp.get(profile.id) ?? 0, userId, outfits.get(profile.id)),
     )
     .sort(byWeeklyXp);
 }
@@ -1906,8 +1943,6 @@ export async function getFriendsLeaderboard(
 // How many people follow `userId`, and how many they follow (see
 // FollowCounts — a Friendship row is `userId` following `friendId`).
 export async function getFollowCounts(userId: string): Promise<FollowCounts> {
-  const accessory = (config: Prisma.JsonValue) =>
-    (parseDonguriConfig(config).equippedAccessory as AccessoryId | undefined) ?? null;
   const [followers, following, recentFollowers, recentFollowing] = await Promise.all([
     prisma.friendship.count({ where: { friendId: userId } }),
     prisma.friendship.count({ where: { userId } }),
@@ -1915,20 +1950,24 @@ export async function getFollowCounts(userId: string): Promise<FollowCounts> {
       where: { friendId: userId },
       orderBy: { createdAt: "desc" },
       take: 3,
-      select: { user: { select: { donguriConfig: true } } },
+      select: { userId: true },
     }),
     prisma.friendship.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
       take: 3,
-      select: { friend: { select: { donguriConfig: true } } },
+      select: { friendId: true },
     }),
+  ]);
+  const outfits = await getOutfits([
+    ...recentFollowers.map((row) => row.userId),
+    ...recentFollowing.map((row) => row.friendId),
   ]);
   return {
     followers,
     following,
-    recentFollowers: recentFollowers.map((row) => accessory(row.user.donguriConfig)),
-    recentFollowing: recentFollowing.map((row) => accessory(row.friend.donguriConfig)),
+    recentFollowers: recentFollowers.map((row) => outfits.get(row.userId) ?? []),
+    recentFollowing: recentFollowing.map((row) => outfits.get(row.friendId) ?? []),
   };
 }
 
@@ -1960,13 +1999,16 @@ export async function getFollowLists(viewerId: string): Promise<FollowLists> {
 
   const followerIds = new Set(followerRows.map((row) => row.user.id));
   const followingIds = new Set(followingRows.map((row) => row.friend.id));
+  const [outfits, thresholds] = await Promise.all([
+    getOutfits([...followerIds, ...followingIds]),
+    getLevelThresholds(),
+  ]);
 
   const toFollowUser = (profile: Prisma.ProfileGetPayload<{ select: typeof FOLLOW_USER_SELECT }>): FollowUser => ({
     id: profile.id,
     username: profile.username,
-    equippedAccessory:
-      (parseDonguriConfig(profile.donguriConfig).equippedAccessory as AccessoryId | undefined) ?? null,
-    level: levelForXp(profile.xp),
+    outfit: outfits.get(profile.id) ?? [],
+    level: levelForXp(profile.xp, thresholds),
     profileHref: profileHref(profile, viewerId),
     viewerFollows: followingIds.has(profile.id),
     followsViewer: followerIds.has(profile.id),
@@ -2007,9 +2049,11 @@ export async function searchUsersToFollow(viewerId: string, query: string): Prom
     .sort((a, b) => Number(b.username!.startsWith(lower)) - Number(a.username!.startsWith(lower)))
     .slice(0, 8);
   const ids = ranked.map((profile) => profile.id);
-  const [following, followers] = await Promise.all([
+  const [following, followers, outfits, thresholds] = await Promise.all([
     prisma.friendship.findMany({ where: { userId: viewerId, friendId: { in: ids } }, select: { friendId: true } }),
     prisma.friendship.findMany({ where: { userId: { in: ids }, friendId: viewerId }, select: { userId: true } }),
+    getOutfits(ids),
+    getLevelThresholds(),
   ]);
   const followingIds = new Set(following.map((row) => row.friendId));
   const followerIds = new Set(followers.map((row) => row.userId));
@@ -2017,9 +2061,8 @@ export async function searchUsersToFollow(viewerId: string, query: string): Prom
   return ranked.map((profile) => ({
     id: profile.id,
     username: profile.username,
-    equippedAccessory:
-      (parseDonguriConfig(profile.donguriConfig).equippedAccessory as AccessoryId | undefined) ?? null,
-    level: levelForXp(profile.xp),
+    outfit: outfits.get(profile.id) ?? [],
+    level: levelForXp(profile.xp, thresholds),
     profileHref: profileHref(profile, viewerId),
     viewerFollows: followingIds.has(profile.id),
     followsViewer: followerIds.has(profile.id),
@@ -2069,13 +2112,15 @@ export const getLeaderboards = cache(
       ]),
     );
 
+    // Ranked first, so only the top 10's outfits are looked up.
+    const top = [...topProfiles.values()]
+      .map((profile) => toLeaderboardEntry(profile, weeklyXp.get(profile.id) ?? 0, user.id))
+      .sort(byWeeklyXp)
+      .slice(0, 10);
+    const outfits = await getOutfits(top.map((entry) => entry.id));
+
     return {
-      top: [...topProfiles.values()]
-        .map((profile) =>
-          toLeaderboardEntry(profile, weeklyXp.get(profile.id) ?? 0, user.id),
-        )
-        .sort(byWeeklyXp)
-        .slice(0, 10),
+      top: top.map((entry) => ({ ...entry, outfit: outfits.get(entry.id) ?? [] })),
       friends,
       followCounts,
     };
@@ -2105,7 +2150,7 @@ export const getPublicProfile = cache(
     const isSelf = profile.id === user.id;
     if (profile.profileHidden && !isSelf) return null;
 
-    const [weeklyXp, lastActiveAt, wordsLearnt, dailyActivity, streak, counts, viewerFollows, followsViewer] = await Promise.all([
+    const [weeklyXp, lastActiveAt, wordsLearnt, dailyActivity, streak, counts, viewerFollows, followsViewer, outfits] = await Promise.all([
       getWeeklyXpByUser([profile.id]),
       getLastActiveAt(profile.id),
       // Across every course; "I already know this" skips don't count, as
@@ -2122,6 +2167,7 @@ export const getPublicProfile = cache(
       isSelf
         ? false
         : prisma.friendship.count({ where: { userId: profile.id, friendId: user.id } }).then(Boolean),
+      getOutfits([profile.id]),
     ]);
 
     return {
@@ -2134,10 +2180,7 @@ export const getPublicProfile = cache(
       wordsLearnt,
       dailyActivity,
       ...streak,
-      equippedAccessory:
-        (parseDonguriConfig(profile.donguriConfig).equippedAccessory as
-          | AccessoryId
-          | undefined) ?? null,
+      outfit: outfits.get(profile.id) ?? [],
       hidden: profile.profileHidden,
       isSelf,
       ...counts,

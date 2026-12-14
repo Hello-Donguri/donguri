@@ -6,7 +6,7 @@ import { Loader2, X } from "lucide-react";
 import { loadFollowLists } from "@/lib/actions/friends";
 import { motion, useReducedMotion } from "framer-motion";
 import type { FollowCounts as Counts, FollowLists } from "@/lib/definitions";
-import type { AccessoryId } from "@/lib/levels";
+import type { Outfit } from "@/lib/levels";
 import { DonguriAvatar } from "@/components/icons/DonguriAvatar";
 import { FollowButton } from "@/components/social/follow-button";
 import { useFollowCounts } from "@/components/social/follow-events";
@@ -137,7 +137,7 @@ export function FollowCounts({
                   return (
                     <li key={person.id} className="flex items-center gap-3 rounded-2xl px-2 py-2 hover:bg-washi-soft">
                       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-raised">
-                        <DonguriAvatar equippedAccessory={person.equippedAccessory} className="h-9 w-9" />
+                        <DonguriAvatar outfit={person.outfit} className="h-9 w-9" />
                       </span>
                       <div className="min-w-0 flex-1">
                         {person.profileHref ? (
@@ -185,7 +185,7 @@ function CountPill({
 }: {
   count: number;
   label: string;
-  avatars?: (AccessoryId | null)[];
+  avatars?: Outfit[];
   tone: string;
   size: "sm" | "md";
   tilt: string;
@@ -220,7 +220,7 @@ function CountPill({
               )}
               style={{ zIndex: avatars.length - index }}
             >
-              <DonguriAvatar equippedAccessory={accessory} className={small ? "h-5 w-5" : "h-6 w-6"} />
+              <DonguriAvatar outfit={accessory} className={small ? "h-5 w-5" : "h-6 w-6"} />
             </span>
           ))}
         </span>

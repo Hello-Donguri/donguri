@@ -1,15 +1,15 @@
 import { DonguriAvatar } from "@/components/icons/DonguriAvatar";
-import type { AccessoryId } from "@/lib/levels";
+import type { Outfit } from "@/lib/levels";
 import { cn } from "@/lib/utils";
 
 // The learner's own Donguri in a slowly turning rainbow ring, for moments
 // worth celebrating (a finished challenge, a finished day). Size it with
 // className; the ring holds still under reduced motion.
 export function RainbowAvatar({
-  equippedAccessory,
+  outfit,
   className,
 }: {
-  equippedAccessory: AccessoryId | null;
+  outfit: Outfit;
   className?: string;
 }) {
   return (
@@ -29,7 +29,7 @@ export function RainbowAvatar({
       />
       <span className="relative flex h-[calc(100%-6px)] w-[calc(100%-6px)] items-center justify-center overflow-hidden rounded-full bg-washi">
         <DonguriAvatar
-          equippedAccessory={equippedAccessory}
+          outfit={outfit}
           className="h-full w-full object-cover"
         />
       </span>

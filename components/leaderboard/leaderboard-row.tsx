@@ -107,7 +107,7 @@ export function LeaderboardRow({
       </span>
 
       <DonguriAvatar
-        equippedAccessory={entry.equippedAccessory}
+        outfit={entry.outfit}
         className="h-8 w-8 shrink-0"
       />
 
@@ -189,7 +189,7 @@ function LeaderboardPodium({ entries }: { entries: LeaderboardEntry[] }) {
                 {entry.name}
               </span>
               <DonguriAvatar
-                equippedAccessory={entry.equippedAccessory}
+                outfit={entry.outfit}
                 className="h-auto w-full drop-shadow-sm"
               />
             </div>

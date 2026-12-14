@@ -28,6 +28,18 @@ export default async function AdminHubPage() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Link
+          href="/dashboard/admin/analytics"
+          className="rounded-2xl border border-card-border bg-washi-soft p-6 transition hover:border-ai/40"
+        >
+          <h2 className="font-semibold text-sumi">{t("admin_analytics.title", "Analytics")}</h2>
+          <p className="mt-1 text-sm text-sumi-soft">
+            {t(
+              "admin_hub.analytics_subtitle",
+              "Who's active, time studied, sign-ups, live decks and the hardest words.",
+            )}
+          </p>
+        </Link>
+        <Link
           href="/dashboard/admin/users"
           className="rounded-2xl border border-card-border bg-washi-soft p-6 transition hover:border-ai/40"
         >
@@ -98,6 +110,18 @@ export default async function AdminHubPage() {
             {t(
               "admin_hub.recording_flags_subtitle",
               "Words and sentences flagged as reading oddly while recording audio, to fix or remove.",
+            )}
+          </p>
+        </Link>
+        <Link
+          href="/dashboard/admin/avatar"
+          className="rounded-2xl border border-card-border bg-washi-soft p-6 transition hover:border-ai/40"
+        >
+          <h2 className="font-semibold text-sumi">{t("admin_hub.avatar_title", "Avatar and levels")}</h2>
+          <p className="mt-1 text-sm text-sumi-soft">
+            {t(
+              "admin_hub.avatar_subtitle",
+              "Set the XP for each level, and add the clothing learners dress their Donguri in.",
             )}
           </p>
         </Link>

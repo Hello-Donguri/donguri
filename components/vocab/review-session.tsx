@@ -41,7 +41,7 @@ import { useTranslations } from "@/components/i18n/locale-provider";
 import { Jyutping, JyutpingInput } from "@/components/vocab/jyutping";
 import { InlineLesson, LessonButton, loadLesson } from "@/components/vocab/word-lesson";
 import { FlagButton } from "@/components/vocab/flag-button";
-import { parseDonguriConfig, formatXp, type AccessoryId } from "@/lib/levels";
+import { formatXp } from "@/lib/levels";
 import { useAnswerSound } from "@/lib/use-answer-sound";
 import { useStudyTime } from "@/lib/study-time";
 
@@ -49,7 +49,6 @@ type ReviewSessionProps = {
   quiz: QuizQuestion[];
   courseSlug: string;
   initialXp: number;
-  initialDonguriConfig: unknown;
   // Words already flagged to revisit (see FlagButton), so each question
   // shows its flag as it stands.
   flaggedWordIds: string[];
@@ -66,11 +65,7 @@ const QUEUE_MASCOT = "/images/rabbit-reading.webp";
 const ANSWER_FIELD_CLASS =
   "h-14 w-full rounded-2xl border-2 border-ai/35 bg-raised px-5 text-lg text-sumi shadow-sm outline-none transition placeholder:text-sumi-soft/70 hover:border-ai/60 focus:border-ai focus:ring-4 focus:ring-ai/20 disabled:opacity-60";
 
-type LevelUpInfo = {
-  newLevel: number;
-  newlyUnlockedAccessories: AccessoryId[];
-  unlockedAccessories: AccessoryId[];
-};
+type LevelUpInfo = { newLevel: number };
 
 // One review queue per course (see `getReviewQueue` in lib/dal.ts), mixing
 // due words from every deck's vocab and grammar together — not scoped to a
@@ -107,7 +102,6 @@ const ReviewSessionQuestions = ({
   quiz: initialQuiz,
   courseSlug,
   initialXp,
-  initialDonguriConfig,
   flaggedWordIds,
 }: ReviewSessionProps) => {
   // Fixed for the whole session — see the same note in TestSession.
@@ -137,9 +131,6 @@ const ReviewSessionQuestions = ({
   const [xpGain, setXpGain] = useState<XpGain | null>(null);
   const [bonusAwarded, setBonusAwarded] = useState(false);
   const [streakBonus, setStreakBonus] = useState(0);
-  const [equippedAccessory, setEquippedAccessory] = useState<AccessoryId | null>(
-    (parseDonguriConfig(initialDonguriConfig).equippedAccessory as AccessoryId | undefined) ?? null,
-  );
   const [levelUpInfo, setLevelUpInfo] = useState<LevelUpInfo | null>(null);
 
   const question = quiz[quizIndex];
@@ -326,12 +317,8 @@ const ReviewSessionQuestions = ({
         setStreakBonus(result.streakBonus);
         // Only when something unlocked just now — a level-up already shown
         // elsewhere (see LevelUpCelebration) isn't shown again.
-        if (result.newlyUnlockedAccessories.length > 0) {
-          setLevelUpInfo({
-            newLevel: result.newLevel,
-            newlyUnlockedAccessories: result.newlyUnlockedAccessories,
-            unlockedAccessories: result.unlockedAccessories,
-          });
+        if (result.levelUp) {
+          setLevelUpInfo(result.levelUp);
         } else {
           // No level-up modal to protect — safe to refresh the header now.
           // When there IS a level-up, this is deferred to the modal's
@@ -403,11 +390,7 @@ const ReviewSessionQuestions = ({
         {levelUpInfo && (
           <LevelUpModal
             newLevel={levelUpInfo.newLevel}
-            newlyUnlockedAccessories={levelUpInfo.newlyUnlockedAccessories}
-            unlockedAccessories={levelUpInfo.unlockedAccessories}
-            equippedAccessory={equippedAccessory}
-            onDone={(id) => {
-              setEquippedAccessory(id);
+            onDone={() => {
               markLevelUpSeen(levelUpInfo.newLevel).catch((error) =>
                 console.error("Couldn't record the level-up as seen:", error),
               );

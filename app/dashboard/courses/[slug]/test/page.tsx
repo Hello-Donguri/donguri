@@ -45,7 +45,6 @@ export default async function TestPage({ params, searchParams }: PageProps) {
           quiz={quiz}
           courseSlug={slug}
           initialXp={profile.xp}
-          initialDonguriConfig={profile.donguriConfig}
         />
       </FreshSession>
     </div>

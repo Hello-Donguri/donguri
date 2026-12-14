@@ -11,7 +11,7 @@ import {
 } from "framer-motion";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { DonguriAvatar } from "@/components/icons/DonguriAvatar";
-import type { AccessoryId } from "@/lib/levels";
+import type { Outfit } from "@/lib/levels";
 import { cn } from "@/lib/utils";
 
 export type DeckLevelKey = "beginner" | "intermediate" | "advanced" | "expert";
@@ -161,12 +161,13 @@ const LEVELS: DeckLevelKey[] = [
   "expert",
 ];
 
-// Donguri dresses up as you go up a level.
-const OUTFIT: Record<DeckLevelKey, AccessoryId | null> = {
-  beginner: null,
-  intermediate: "mohawk",
-  advanced: "viking",
-  expert: "pirate",
+// Donguri as each level's learner — plain for now; the clothing learners
+// choose lives in the database (see lib/avatar.ts), not in this mock.
+const OUTFIT: Record<DeckLevelKey, Outfit> = {
+  beginner: [],
+  intermediate: [],
+  advanced: [],
+  expert: [],
 };
 
 const BADGE: Record<MockDeck["kind"], string> = {
@@ -312,7 +313,7 @@ export function DecksShowcase({ labels }: { labels: DecksLabels }) {
                     transition={{ type: "spring", stiffness: 300, damping: 13 }}
                     className="relative"
                   >
-                    <DonguriAvatar equippedAccessory={OUTFIT[level]} className="h-auto w-full" />
+                    <DonguriAvatar outfit={OUTFIT[level]} className="h-auto w-full" />
                   </motion.div>
                 </AnimatePresence>
               </div>

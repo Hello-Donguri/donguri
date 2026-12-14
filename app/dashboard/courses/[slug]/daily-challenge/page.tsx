@@ -17,7 +17,7 @@ import {
 } from "@/components/vocab/challenge-leave-guard";
 import { getTranslator } from "@/lib/i18n/server";
 import { Button } from "@/components/ui/button";
-import { parseDonguriConfig, type AccessoryId } from "@/lib/levels";
+import { getOutfit } from "@/lib/avatar";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -45,15 +45,14 @@ async function loadDailyChallenge(slug: string) {
     // membership page.
     requireMember(),
   ]);
-  const equippedAccessory = (parseDonguriConfig(profile.donguriConfig)
-    .equippedAccessory ?? null) as AccessoryId | null;
+  const outfit = await getOutfit(profile.id);
 
   return {
     targetLanguage: course.targetLanguage,
     level,
     challenge,
     results,
-    equippedAccessory,
+    outfit,
     firstName: firstNameOf(profile.full_name),
   };
 }
@@ -62,7 +61,7 @@ export default async function DailyChallengePage({ params }: PageProps) {
   const { slug } = await params;
 
   const [
-    { targetLanguage, level, challenge, results, equippedAccessory, firstName },
+    { targetLanguage, level, challenge, results, outfit, firstName },
     { t },
   ] = await Promise.all([
     loadDailyChallenge(slug),
@@ -89,7 +88,7 @@ export default async function DailyChallengePage({ params }: PageProps) {
       <DailyChallenge
         courseSlug={slug}
         challenge={challenge}
-        equippedAccessory={equippedAccessory}
+        outfit={outfit}
         openerPromise={openerPromise}
         heading={
           <div className="flex items-center gap-4">
@@ -115,7 +114,7 @@ export default async function DailyChallengePage({ params }: PageProps) {
               courseSlug={slug}
               results={results}
               maxAttemptsPerDay={challenge.maxAttemptsPerDay}
-              equippedAccessory={equippedAccessory}
+              outfit={outfit}
               reviewPromise={getDailyChallengeReview(results, targetLanguage, level)}
             />
           ) : (
