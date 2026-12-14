@@ -38,7 +38,7 @@ export default async function NewCategoryPage({ params }: PageProps) {
       </div>
 
       <div className="max-w-sm rounded-2xl border border-card-border bg-washi-soft p-8">
-        <CreateCategoryForm courseId={course.id} />
+        <CreateCategoryForm courseId={course.id} targetLanguage={course.targetLanguage} />
       </div>
     </div>
   );

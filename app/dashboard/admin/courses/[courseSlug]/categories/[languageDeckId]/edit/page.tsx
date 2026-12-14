@@ -50,7 +50,11 @@ export default async function AdminEditCategoryPage({ params }: PageProps) {
       </div>
 
       <div className="max-w-sm rounded-2xl border border-card-border bg-washi-soft p-8">
-        <EditCategoryForm category={category} currentCoverImageSrc={deckCoverImagePath(category)} />
+        <EditCategoryForm
+          category={category}
+          currentCoverImageSrc={deckCoverImagePath(category)}
+          targetLanguage={course.targetLanguage}
+        />
       </div>
     </div>
   );

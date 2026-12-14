@@ -7,14 +7,16 @@ import { TextareaField } from "@/components/ui/textarea";
 import { FileField } from "@/components/ui/file-field";
 import { MAX_DECK_COVER_BYTES } from "@/lib/options";
 import { ColorField } from "@/components/ui/color-field";
+import { DeckPlacementFields } from "@/components/admin/deck-placement-fields";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useTranslations } from "@/components/i18n/locale-provider";
 
 type CreateCategoryFormProps = {
   courseId: string;
+  targetLanguage: string;
 };
 
-export function CreateCategoryForm({ courseId }: CreateCategoryFormProps) {
+export function CreateCategoryForm({ courseId, targetLanguage }: CreateCategoryFormProps) {
   const t = useTranslations();
   const [state, action, pending] = useActionState(createCategory, undefined);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -58,6 +60,7 @@ export function CreateCategoryForm({ courseId }: CreateCategoryFormProps) {
         )}
         errors={state?.errors?.tags}
       />
+      <DeckPlacementFields targetLanguage={targetLanguage} errors={state?.errors} />
       <FileField
         label={t("admin_create_category.cover_image_label", "Cover photo")}
         name="coverImage"

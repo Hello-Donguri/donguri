@@ -5,22 +5,22 @@ import { AnimatePresence, motion } from "framer-motion";
 import { restartDeck, toggleDeckActivation } from "@/lib/actions/vocab";
 import { devResetDeck } from "@/lib/actions/dev";
 import { useDevMode } from "@/components/dashboard/dev-mode-context";
-import { LanguageDeckWords } from "@/components/vocab/language-deck-words";
-import { CompletedStamp } from "@/components/vocab/completed-stamp";
 import { DeckPreview } from "@/components/vocab/deck-preview";
-import { WordImage } from "@/components/ui/word-image";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import type { LanguageDeckSummary } from "@/lib/definitions";
-import { Check, ExternalLink, Link2, Plus, RotateCcw, X } from "lucide-react";
+import { Check, ExternalLink, Link2, Plus, RotateCcw, Search, X } from "lucide-react";
+import { DeckExplore } from "@/components/vocab/deck-explore";
+import { DeckMine, myDecks } from "@/components/vocab/deck-mine";
 
 type DeckListProps = {
   slug: string;
   decks: LanguageDeckSummary[];
   activeDeckIds: string[];
+  targetLanguage: string;
 };
 
-type TabKey = "browse" | "completed";
+type TabKey = "explore" | "mine";
 
 const slideVariants = {
   enter: (direction: number) => ({ x: direction > 0 ? 24 : -24, opacity: 0 }),
@@ -33,21 +33,22 @@ export function isComplete(deck: LanguageDeckSummary) {
   return deck.totalWords > 0 && deck.learntWords === deck.totalWords;
 }
 
-// Active decks feed the Learn and Test pools. More than one can be active.
-export function DeckList({ slug, decks, activeDeckIds }: DeckListProps) {
+// The deck library's two tabs: Explore (every deck, by level, to find new
+// ones — see DeckExplore) and My decks (the learner's own, with their
+// progress — see DeckMine). Active decks feed the Learn and Test pools;
+// more than one can be active.
+export function DeckList({ slug, decks, activeDeckIds, targetLanguage }: DeckListProps) {
   const t = useTranslations();
   const [query, setQuery] = useState("");
-  const [activeTab, setActiveTab] = useState<TabKey>("browse");
+  const [activeTab, setActiveTab] = useState<TabKey>("explore");
   const [direction, setDirection] = useState(0);
-  const [previewDeck, setPreviewDeck] = useState<LanguageDeckSummary | null>(
-    null,
-  );
+  const [previewDeck, setPreviewDeck] = useState<LanguageDeckSummary | null>(null);
   const previewRef = useRef<HTMLDialogElement>(null);
   const activeSet = new Set(activeDeckIds);
 
   function switchTo(tab: TabKey) {
     if (tab === activeTab) return;
-    setDirection(tab === "completed" ? 1 : -1);
+    setDirection(tab === "mine" ? 1 : -1);
     setActiveTab(tab);
   }
 
@@ -56,81 +57,59 @@ export function DeckList({ slug, decks, activeDeckIds }: DeckListProps) {
     previewRef.current?.showModal();
   };
 
-  // Finished decks move out of "Browse" into their own "Completed" tab,
-  // where they can be restarted.
-  const completedDecks = decks.filter(isComplete);
-  const browseDecks = decks.filter((deck) => !isComplete(deck));
-  const tabDecks = activeTab === "browse" ? browseDecks : completedDecks;
-  const tabs: { key: TabKey; label: string; count: number }[] = [
-    {
-      key: "browse",
-      label: t("deck_list.tab_browse", "Browse"),
-      count: browseDecks.length,
-    },
-    {
-      key: "completed",
-      label: t("deck_list.tab_completed", "Completed"),
-      count: completedDecks.length,
-    },
+  const tabs: { key: TabKey; label: string; count?: number }[] = [
+    { key: "explore", label: t("deck_list.tab_explore", "Explore") },
+    { key: "mine", label: t("deck_list.tab_mine", "My decks"), count: myDecks(decks, activeSet).length },
   ];
-
-  const normalizedQuery = query.trim().toLowerCase();
-  const filtered = normalizedQuery
-    ? tabDecks.filter((deck) =>
-        deck.title.toLowerCase().includes(normalizedQuery),
-      )
-    : tabDecks;
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="relative flex rounded-full bg-neutral-soft p-1">
+      <div className="flex gap-1">
         {tabs.map((tab) => (
           <button
             key={tab.key}
             type="button"
             onClick={() => switchTo(tab.key)}
-            className={`relative flex-1 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-              activeTab === tab.key
-                ? "text-sumi"
-                : "text-sumi-soft hover:text-sumi"
+            className={`relative rounded-full px-5 py-2 text-base font-medium transition-colors ${
+              activeTab === tab.key ? "text-sumi" : "text-sumi-soft hover:text-sumi"
             }`}
           >
             {activeTab === tab.key && (
               <motion.span
                 layoutId="deck-list-tab-pill"
-                className="absolute inset-0 rounded-full bg-washi shadow-sm"
+                className="absolute inset-0 rounded-full bg-neutral-soft"
                 transition={{ type: "spring", stiffness: 400, damping: 32 }}
               />
             )}
             <span className="relative">
               {tab.label}
-              <span className="ml-1.5 text-xs font-bold opacity-60">
-                {tab.count}
-              </span>
+              {tab.count !== undefined && <span className="opacity-70"> · {tab.count}</span>}
             </span>
           </button>
         ))}
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="deck-search" className="sr-only">
-          {t("deck_list.search_label", "Search decks")}
-        </label>
-        <input
-          id="deck-search"
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={t("deck_list.search_placeholder", "Search decks…")}
-          className="h-11 w-full rounded-full border border-sumi/15 bg-washi px-5 text-sumi outline-none transition placeholder:text-sumi-soft/50 focus:border-ai/50 focus:ring-2 focus:ring-ai-soft"
-        />
-        <p className="text-xs text-sumi-soft mt-3">
-          {t(
-            "deck_list.word_list_hint",
-            "Add decks to your word list to include their words in Learn and Test. You can add more than one.",
-          )}
-        </p>
-      </div>
+      {activeTab === "explore" ? (
+        <div className="relative">
+          <label htmlFor="deck-search" className="sr-only">
+            {t("deck_list.search_label", "Search decks")}
+          </label>
+          <Search
+            className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sumi-soft"
+            aria-hidden="true"
+          />
+          <input
+            id="deck-search"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("deck_list.search_placeholder", "Search decks…")}
+            className="h-12 w-full rounded-2xl border border-card-border bg-washi pl-12 pr-5 text-sumi outline-none transition placeholder:text-sumi-soft/60 focus:border-matcha/50 focus:ring-2 focus:ring-matcha-soft"
+          />
+        </div>
+      ) : (
+        <div className="border-t border-card-border" />
+      )}
 
       <AnimatePresence mode="wait" initial={false} custom={direction}>
         <motion.div
@@ -141,192 +120,34 @@ export function DeckList({ slug, decks, activeDeckIds }: DeckListProps) {
           animate="center"
           exit="exit"
           transition={{ duration: 0.2, ease: "easeInOut" }}
-          className="flex flex-col gap-4"
         >
-          {decks.length === 0 && (
-            <p className="text-sumi-soft">
-              {t("deck_list.no_decks", "No decks yet — check back soon.")}
-            </p>
+          {activeTab === "explore" ? (
+            <DeckExplore
+              slug={slug}
+              decks={decks}
+              activeSet={activeSet}
+              query={query}
+              targetLanguage={targetLanguage}
+              onOpen={openPreview}
+            />
+          ) : (
+            <DeckMine
+              decks={decks}
+              activeSet={activeSet}
+              query=""
+              onOpen={openPreview}
+              onExplore={() => switchTo("explore")}
+            />
           )}
-
-          {decks.length > 0 &&
-            tabDecks.length === 0 &&
-            activeTab === "completed" && (
-              <p className="text-sumi-soft">
-                {t(
-                  "deck_list.no_completed",
-                  "No completed decks yet — learn every word in a deck to complete it.",
-                )}
-              </p>
-            )}
-
-          {tabDecks.length > 0 && filtered.length === 0 && (
-            <p className="text-sumi-soft">
-              {t("deck_list.no_matches", "No decks match “{{query}}”.", {
-                query,
-              })}
-            </p>
-          )}
-
-          {filtered.map((deck) => {
-            const isActive = activeSet.has(deck.id);
-            const learntPercent =
-              deck.totalWords > 0
-                ? Math.round((deck.learntWords / deck.totalWords) * 100)
-                : 0;
-            const complete = isComplete(deck);
-
-            const { vocabCount, grammarCount } = deck;
-            const hasVocab = vocabCount > 0;
-            const hasGrammar = grammarCount > 0;
-            const badgeLabel =
-              hasVocab && hasGrammar
-                ? t("course_home.mixed", "Mixed")
-                : hasGrammar
-                  ? t("course_home.grammar", "Grammar")
-                  : t("course_home.vocabulary", "Vocabulary");
-            const badgeClass =
-              hasVocab && hasGrammar
-                ? "bg-sakura-soft text-sakura-dark"
-                : hasGrammar
-                  ? "bg-matcha-soft text-matcha-dark"
-                  : "bg-ai-soft text-ai-dark";
-
-            return (
-              <div
-                key={deck.id}
-                className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-card-border bg-washi-soft p-4 shadow-sm"
-              >
-                {complete && (
-                  <CompletedStamp
-                    label={t("deck_list.completed", "Completed")}
-                  />
-                )}
-                <div className="flex items-start gap-4">
-                  <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-washi shadow-sm sm:h-28 sm:w-28">
-                    {deck.coverImage ? (
-                      <WordImage
-                        src={deck.coverImage}
-                        alt=""
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div
-                        className={`flex h-full w-full items-center justify-center font-nunito text-4xl font-bold ${badgeClass}`}
-                      >
-                        {deck.title.charAt(0)}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-medium ${badgeClass}`}
-                      >
-                        {badgeLabel}
-                      </span>
-                      {deck.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-full border border-sumi/15 bg-washi px-2 py-0.5 text-xs font-medium text-sumi-soft"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openPreview(deck)}
-                      className="mt-2 block text-left font-nunito text-lg font-bold leading-snug text-sumi transition hover:text-ai"
-                    >
-                      {deck.title}
-                    </button>
-                    {deck.subheading &&
-                      deck.subheading.trim().toLowerCase() !==
-                        badgeLabel.toLowerCase() && (
-                        <p className="mt-1 text-sm text-sumi-soft">
-                          {deck.subheading}
-                        </p>
-                      )}
-                    <p className="mt-1.5 text-xs text-sumi-soft">
-                      {t(
-                        "deck_list.content_breakdown",
-                        "{{vocab}} vocab · {{grammar}} grammar",
-                        {
-                          vocab: vocabCount,
-                          grammar: grammarCount,
-                        },
-                      )}
-                    </p>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between gap-2 text-sm text-sumi-soft">
-                    <span>
-                      {t(
-                        "deck_list.words_learnt",
-                        "{{learnt}} / {{total}} words learnt",
-                        {
-                          learnt: deck.learntWords,
-                          total: deck.totalWords,
-                        },
-                      )}
-                    </span>
-                    <span className="font-semibold text-sumi">
-                      {learntPercent}%
-                    </span>
-                  </div>
-                  <div
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={deck.totalWords}
-                    aria-valuenow={deck.learntWords}
-                    aria-label={t(
-                      "deck_list.words_learnt_aria",
-                      "{{title}} words learnt",
-                      {
-                        title: deck.title,
-                      },
-                    )}
-                    className="mt-2 h-2 w-full overflow-hidden rounded-full border border-sumi/15 bg-washi"
-                  >
-                    <div
-                      className="h-full rounded-full bg-ai transition-[width]"
-                      style={{ width: `${learntPercent}%` }}
-                    />
-                  </div>
-                </div>
-
-                <LanguageDeckWords words={deck.words} />
-
-                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-card-border pt-3">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => openPreview(deck)}
-                  >
-                    {t("deck_list.preview", "Preview")}
-                  </Button>
-                  <DevResetDeckButton slug={slug} deck={deck} />
-                  {complete ? (
-                    <RestartDeckButton slug={slug} deck={deck} />
-                  ) : (
-                    <ToggleDeckButton
-                      slug={slug}
-                      deck={deck}
-                      isActive={isActive}
-                    />
-                  )}
-                </div>
-              </div>
-            );
-          })}
         </motion.div>
       </AnimatePresence>
 
-      <DeckPreviewModal dialogRef={previewRef} slug={slug} deck={previewDeck} />
+      <DeckPreviewModal
+        dialogRef={previewRef}
+        slug={slug}
+        deck={previewDeck}
+        isActive={previewDeck ? activeSet.has(previewDeck.id) : false}
+      />
     </div>
   );
 }
@@ -524,10 +345,12 @@ function DeckPreviewModal({
   dialogRef,
   slug,
   deck,
+  isActive,
 }: {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
   slug: string;
   deck: LanguageDeckSummary | null;
+  isActive: boolean;
 }) {
   const t = useTranslations();
   const [copied, setCopied] = useState(false);
@@ -588,6 +411,13 @@ function DeckPreviewModal({
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
               {t("deck_list.open_page", "Open deck page")}
             </Button>
+            <DevResetDeckButton key={`reset-${deck.id}`} slug={slug} deck={deck} />
+            {/* Keyed by deck, so its optimistic state starts fresh for each. */}
+            {isComplete(deck) ? (
+              <RestartDeckButton key={deck.id} slug={slug} deck={deck} />
+            ) : (
+              <ToggleDeckButton key={deck.id} slug={slug} deck={deck} isActive={isActive} />
+            )}
           </div>
         )}
       </div>

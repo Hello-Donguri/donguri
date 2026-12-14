@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import GoogleAnalytics from "@/components/vocab/GoogleAnalytics";
 import { WebVitals } from "@/components/WebVitals";
+import { CloseHiddenDialogs } from "@/components/ui/close-hidden-dialogs";
 import { ThemeProvider } from "@/components/theme-provider";
 import { LocaleProvider } from "@/components/i18n/locale-provider";
 import { getLocale } from "@/lib/i18n/get-locale";
@@ -80,6 +81,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </LocaleProvider>
         </ThemeProvider>
+        <CloseHiddenDialogs />
       </body>
 
       {/* Google Analytics - @next/third-parties optimized - loads after hydration */}

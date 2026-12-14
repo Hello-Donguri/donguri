@@ -386,6 +386,8 @@ export async function createCategory(
     bgColor: formData.get("bgColor") || undefined,
     primaryColor: formData.get("primaryColor") || undefined,
     tags: formData.get("tags") || "",
+    tier: formData.get("tier") || "core",
+    levels: formData.getAll("levels"),
   });
 
   if (!validatedFields.success) {
@@ -401,6 +403,8 @@ export async function createCategory(
     bgColor,
     primaryColor,
     tags,
+    tier,
+    levels,
   } = validatedFields.data;
 
   const course = await prisma.course.findUnique({
@@ -444,6 +448,8 @@ export async function createCategory(
       bgColor: bgColor || null,
       primaryColor: primaryColor || null,
       tags,
+      tier,
+      levels,
       position: (_max.position ?? 0) + 1,
     },
   });
@@ -479,6 +485,8 @@ export async function updateCategory(
     bgColor: formData.get("bgColor") || undefined,
     primaryColor: formData.get("primaryColor") || undefined,
     tags: formData.get("tags") || "",
+    tier: formData.get("tier") || "core",
+    levels: formData.getAll("levels"),
   });
 
   if (!validatedFields.success) {
@@ -494,6 +502,8 @@ export async function updateCategory(
     bgColor,
     primaryColor,
     tags,
+    tier,
+    levels,
   } = validatedFields.data;
 
   const existing = await prisma.languageDeck.findUnique({
@@ -532,6 +542,8 @@ export async function updateCategory(
       bgColor: bgColor || null,
       primaryColor: primaryColor || null,
       tags,
+      tier,
+      levels,
     },
   });
 

@@ -794,7 +794,7 @@ export const getMoveTargetDecks = cache(async (languageDeckId: string) => {
 export const getAdminCategory = cache(async (languageDeckId: string) => {
   const languageDeck = await prisma.languageDeck.findUnique({
     where: { id: languageDeckId },
-    include: { course: { select: { slug: true, title: true } } },
+    include: { course: { select: { slug: true, title: true, targetLanguage: true } } },
   });
 
   if (!languageDeck) {
@@ -810,6 +810,8 @@ export const getAdminCategory = cache(async (languageDeckId: string) => {
     bgColor: languageDeck.bgColor,
     primaryColor: languageDeck.primaryColor,
     tags: languageDeck.tags,
+    tier: languageDeck.tier === "extra" ? "extra" : "core",
+    levels: languageDeck.levels,
   };
 
   return { category, course: languageDeck.course };
@@ -1208,6 +1210,8 @@ function toLanguageDeckSummary(languageDeck: {
   bgColor: string | null;
   primaryColor: string | null;
   tags: string[];
+  tier: string;
+  levels: number[];
   position: number;
   words: LanguageDeckWordRow[];
 }): LanguageDeckSummary {
@@ -1240,6 +1244,8 @@ function toLanguageDeckSummary(languageDeck: {
     bgColor: languageDeck.bgColor,
     primaryColor: languageDeck.primaryColor,
     tags: languageDeck.tags,
+    tier: languageDeck.tier === "extra" ? "extra" : "core",
+    levels: languageDeck.levels,
     vocabCount,
     grammarCount: words.length - vocabCount,
     position: languageDeck.position,

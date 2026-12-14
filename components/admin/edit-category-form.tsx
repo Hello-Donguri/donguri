@@ -11,13 +11,15 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { WordImage } from "@/components/ui/word-image";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import type { AdminCategoryDetail } from "@/lib/definitions";
+import { DeckPlacementFields } from "@/components/admin/deck-placement-fields";
 
 type EditCategoryFormProps = {
   category: AdminCategoryDetail;
   currentCoverImageSrc: string | null;
+  targetLanguage: string;
 };
 
-export function EditCategoryForm({ category, currentCoverImageSrc }: EditCategoryFormProps) {
+export function EditCategoryForm({ category, currentCoverImageSrc, targetLanguage }: EditCategoryFormProps) {
   const t = useTranslations();
   const [state, action, pending] = useActionState(updateCategory, undefined);
 
@@ -55,6 +57,12 @@ export function EditCategoryForm({ category, currentCoverImageSrc }: EditCategor
         )}
         defaultValue={category.tags.join(", ")}
         errors={state?.errors?.tags}
+      />
+      <DeckPlacementFields
+        targetLanguage={targetLanguage}
+        tier={category.tier}
+        levels={category.levels}
+        errors={state?.errors}
       />
 
       {currentCoverImageSrc && (

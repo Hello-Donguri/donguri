@@ -1,0 +1,316 @@
+"use client";
+
+import { useOptimistic, useState, useTransition } from "react";
+import Link from "next/link";
+import { Check, Plus } from "lucide-react";
+import { toggleDeckActivation } from "@/lib/actions/vocab";
+import { WordImage } from "@/components/ui/word-image";
+import { useTranslations } from "@/components/i18n/locale-provider";
+import type { LanguageDeckSummary } from "@/lib/definitions";
+import { cn } from "@/lib/utils";
+
+// The deck library's Explore tab: pick a level, see its core decks (the
+// main ones for that level) as a list, then the extra decks to explore
+// more as cards. A search looks across every level.
+
+// A deck is listed under each of its levels; decks not sorted into one yet
+// sit under their own "Other" chip.
+const NO_LEVEL = "none";
+type LevelKey = number | typeof NO_LEVEL;
+
+// Tile colours for decks without their own background colour — the app's
+// soft tints, taken in turn by the deck's position so neighbours differ.
+const TILE_TINTS = ["bg-matcha-soft", "bg-kin/20", "bg-sakura-soft", "bg-ai-soft"] as const;
+
+function tileTint(deck: LanguageDeckSummary): string | undefined {
+  return deck.bgColor ? undefined : TILE_TINTS[deck.position % TILE_TINTS.length];
+}
+
+function inLevel(deck: LanguageDeckSummary, level: LevelKey): boolean {
+  return level === NO_LEVEL ? deck.levels.length === 0 : deck.levels.includes(level);
+}
+
+function isComplete(deck: LanguageDeckSummary) {
+  return deck.totalWords > 0 && deck.learntWords === deck.totalWords;
+}
+
+export function DeckExplore({
+  slug,
+  decks,
+  activeSet,
+  query,
+  targetLanguage,
+  onOpen,
+}: {
+  slug: string;
+  decks: LanguageDeckSummary[];
+  activeSet: Set<string>;
+  query: string;
+  targetLanguage: string;
+  onOpen: (deck: LanguageDeckSummary) => void;
+}) {
+  const t = useTranslations();
+
+  const levelLabel = (level: LevelKey) =>
+    level === NO_LEVEL
+      ? t("deck_explore.level_other", "Other")
+      : targetLanguage === "en"
+        ? `TOEIC ${level * 100}`
+        : t("deck_explore.level_n", "Level {{n}}", { n: level });
+
+  // Only the levels that have decks, lowest first, then "Other".
+  const levels: LevelKey[] = [
+    ...[...new Set(decks.flatMap((deck) => deck.levels))].sort((a, b) => a - b),
+    ...(decks.some((deck) => deck.levels.length === 0) ? [NO_LEVEL as LevelKey] : []),
+  ];
+  // Start on the first level that still has an unfinished core deck.
+  const startLevel =
+    levels.find((level) =>
+      decks.some((deck) => inLevel(deck, level) && deck.tier === "core" && !isComplete(deck)),
+    ) ?? levels[0];
+  const [chosen, setChosen] = useState<LevelKey | undefined>(startLevel);
+  const level = chosen !== undefined && levels.includes(chosen) ? chosen : startLevel;
+
+  const search = query.trim().toLowerCase();
+  // One level unless searching, which looks across them all. With only one
+  // level (e.g. nothing sorted yet) there are no chips to choose from.
+  const showChips = levels.length > 1 && !search;
+  const shown = decks.filter((deck) =>
+    search ? deck.title.toLowerCase().includes(search) : level !== undefined && inLevel(deck, level),
+  );
+  const core = shown.filter((deck) => deck.tier === "core");
+  const extra = shown.filter((deck) => deck.tier === "extra");
+
+  if (decks.length === 0) {
+    return <p className="text-sumi-soft">{t("deck_list.no_decks", "No decks yet — check back soon.")}</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      {showChips && (
+        <div
+          role="tablist"
+          aria-label={t("deck_explore.levels", "Levels")}
+          className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
+        >
+          {levels.map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={key === level}
+              onClick={() => setChosen(key)}
+              className={cn(
+                "shrink-0 rounded-2xl px-4 py-2.5 text-base font-semibold whitespace-nowrap transition",
+                key === level ? "bg-matcha text-washi shadow-sm" : "bg-washi-soft text-sumi hover:bg-sumi/5",
+              )}
+            >
+              {levelLabel(key)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="border-t border-card-border" />
+
+      {search && shown.length === 0 && (
+        <p className="text-sumi-soft">{t("deck_list.no_matches", "No decks match “{{query}}”.", { query })}</p>
+      )}
+
+      {(core.length > 0 || (!search && extra.length === 0)) && (
+        <section>
+          <h3 className="font-nunito text-xl font-bold text-sumi">
+            {search
+              ? t("deck_explore.core_heading", "Essential learning")
+              : showChips
+                ? t("deck_explore.core_heading_level", "{{level}} — Essential learning", { level: levelLabel(level) })
+                : t("deck_explore.core_heading", "Essential learning")}
+          </h3>
+          <p className="mt-1 text-sm text-sumi-soft">
+            {showChips
+              ? t("deck_explore.core_subtitle_level", "Core decks for this level.")
+              : t("deck_explore.core_subtitle", "Core decks to build on.")}
+          </p>
+          {core.length === 0 ? (
+            <p className="mt-3 rounded-2xl border border-dashed border-card-border p-4 text-sm text-sumi-soft">
+              {t("deck_explore.no_core", "No core decks at this level yet.")}
+            </p>
+          ) : (
+            deckGrid(core)
+          )}
+        </section>
+      )}
+
+      {extra.length > 0 && (
+        <section>
+          <h3 className="font-nunito text-xl font-bold text-sumi">{t("deck_explore.extra_heading", "Explore more")}</h3>
+          <p className="mt-1 text-sm text-sumi-soft">
+            {t("deck_explore.extra_subtitle", "Optional decks to expand your vocabulary.")}
+          </p>
+          {deckGrid(extra)}
+        </section>
+      )}
+    </div>
+  );
+
+  // A plain function, not a component, so the cards keep their state when
+  // the page re-renders.
+  function deckGrid(list: LanguageDeckSummary[]) {
+    return (
+      <ul className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {list.map((deck) => (
+          <li key={deck.id}>
+            <LibraryDeckCard
+              slug={slug}
+              deck={deck}
+              isActive={activeSet.has(deck.id)}
+              levels={levelsText(deck)}
+              onOpen={() => onOpen(deck)}
+            />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  // One level, or the span a deck's levels cover ("TOEIC 100–300").
+  function levelsText(deck: LanguageDeckSummary): string | null {
+    const { levels } = deck;
+    if (levels.length === 0) return null;
+    if (levels.length === 1) return levelLabel(levels[0]);
+    const last = levels[levels.length - 1];
+    return `${levelLabel(levels[0])}–${targetLanguage === "en" ? last * 100 : last}`;
+  }
+}
+
+// The deck's cover on its own colour (or a soft tint), or its first letter.
+export function DeckTile({ deck, className, imageClassName }: { deck: LanguageDeckSummary; className: string; imageClassName: string }) {
+  return (
+    <div
+      className={cn("flex shrink-0 items-center justify-center overflow-hidden", tileTint(deck), className)}
+      style={deck.bgColor ? { backgroundColor: deck.bgColor } : undefined}
+    >
+      {deck.coverImage ? (
+        <WordImage src={deck.coverImage} alt="" className={imageClassName} />
+      ) : (
+        <span className="font-nunito text-4xl font-bold text-sumi/70">{deck.title.charAt(0)}</span>
+      )}
+    </div>
+  );
+}
+
+// One deck in the library: its picture on its tint, what kind of deck it is
+// and its levels, what's in it, how far through it the learner is (once
+// they've started), and the one thing to do next — add it to the word list,
+// or get learning.
+function LibraryDeckCard({
+  slug,
+  deck,
+  isActive,
+  levels,
+  onOpen,
+}: {
+  slug: string;
+  deck: LanguageDeckSummary;
+  isActive: boolean;
+  levels: string | null;
+  onOpen: () => void;
+}) {
+  const t = useTranslations();
+  const [pending, startTransition] = useTransition();
+  const [active, setActive] = useOptimistic(isActive);
+  const complete = isComplete(deck);
+  const percent = deck.totalWords > 0 ? Math.round((deck.learntWords / deck.totalWords) * 100) : 0;
+
+  const kind =
+    deck.tier === "extra" ? t("deck_card.optional_deck", "Optional deck") : t("deck_card.core_deck", "Core deck");
+  const contents = [
+    deck.vocabCount > 0 &&
+      (deck.grammarCount > 0
+        ? t("deck_card.words", "{{n}} words", { n: deck.vocabCount })
+        : t("deck_card.vocab_words", "{{n}} vocabulary words", { n: deck.vocabCount })),
+    deck.grammarCount > 0 && t("deck_card.grammar_points", "{{n}} grammar points", { n: deck.grammarCount }),
+  ].filter(Boolean);
+
+  const add = () =>
+    startTransition(async () => {
+      setActive(true);
+      try {
+        await toggleDeckActivation(slug, deck.id, true);
+      } catch (error) {
+        console.error("Failed to update word list:", error);
+      }
+    });
+
+  return (
+    <article className="flex h-full flex-col rounded-3xl border border-card-border bg-washi p-4">
+      <button type="button" onClick={onOpen} className="group/card text-left">
+        <DeckTile
+          deck={deck}
+          className="h-32 w-full rounded-2xl"
+          imageClassName="h-24 w-24 object-contain transition-transform duration-300 group-hover/card:scale-105"
+        />
+        <span className="mt-3 block text-xs font-medium uppercase tracking-wide text-sumi-soft">
+          {levels ? `${kind} · ${levels}` : kind}
+        </span>
+        <span className="mt-1 block font-nunito text-lg font-bold leading-snug text-sumi group-hover/card:underline">
+          {deck.title}
+        </span>
+      </button>
+      {contents.length > 0 && <p className="mt-1 text-sm text-sumi-soft">{contents.join(" · ")}</p>}
+
+      {deck.learntWords > 0 ? (
+        <>
+          <div
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            aria-label={t("deck_list.words_learnt_aria", "{{title}} words learnt", { title: deck.title })}
+            className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-sumi/10"
+          >
+            <div className="h-full rounded-full bg-matcha transition-[width]" style={{ width: `${percent}%` }} />
+          </div>
+          <p className="mt-1.5 text-sm text-sumi-soft">
+            {t("deck_card.percent_complete", "{{n}}% complete", { n: percent })}
+          </p>
+        </>
+      ) : (
+        deck.subheading && <p className="mt-1 text-sm text-sumi-soft">{deck.subheading}</p>
+      )}
+
+      <div className="mt-auto pt-3">
+        {complete ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-card-border font-semibold text-sumi transition hover:bg-sumi/5"
+          >
+            <Check className="h-4 w-4 text-matcha" aria-hidden="true" />
+            {t("deck_list.completed", "Completed")}
+          </button>
+        ) : active ? (
+          <Link
+            href={`/dashboard/courses/${slug}/learn`}
+            className="flex h-11 items-center justify-center rounded-xl bg-matcha px-4 font-semibold text-washi transition hover:bg-matcha-dark"
+          >
+            {deck.learntWords > 0
+              ? t("deck_card.continue_learning", "Continue learning")
+              : t("deck_card.start_learning", "Start learning")}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={add}
+            disabled={pending}
+            aria-label={t("deck_list.add_deck_to_word_list", "Add {{title}} to my word list", { title: deck.title })}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-card-border bg-washi font-semibold text-sumi transition hover:border-matcha hover:text-matcha-dark disabled:cursor-wait"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t("deck_card.add_to_word_list", "Add to word list")}
+          </button>
+        )}
+      </div>
+    </article>
+  );
+}

@@ -2505,3 +2505,38 @@ alter table public.avatar_items add column if not exists stack_order integer not
 alter table public.avatar_items drop constraint if exists avatar_items_stack_order_check;
 alter table public.avatar_items
   add constraint avatar_items_stack_order_check check (stack_order between -10 and 10);
+
+-- 79. Deck tier and level -----------------------------------------------------------------
+-- How the deck library's Explore tab sorts decks: `tier` 'core' (the main
+-- decks for a level) or 'extra' (optional ones to explore more), and
+-- `level` 1–9 — shown as TOEIC 100–900 on English courses, "Level 1–9"
+-- elsewhere (see deckLevelLabel in lib/options.ts). Null level: not sorted
+-- into one yet. Every existing deck starts as core. (`level` became
+-- `levels` in section 80.)
+
+alter table public.language_decks add column if not exists tier text not null default 'core';
+alter table public.language_decks drop constraint if exists language_decks_tier_check;
+alter table public.language_decks
+  add constraint language_decks_tier_check check (tier in ('core', 'extra'));
+alter table public.language_decks add column if not exists level smallint;
+alter table public.language_decks drop constraint if exists language_decks_level_check;
+alter table public.language_decks
+  add constraint language_decks_level_check check (level is null or level between 1 and 9);
+
+-- 80. A deck across several levels --------------------------------------------------------
+-- Replaces section 79's single `level` with `levels`, so one deck can be
+-- listed under more than one level in the deck library (e.g. TOEIC 200 and
+-- 300). Empty: not sorted into a level yet. Each 1–9, as before.
+
+alter table public.language_decks add column if not exists levels smallint[] not null default '{}';
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'language_decks' and column_name = 'level') then
+    update public.language_decks set levels = array[level] where level is not null and levels = '{}';
+    alter table public.language_decks drop column level;
+  end if;
+end $$;
+alter table public.language_decks drop constraint if exists language_decks_levels_check;
+alter table public.language_decks
+  add constraint language_decks_levels_check check (levels <@ array[1, 2, 3, 4, 5, 6, 7, 8, 9]::smallint[]);

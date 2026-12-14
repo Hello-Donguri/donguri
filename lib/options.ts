@@ -56,3 +56,18 @@ export type WordType = (typeof WORD_TYPES)[number];
 // and, as soon as one's picked, in the browser (see FileField's
 // `maxBytes`).
 export const MAX_DECK_COVER_BYTES = 70 * 1024;
+
+// Where a deck sits in the deck library's Explore tab (see section 79 of
+// supabase/schema.sql): a core deck for its level, or an extra one to
+// explore more.
+export const DECK_TIERS = ["core", "extra"] as const;
+export type DeckTier = (typeof DECK_TIERS)[number];
+
+// A deck's level, 1–9 (null: not sorted into one yet).
+export const DECK_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+
+// How a level reads: TOEIC 100–900 on English courses, "Level 1–9" on the
+// others (TOEIC only measures English).
+export function deckLevelLabel(level: number, targetLanguage: string): string {
+  return targetLanguage === "en" ? `TOEIC ${level * 100}` : `Level ${level}`;
+}

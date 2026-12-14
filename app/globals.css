@@ -277,6 +277,35 @@ body {
 /* Find a deck modal: Framer animates the dialog itself, but ::backdrop
    can't be reached from JS, so it fades here. data-closing is set by the
    component while its exit animation runs. */
+.find-deck-dialog[open] {
+  animation: dialog-in 200ms ease-out;
+}
+
+.find-deck-dialog[data-closing] {
+  animation: dialog-out 150ms ease-in forwards;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .find-deck-dialog[open],
+  .find-deck-dialog[data-closing] {
+    animation: none;
+  }
+}
+
 .find-deck-dialog::backdrop {
   animation: backdrop-fade-in 200ms ease-out;
 }

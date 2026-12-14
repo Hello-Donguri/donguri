@@ -10,6 +10,9 @@ import {
   SPELLING_PREFERENCES,
   WORD_TYPES,
   MAX_DECK_COVER_BYTES,
+  DECK_TIERS,
+  DECK_LEVELS,
+  type DeckTier,
   type LearningReason,
   type NativeLanguage,
   type SpellingPreference,
@@ -614,6 +617,10 @@ export type LanguageDeckSummary = {
   // Short admin-set labels shown as badges on the deck card — e.g.
   // "Beginner", "JLPT N5". Never empty-string entries; may be [].
   tags: string[];
+  // Where it sits in the deck library's Explore tab — see DECK_TIERS and
+  // DECK_LEVELS in lib/options.ts. `levels` empty: not sorted yet.
+  tier: DeckTier;
+  levels: number[];
   // A deck's content mix, computed from its words' own `path` (a deck can
   // hold both) — lets learn/test/review pages branch behavior (e.g. an
   // all-cloze quiz for the grammar half) without a second round trip.
@@ -770,6 +777,20 @@ const CategoryFieldsSchema = {
   bgColor: OPTIONAL_HEX_COLOR_SCHEMA,
   primaryColor: OPTIONAL_HEX_COLOR_SCHEMA,
   tags: TAGS_FIELD_SCHEMA,
+  tier: z.enum(DECK_TIERS, { error: "Choose core or extra." }),
+  // The ticked levels (any number, none: not sorted yet), as strings from
+  // the form's checkboxes.
+  levels: z.preprocess(
+    (value) => (Array.isArray(value) ? value.map(Number) : []),
+    z
+      .array(
+        z
+          .number()
+          .int()
+          .refine((n) => (DECK_LEVELS as readonly number[]).includes(n), { error: "Choose levels from the list." }),
+      )
+      .transform((levels) => [...new Set(levels)].sort((a, b) => a - b)),
+  ),
 };
 
 type CategoryFieldErrors = {
@@ -780,6 +801,8 @@ type CategoryFieldErrors = {
   bgColor?: string[];
   primaryColor?: string[];
   tags?: string[];
+  tier?: string[];
+  levels?: string[];
 };
 
 export const CreateCategoryFormSchema = z.object({
@@ -1386,6 +1409,8 @@ export type AdminCategoryDetail = {
   bgColor: string | null;
   primaryColor: string | null;
   tags: string[];
+  tier: DeckTier;
+  levels: number[];
 };
 
 export type AdminWordSummary = {

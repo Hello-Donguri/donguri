@@ -1,18 +1,21 @@
 "use client";
 
-import { useEffect, useEffectEvent } from "react";
-import { useAnimate } from "framer-motion";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { DeckList, isComplete } from "@/components/vocab/deck-list";
 import { WordImage } from "@/components/ui/word-image";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import type { LanguageDeckSummary } from "@/lib/definitions";
 import { getContrastTextClass } from "@/lib/utils";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { sectionHeadingClass } from "@/components/ui/page-heading";
 
 // Lets other parts of the page (e.g. the Learn card once the active decks
 // run dry) open the Find a deck dialog without lifting its state up.
 const OPEN_EVENT = "find-deck:open";
+
+// How long the closing fade takes — matches .find-deck-dialog[data-closing]
+// in globals.css.
+const CLOSE_MS = 150;
 
 export function openFindDeck() {
   window.dispatchEvent(new Event(OPEN_EVENT));
@@ -43,49 +46,40 @@ type FindDeckModalProps = {
   slug: string;
   decks: LanguageDeckSummary[];
   activeDeckIds: string[];
+  targetLanguage: string;
 };
 
 export function FindDeckModal({
   slug,
   decks,
   activeDeckIds,
+  targetLanguage,
 }: FindDeckModalProps) {
   const t = useTranslations();
-  const [dialogRef, animate] = useAnimate<HTMLDialogElement>();
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const activeSet = new Set(activeDeckIds);
   // Finished decks live in the modal's "Completed" tab instead.
   const activeDecks = decks.filter(
     (deck) => activeSet.has(deck.id) && !isComplete(deck),
   );
 
-  // The native <dialog> gives us focus trapping and Escape handling, so it
-  // stays in the DOM and we animate it in/out around showModal()/close().
+  // The native <dialog> gives us focus trapping and Escape handling. Its
+  // fade in and out are CSS animations (.find-deck-dialog in globals.css),
+  // not script-driven, so it can never be left shown but invisible.
   const openDialog = () => {
     const dialog = dialogRef.current;
     if (!dialog || dialog.open) return;
-    // Start hidden before it's shown, or it paints one full-opacity frame
-    // before the animation's first keyframe lands.
-    dialog.style.opacity = "0";
-    dialog.style.transform = "translateY(8px) scale(0.97)";
     delete dialog.dataset.closing;
     dialog.showModal();
-    animate(
-      dialog,
-      { opacity: 1, scale: 1, y: 0 },
-      { duration: 0.2, ease: "easeOut" },
-    );
   };
 
   const closeDialog = async () => {
     const dialog = dialogRef.current;
     if (!dialog?.open) return;
     dialog.dataset.closing = "";
-    await animate(
-      dialog,
-      { opacity: 0, scale: 0.97, y: 8 },
-      { duration: 0.15, ease: "easeIn" },
-    );
+    await new Promise((resolve) => setTimeout(resolve, CLOSE_MS));
     dialog.close();
+    delete dialog.dataset.closing;
   };
 
   const onOpenEvent = useEffectEvent(openDialog);
@@ -161,24 +155,29 @@ export function FindDeckModal({
         }}
         className="find-deck-dialog m-auto h-[85vh] w-[calc(100%_-_2rem)] max-w-2xl rounded-3xl border border-card-border bg-washi p-0 shadow-2xl backdrop:bg-sumi/40 backdrop:backdrop-blur-[2px]"
       >
-        {/* Fixed height, not max-height, so switching between the Browse and
-            Completed tabs doesn't resize the dialog around a shorter list. */}
+        {/* Fixed height, not max-height, so switching between the Explore
+            and Browse tabs doesn't resize the dialog around a shorter list. */}
         <div className="flex h-full flex-col">
-          <div className="flex items-center justify-between border-b border-card-border bg-washi-soft px-6 py-5">
-            <h2 className="text-lg font-bold text-sumi">
-              {t("find_deck.title", "Find a deck")}
+          <div className="flex items-center justify-between px-6 pb-2 pt-6">
+            <h2 className="font-nunito text-2xl font-bold text-sumi">
+              {t("find_deck.library_title", "Deck library")}
             </h2>
             <button
               type="button"
               onClick={closeDialog}
               aria-label={t("common.close", "Close")}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-sumi/5 text-sumi-soft transition hover:bg-sumi/10 hover:text-sumi"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-sumi-soft transition hover:bg-sumi/5 hover:text-sumi"
             >
-              ✕
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
-          <div className="flex-1 overflow-y-auto overflow-x-hidden p-6">
-            <DeckList slug={slug} decks={decks} activeDeckIds={activeDeckIds} />
+          <div className="flex-1 overflow-y-auto overflow-x-hidden px-6 pb-6 pt-2">
+            <DeckList
+              slug={slug}
+              decks={decks}
+              activeDeckIds={activeDeckIds}
+              targetLanguage={targetLanguage}
+            />
           </div>
         </div>
       </dialog>

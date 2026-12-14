@@ -782,6 +782,7 @@ export default async function CourseHomePage({ params }: PageProps) {
             slug={slug}
             decks={decks}
             activeDeckIds={activeDeckIds}
+            targetLanguage={course.targetLanguage}
           />
 
           <div data-tour="leaderboard">
