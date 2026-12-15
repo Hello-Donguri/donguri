@@ -1457,6 +1457,9 @@ export type DailyActivityCount = {
 export type DailyChallengeStatus = {
   attemptsToday: number;
   maxAttemptsPerDay: number;
+  // True for admins, who have no daily cap (maxAttemptsPerDay is then
+  // always one more than they've done).
+  unlimited: boolean;
 };
 
 // `donguriConfig` is submitted as raw JSON text from a textarea — validated

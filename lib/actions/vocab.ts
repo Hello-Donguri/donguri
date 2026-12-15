@@ -1180,6 +1180,7 @@ export async function resetCourseProgress(courseId: string): Promise<void> {
       where: { userId: user.id, word: { languageDeck: { courseId } } },
     }),
     prisma.dailyChallengeAttempt.deleteMany({ where: { userId: user.id, courseId } }),
+    prisma.challengeConversation.deleteMany({ where: { userId: user.id, courseId } }),
     // Clothing is chosen with levels' picks, so it goes with the XP.
     prisma.userAvatarItem.deleteMany({ where: { userId: user.id } }),
   ]);

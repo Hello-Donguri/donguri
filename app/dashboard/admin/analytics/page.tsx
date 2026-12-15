@@ -439,6 +439,40 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
         </Section>
       </div>
 
+      {/* Daily challenge targets */}
+      <Section title={t("admin_analytics.challenge_words", "Daily challenge words that rarely get used")}>
+        {data.challengeWords.length === 0 ? (
+          <Empty>
+            {t("admin_analytics.no_challenge_words", "No word has been a daily challenge target twice in this range yet.")}
+          </Empty>
+        ) : (
+          <Table
+            head={[
+              t("admin_analytics.col_word", "Word"),
+              t("admin_analytics.col_targeted", "Set"),
+              t("admin_analytics.col_used", "Used"),
+              t("admin_analytics.col_used_well", "Used well"),
+              t("admin_analytics.col_skipped", "Skipped"),
+              t("admin_analytics.col_avg_score", "Avg score"),
+            ]}
+          >
+            {data.challengeWords.map((word) => (
+              <tr key={word.term} className="border-t border-card-border">
+                <td className="py-2 pr-3">
+                  <span className="font-medium text-sumi">{word.term}</span>
+                  {word.translation && <span className="ml-2 text-xs text-sumi-soft">{word.translation}</span>}
+                </td>
+                <Num>{number.format(word.targeted)}</Num>
+                <Num>{percent.format(word.used / word.targeted)}</Num>
+                <Num>{number.format(word.usedWell)}</Num>
+                <Num>{number.format(word.skipped)}</Num>
+                <Num>{word.averageScore === null ? "—" : word.averageScore.toFixed(1)}</Num>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Section>
+
       {/* Who's learning */}
       <Section title={t("admin_analytics.who", "Who's learning")}>
         <div className="grid gap-4 lg:grid-cols-3">

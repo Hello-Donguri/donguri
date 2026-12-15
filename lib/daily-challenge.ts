@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { addDays, startOfUTCDay } from "@/lib/srs";
 import { parseCourseLevel, type CourseLevel } from "@/lib/definitions";
 import { canSeeTestDecks, isReleasedDeck } from "@/lib/deck-visibility";
+import { isLatinTypeable } from "@/lib/language";
 
 // What a daily-challenge attempt asks the learner to use in their chat with
 // Charles Duck: a vocab word, a grammar point, or one of each (anywhere in
@@ -190,15 +191,15 @@ export const NATURAL_CHAT_RULE = `- Talk exactly like a friend texting. Never te
 // cute animal, e.g. "Christopher Mouse".
 export type ChallengeFriend = { name: string; animal: string; pronoun: "he" | "she" };
 
-const HE_NAMES = [
+export const HE_NAMES = [
   "Christopher", "Reginald", "Archibald", "Bartholomew", "Humphrey", "Percival",
   "Frederick", "Montgomery", "Theodore", "Rupert", "Albert", "Edmund",
 ];
-const SHE_NAMES = [
+export const SHE_NAMES = [
   "Beatrice", "Agatha", "Winifred", "Harriet", "Mildred", "Penelope",
   "Florence", "Matilda", "Cordelia", "Josephine", "Eleanor", "Rosalind",
 ];
-const ANIMALS = [
+export const ANIMALS = [
   "Mouse", "Rabbit", "Badger", "Hedgehog", "Otter", "Squirrel", "Fox",
   "Mole", "Owl", "Hamster", "Panda", "Penguin", "Koala", "Kitten",
 ];
@@ -483,7 +484,7 @@ const FRENCH_OPENERS: Omit<ChallengeOpener, "glosses">[] = [
   { text: "Salut ! Où est-ce que tu aimerais partir en vacances ?", romanization: null, translation: "Hi! Where would you like to go on holiday?" },
 ];
 
-function fixedOpeners(targetLanguage: string): ChallengeOpener[] {
+export function fixedOpeners(targetLanguage: string): ChallengeOpener[] {
   if (targetLanguage === "fr") return FRENCH_OPENERS.map((opener) => ({ ...opener, glosses: null }));
   return targetLanguage === "yue"
     ? CANTONESE_OPENERS.map((opener) => ({ ...opener, glosses: null }))
@@ -498,7 +499,7 @@ function fixedOpeners(targetLanguage: string): ChallengeOpener[] {
 // cyrb53-style string hash → mulberry32 PRNG. Deterministic so the page and
 // the chat action (which never trusts a client-supplied target) agree on the
 // same target, and reloading the page can't reroll an easier one.
-function hashSeed(value: string): number {
+export function hashSeed(value: string): number {
   let h1 = 0xdeadbeef;
   let h2 = 0x41c6ce57;
   for (let i = 0; i < value.length; i++) {
@@ -510,7 +511,7 @@ function hashSeed(value: string): number {
   return h1 >>> 0;
 }
 
-function mulberry32(seed: number) {
+export function mulberry32(seed: number) {
   let a = seed;
   return () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -672,4 +673,48 @@ export async function pickChallengeTarget(
     friends,
     knownWords,
   };
+}
+
+export function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// Jyutping with the tone numbers and punctuation taken off, as
+// space-separated syllables ("Nei5 hou2!" → "nei hou") — so a learner who
+// types "nei hou" or "nei5hou2" still counts as using 你好.
+export function bareJyutping(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/([a-z]+)[1-6]/g, "$1 ")
+    .replace(/[^a-z]+/g, " ")
+    .trim();
+}
+
+// Whether the message contains the target word. This decides a word target
+// on its own (see describeTargetUsage), so the model can neither end a
+// chat without the word nor keep one going that has it. Grammar patterns
+// can't be matched like this, so those are left to the model.
+// - A Latin-script word (English): the term or any of its forms, as a
+//   whole word.
+// - Chinese characters: the characters anywhere in the message (there are
+//   no spaces between words to anchor on), or — since learners may answer
+//   in Jyutping — the word's Jyutping as whole syllables, with or without
+//   tone numbers.
+export function containsVocab(sentence: string, item: ChallengeItem): boolean {
+  const values = [item.term, ...item.forms]
+    .map((value) => value.trim())
+    .filter(Boolean);
+
+  const inText = values.some((value) =>
+    isLatinTypeable(value)
+      ? new RegExp(
+          `(?<![\\p{L}\\p{N}])${escapeRegExp(value)}(?![\\p{L}\\p{N}])`,
+          "iu",
+        ).test(sentence)
+      : sentence.includes(value),
+  );
+  if (inText || !item.romanization) return inText;
+
+  const wanted = bareJyutping(item.romanization);
+  return wanted !== "" && ` ${bareJyutping(sentence)} `.includes(` ${wanted} `);
 }

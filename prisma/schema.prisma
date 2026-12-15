@@ -68,6 +68,9 @@ model Profile {
   reviewEvents           ReviewEvent[]
   deckStudyTime          DeckStudyTime[]
   challengeStudyTime     ChallengeStudyTime[]
+  challengeConversations ChallengeConversation[]
+  learnerFacts           LearnerFact[]
+  savedSentences         SavedSentence[]
   avatarItems            UserAvatarItem[]
   subscription           Subscription?
   badges                 UserBadge[]
@@ -114,6 +117,9 @@ model Course {
   badges                 Badge[]
 
   challengeStudyTime ChallengeStudyTime[]
+  challengeConversations ChallengeConversation[]
+  learnerFacts           LearnerFact[]
+  savedSentences         SavedSentence[]
 
   @@map("courses")
 }
@@ -444,11 +450,76 @@ model DailyChallengeAttempt {
   // Skipped as too hard: uses up the attempt, but earns nothing and isn't
   // counted as doing a challenge (see section 42 of supabase/schema.sql).
   skipped          Boolean  @default(false)
+  // 1 for the original three-attempt challenge, 2 for a finished
+  // conversation (see ChallengeConversation).
+  version          Int      @default(1) @db.SmallInt
+  conversations    ChallengeConversation[]
   course           Course   @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   profile          Profile  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([userId, courseId, challengeDate], map: "daily_challenge_attempts_user_course_date_idx")
   @@map("daily_challenge_attempts")
+}
+
+// The daily challenge's longer conversation (version 2, on trial) — one per
+// learner, course and UTC day; see section 81 of supabase/schema.sql and
+// lib/conversation.ts.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ChallengeConversation {
+  id            String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String                 @map("user_id") @db.Uuid
+  courseId      String                 @map("course_id") @db.Uuid
+  challengeDate DateTime               @map("challenge_date") @db.Date
+  plan          Json
+  turns         Json                   @default("[]")
+  helpUsed      Int                    @default(0) @map("help_used") @db.SmallInt
+  status        String                 @default("active")
+  report        Json?
+  attemptId     String?                @map("attempt_id") @db.Uuid
+  createdAt     DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime               @default(now()) @map("updated_at") @db.Timestamptz(6)
+  finishedAt    DateTime?              @map("finished_at") @db.Timestamptz(6)
+  attempt       DailyChallengeAttempt? @relation(fields: [attemptId], references: [id], onUpdate: NoAction)
+  course        Course                 @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profile       Profile                @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([userId, courseId, challengeDate])
+  @@map("challenge_conversations")
+}
+
+// Something Charles learnt about a learner in a conversation, for following
+// up next time — see section 81 of supabase/schema.sql.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model LearnerFact {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  courseId  String   @map("course_id") @db.Uuid
+  fact      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profile   Profile  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId, courseId, createdAt(sort: Desc)], map: "learner_facts_user_course_idx")
+  @@map("learner_facts")
+}
+
+// A sentence a learner kept from a conversation — see section 81 of
+// supabase/schema.sql.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model SavedSentence {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  courseId     String   @map("course_id") @db.Uuid
+  text         String
+  romanization String?
+  translation  String?
+  note         String?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  course       Course   @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profile      Profile  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId, courseId, createdAt(sort: Desc)], map: "saved_sentences_user_course_idx")
+  @@map("saved_sentences")
 }
 
 // One row per XP award, alongside the running total on `Profile.xp` — so

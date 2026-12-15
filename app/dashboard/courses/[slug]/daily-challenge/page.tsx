@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { cacheLife } from "next/cache";
 import {
   getCourseHome,
   getCourseTitle,
   getDailyChallenge,
   getDailyChallengeResults,
+  hasDailyChallengeCap,
   requireMember,
 } from "@/lib/dal";
+import { getConversationPage } from "@/lib/conversation";
+import { ConversationChallenge } from "@/components/vocab/conversation/conversation-challenge";
+import { cn } from "@/lib/utils";
 import { DailyChallenge } from "@/components/vocab/daily-challenge-chat";
 import { firstNameOf, getChallengeOpener } from "@/lib/daily-challenge-opener";
 import { getDailyChallengeReview } from "@/lib/daily-challenge-review";
@@ -21,7 +26,13 @@ import { getOutfit } from "@/lib/avatar";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ v?: string }>;
 };
+
+// While the conversation (version 2) is on trial, admins and testers get
+// tabs to switch between it and the original challenge; everyone else only
+// sees the original. Set to false (or delete the tabs) once it's decided.
+const SHOW_VERSION_TABS = true;
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
@@ -57,8 +68,54 @@ async function loadDailyChallenge(slug: string) {
   };
 }
 
-export default async function DailyChallengePage({ params }: PageProps) {
-  const { slug } = await params;
+// The conversation's data, cached privately like loadDailyChallenge; every
+// change to the chat revalidates this path.
+async function loadConversation(slug: string) {
+  "use cache: private";
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
+
+  const [{ course }, profile] = await Promise.all([getCourseHome(slug), requireMember()]);
+  const data = await getConversationPage(profile.id, course.id);
+  return { ...data, unlimited: !hasDailyChallengeCap(profile) };
+}
+
+export default async function DailyChallengePage({ params, searchParams }: PageProps) {
+  const [{ slug }, { v }, profile] = await Promise.all([params, searchParams, requireMember()]);
+  const canTest = SHOW_VERSION_TABS && (profile.role === "admin" || profile.role === "tester");
+  const version = canTest && v === "2" ? 2 : 1;
+  const tabs = canTest ? <VersionTabs slug={slug} version={version} /> : null;
+
+  if (version === 2) {
+    const [data, { t }] = await Promise.all([loadConversation(slug), getTranslator()]);
+    return (
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+        {tabs}
+        <ConversationChallenge
+          courseSlug={slug}
+          initial={data.conversation}
+          preview={data.preview}
+          facts={data.facts}
+          saved={data.saved}
+          unlimited={data.unlimited}
+          heading={
+            <div className="flex items-center gap-4">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-matcha-soft text-3xl font-bold leading-none text-matcha-dark shadow-sm">
+                話
+              </span>
+              <div className="flex flex-col gap-0.5">
+                <h1 className="text-2xl font-bold text-sumi sm:text-3xl">
+                  {t("conversation.title", "Chat with Charles")}
+                </h1>
+                <p className="text-sm text-sumi-soft">
+                  {t("conversation.subtitle", "Today's conversation, built from the words you've learnt.")}
+                </p>
+              </div>
+            </div>
+          }
+        />
+      </div>
+    );
+  }
 
   const [
     { targetLanguage, level, challenge, results, outfit, firstName },
@@ -78,6 +135,7 @@ export default async function DailyChallengePage({ params }: PageProps) {
   return (
     <ChallengeLeaveGuardProvider>
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      {tabs}
       {/* No breadcrumb mid-challenge — just a quiet way back out, the same
           as the review page's. Mid-attempt it asks first, since leaving uses
           the attempt up (see ChallengeBackLink). */}
@@ -139,5 +197,34 @@ export default async function DailyChallengePage({ params }: PageProps) {
       />
     </div>
     </ChallengeLeaveGuardProvider>
+  );
+}
+
+// Testing only (see SHOW_VERSION_TABS): switch between the original
+// challenge and the conversation.
+async function VersionTabs({ slug, version }: { slug: string; version: 1 | 2 }) {
+  const { t } = await getTranslator();
+  const tab = (value: 1 | 2, label: string) => (
+    <Link
+      href={`/dashboard/courses/${slug}/daily-challenge?v=${value}`}
+      aria-current={version === value ? "page" : undefined}
+      className={cn(
+        "rounded-full px-4 py-1.5 text-sm font-semibold transition",
+        version === value ? "bg-sumi text-washi" : "text-sumi-soft hover:bg-sumi/5 hover:text-sumi",
+      )}
+    >
+      {label}
+    </Link>
+  );
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-card-border bg-washi-soft px-3 py-2">
+      <span className="text-xs font-semibold uppercase tracking-wide text-sumi-soft">
+        {t("conversation.version_label", "Version (testing)")}
+      </span>
+      <nav className="flex gap-1">
+        {tab(1, t("conversation.version_classic", "Classic"))}
+        {tab(2, t("conversation.version_new", "Conversation (new)"))}
+      </nav>
+    </div>
   );
 }

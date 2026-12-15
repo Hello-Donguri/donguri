@@ -2540,3 +2540,88 @@ end $$;
 alter table public.language_decks drop constraint if exists language_decks_levels_check;
 alter table public.language_decks
   add constraint language_decks_levels_check check (levels <@ array[1, 2, 3, 4, 5, 6, 7, 8, 9]::smallint[]);
+
+-- 81. Daily challenge conversations (version 2, on trial) -------------------------------
+-- A longer daily chat with Charles Duck built around a topic and a few
+-- learnt words, alongside the original three-attempt challenge (which stays
+-- the default while this is tested — see the version tabs on the daily
+-- challenge page). One conversation per learner, course and UTC day. The
+-- server keeps the whole chat (`turns`), so a learner can leave and come
+-- back to it. Finishing one also saves a daily_challenge_attempts row with
+-- version 2, so streaks, badges, XP history and the end-of-day summary see
+-- it like any other challenge.
+
+alter table public.daily_challenge_attempts
+  add column if not exists version smallint not null default 1;
+
+create table if not exists public.challenge_conversations (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  course_id uuid not null references public.courses (id) on delete cascade,
+  challenge_date date not null,
+  -- The topic, target words, focus and difficulty it was planned with.
+  plan jsonb not null,
+  -- Every message, Charles's and the learner's, with each reply's check.
+  turns jsonb not null default '[]'::jsonb,
+  -- How many steps of help the learner asked for, in all.
+  help_used smallint not null default 0,
+  status text not null default 'active' check (status in ('active', 'finished')),
+  -- The end-of-chat report card, once finished.
+  report jsonb,
+  attempt_id uuid references public.daily_challenge_attempts (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  finished_at timestamptz,
+  unique (user_id, course_id, challenge_date)
+);
+
+alter table public.challenge_conversations enable row level security;
+
+drop policy if exists "Users can view own challenge conversations" on public.challenge_conversations;
+create policy "Users can view own challenge conversations"
+  on public.challenge_conversations for select
+  using (auth.uid() = user_id);
+
+-- Small, harmless things Charles has learnt about a learner in their chats
+-- ("has a sister called Mai", "likes ramen"), so he can follow up next
+-- time. Learners can see and clear them from the conversation page.
+create table if not exists public.learner_facts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  course_id uuid not null references public.courses (id) on delete cascade,
+  fact text not null check (char_length(fact) between 1 and 200),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists learner_facts_user_course_idx
+  on public.learner_facts (user_id, course_id, created_at desc);
+
+alter table public.learner_facts enable row level security;
+
+drop policy if exists "Users can view own learner facts" on public.learner_facts;
+create policy "Users can view own learner facts"
+  on public.learner_facts for select
+  using (auth.uid() = user_id);
+
+-- Sentences a learner kept from their conversations — one of their own, or
+-- a more natural version from the report — to look back on.
+create table if not exists public.saved_sentences (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  course_id uuid not null references public.courses (id) on delete cascade,
+  text text not null check (char_length(text) between 1 and 500),
+  romanization text,
+  translation text,
+  note text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists saved_sentences_user_course_idx
+  on public.saved_sentences (user_id, course_id, created_at desc);
+
+alter table public.saved_sentences enable row level security;
+
+drop policy if exists "Users can view own saved sentences" on public.saved_sentences;
+create policy "Users can view own saved sentences"
+  on public.saved_sentences for select
+  using (auth.uid() = user_id);

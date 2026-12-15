@@ -1,0 +1,985 @@
+"use client";
+
+import { FormEvent, ReactNode, useEffect, useRef, useState, useTransition } from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { Check, ChevronDown, Flag, Languages, LifeBuoy, MessageCircle, Send, Sparkles, Trash2, X } from "lucide-react";
+import {
+  deleteSavedSentence,
+  finishConversation,
+  forgetLearnerFact,
+  getConversationHelp,
+  sendConversationMessage,
+  startConversation,
+} from "@/lib/actions/conversation";
+import {
+  HELP_STEPS,
+  CONVERSATION_LENGTH,
+  MIN_TURNS_TO_FINISH,
+  targetStatuses,
+  type ConversationHelp,
+  type ConversationPlan,
+  type ConversationTurn,
+  type ConversationView,
+  type LearnerFactView,
+  type SavedSentenceView,
+} from "@/lib/conversation-types";
+import { Button } from "@/components/ui/button";
+import { BilingualText } from "@/components/vocab/bilingual-text";
+import { GlossedJyutping, GlossedText } from "@/components/vocab/glossed-text";
+import { JyutpingInput } from "@/components/vocab/jyutping";
+import { useLocale, useTranslations } from "@/components/i18n/locale-provider";
+import { useStudyTime } from "@/lib/study-time";
+import { cn } from "@/lib/utils";
+import {
+  CharlesAvatar,
+  SaveSentenceButton,
+  TargetLessonButton,
+  useReasonLabel,
+  useScoreLabels,
+} from "@/components/vocab/conversation/conversation-parts";
+import { ConversationReportCard } from "@/components/vocab/conversation/conversation-report";
+
+// The daily challenge's conversation (version 2, on trial): one longer
+// chat a day with Charles around a topic and a few learnt words to work in
+// when they fit. Each message gets a light check (tap for the detail), help
+// comes a step at a time, and the learner wraps up when they're ready —
+// then gets a report card. The server keeps the chat, so leaving and coming
+// back picks it up where it was.
+
+const QUACK_LEAD_MS = 500;
+// After Charles's goodbye, long enough to read it before the report opens.
+const GOODBYE_READ_MS = 3500;
+
+export function ConversationChallenge({
+  courseSlug,
+  heading,
+  initial,
+  preview,
+  facts: initialFacts,
+  saved: initialSaved,
+  unlimited,
+}: {
+  courseSlug: string;
+  heading: ReactNode;
+  initial: ConversationView | null;
+  preview: ConversationPlan | null;
+  facts: LearnerFactView[];
+  saved: SavedSentenceView[];
+  // Admins: no daily limit, so they can start another once one's done.
+  unlimited: boolean;
+}) {
+  const t = useTranslations();
+  const [conversation, setConversation] = useState(initial);
+  const [facts, setFacts] = useState(initialFacts);
+  const [saved, setSaved] = useState(initialSaved);
+  const [error, setError] = useState<string | null>(null);
+  const [starting, startStarting] = useTransition();
+
+  useStudyTime("challenge", courseSlug);
+
+  function start(again = false) {
+    setError(null);
+    startStarting(async () => {
+      const result = await startConversation(courseSlug, again).catch(() => null);
+      if (!result?.ok) {
+        setError(t("conversation.start_failed", "Couldn't start the chat. Please try again."));
+        return;
+      }
+      setConversation(result.conversation);
+    });
+  }
+
+  const memory = (
+    <MemoryCard
+      courseSlug={courseSlug}
+      facts={facts}
+      onForget={(id) => setFacts((current) => (id ? current.filter((fact) => fact.id !== id) : []))}
+    />
+  );
+  const savedCard = (
+    <SavedSentencesCard
+      courseSlug={courseSlug}
+      saved={saved}
+      onDelete={(id) => setSaved((current) => current.filter((sentence) => sentence.id !== id))}
+    />
+  );
+  const addSaved = (sentence: SavedSentenceView) =>
+    setSaved((current) => (current.some((s) => s.id === sentence.id) ? current : [sentence, ...current]));
+
+  if (!conversation) {
+    const plan = preview;
+    return (
+      <div className="flex flex-col gap-6">
+        {heading}
+        {plan ? (
+          <StartCard courseSlug={courseSlug} plan={plan} factCount={facts.length} starting={starting} onStart={() => start()} />
+        ) : (
+          <div className="flex flex-col items-center gap-4 rounded-3xl border border-card-border bg-washi-soft px-6 py-16 text-center">
+            <p className="max-w-sm text-sm text-sumi-soft">
+              {t("daily_challenge.nothing_learnt", "Learn some words first to unlock the daily challenge.")}
+            </p>
+            <Button href={`/dashboard/courses/${courseSlug}/learn`}>
+              {t("daily_challenge.start_learning", "Start learning")}
+            </Button>
+          </div>
+        )}
+        {error && <p role="alert" className="text-sm text-shu">{error}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      {heading}
+      {conversation.status === "finished" && conversation.report && (
+        <ConversationReportCard
+          courseSlug={courseSlug}
+          plan={conversation.plan}
+          report={conversation.report}
+          onSaved={addSaved}
+          again={
+            unlimited ? (
+              <Button variant="outline" size="sm" onClick={() => start(true)} disabled={starting}>
+                {starting
+                  ? t("conversation.starting", "Starting…")
+                  : t("conversation.start_another", "Start another conversation (admin)")}
+              </Button>
+            ) : null
+          }
+        />
+      )}
+      <ConversationChat
+        key={conversation.id}
+        courseSlug={courseSlug}
+        conversation={conversation}
+        onChange={setConversation}
+        onSaved={addSaved}
+        aside={
+          <>
+            {memory}
+            {savedCard}
+          </>
+        }
+      />
+      {error && <p role="alert" className="text-sm text-shu">{error}</p>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function StartCard({
+  courseSlug,
+  plan,
+  factCount,
+  starting,
+  onStart,
+}: {
+  courseSlug: string;
+  plan: ConversationPlan;
+  factCount: number;
+  starting: boolean;
+  onStart: () => void;
+}) {
+  const t = useTranslations();
+  const reasonLabel = useReasonLabel();
+  const scoreLabel = useScoreLabels();
+
+  return (
+    <section className="flex flex-col gap-6 rounded-3xl border border-card-border bg-washi p-6 shadow-sm sm:p-8">
+      <div className="flex items-start gap-4">
+        <CharlesAvatar className="h-14 w-14" />
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="text-xs font-semibold uppercase tracking-wide text-matcha-dark">
+            {plan.topic
+              ? t("conversation.topic", "Today's topic: {{topic}}", { topic: plan.topic })
+              : t("conversation.topic_mixed", "Today: a bit of everything")}
+          </p>
+          <h2 className="font-nunito text-2xl font-bold text-sumi">
+            {t("conversation.start_title", "Charles wants to catch up")}
+          </h2>
+          <p className="text-sumi-soft">
+            {t(
+              "conversation.start_body",
+              "A quick five-message chat, like texting a friend. Try to use these words when they fit — they don't all have to come up.",
+            )}
+          </p>
+        </div>
+      </div>
+
+      <div>
+        <h3 className="text-sm font-semibold text-sumi">{t("conversation.words_today", "Words to try using")}</h3>
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+          {plan.targets.map((target) => (
+            <li
+              key={target.wordId}
+              className="flex items-center gap-3 rounded-2xl border border-card-border bg-washi-soft px-3 py-2.5"
+            >
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="font-semibold text-sumi">
+                  {target.term}
+                  {target.romanization && (
+                    <span className="ml-1.5 text-xs font-normal text-sumi-soft">{target.romanization}</span>
+                  )}
+                </span>
+                <span className="truncate text-sm text-sumi-soft">{target.translation}</span>
+                <span className="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-matcha-dark">
+                  {target.kind === "grammar" ? `${t("conversation.grammar", "Grammar")} · ` : ""}
+                  {reasonLabel(target.reason)}
+                </span>
+              </span>
+              <TargetLessonButton courseSlug={courseSlug} target={target} />
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {(plan.focus || factCount > 0) && (
+        <ul className="flex flex-col gap-1.5 text-sm text-sumi-soft">
+          {plan.focus && (
+            <li className="flex items-center gap-2">
+              <Sparkles aria-hidden className="h-4 w-4 text-kin" />
+              {t("conversation.focus_today", "Today's focus: {{focus}}", { focus: scoreLabel(plan.focus).toLowerCase() })}
+            </li>
+          )}
+          {factCount > 0 && (
+            <li className="flex items-center gap-2">
+              <MessageCircle aria-hidden className="h-4 w-4 text-ai" />
+              {t("conversation.remembers_count", "Charles remembers {{n}} things from your earlier chats", { n: factCount })}
+            </li>
+          )}
+        </ul>
+      )}
+
+      <div>
+        <Button size="lg" onClick={onStart} disabled={starting}>
+          {starting ? t("conversation.starting", "Starting…") : t("conversation.start", "Start chatting")}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function ConversationChat({
+  courseSlug,
+  conversation,
+  onChange,
+  onSaved,
+  aside,
+}: {
+  courseSlug: string;
+  conversation: ConversationView;
+  onChange: (conversation: ConversationView) => void;
+  onSaved: (sentence: SavedSentenceView) => void;
+  aside: ReactNode;
+}) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const { plan } = conversation;
+  const [turns, setTurns] = useState<ConversationTurn[]>(conversation.turns);
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [openCheck, setOpenCheck] = useState<number | null>(null);
+  const [translated, setTranslated] = useState<Set<number>>(() => new Set());
+  const [help, setHelp] = useState<ConversationHelp | null>(null);
+  const [helpError, setHelpError] = useState(false);
+  const [replying, startReply] = useTransition();
+  const [finishing, startFinish] = useTransition();
+  const [helping, startHelp] = useTransition();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+  const quackRef = useRef<HTMLAudioElement | null>(null);
+
+  const finished = conversation.status === "finished";
+  const statuses = targetStatuses(plan, turns);
+  const userTurns = turns.filter((turn) => turn.role === "user" && turn.check).length;
+  const canFinish = !finished && userTurns >= MIN_TURNS_TO_FINISH;
+  // All five messages sent: Charles has said goodbye, and the report is next.
+  const reachedEnd = userTurns >= CONVERSATION_LENGTH;
+  const busy = replying || finishing;
+
+  useEffect(() => {
+    const audio = new Audio("/audio/quack.mp3");
+    audio.preload = "auto";
+    audio.volume = 0.6;
+    quackRef.current = audio;
+  }, []);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+  }, [turns.length, replying]);
+
+  const timeFormat = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
+
+  function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const message = draft.trim();
+    if (!message || busy || finished) return;
+    const helpSteps = help?.step ?? 0;
+    const pending: ConversationTurn = { role: "user", text: message, at: new Date().toISOString(), help: helpSteps };
+    setTurns((current) => [...current, pending]);
+    setDraft("");
+    setError(null);
+    setHelp(null);
+
+    startReply(async () => {
+      const result = await sendConversationMessage(courseSlug, message, helpSteps).catch(() => null);
+      if (!result?.ok) {
+        setTurns((current) => current.filter((turn) => turn !== pending));
+        setDraft(message);
+        setError(
+          result?.reason === "too_long"
+            ? t("conversation.too_long", "That's the end of today's chat — see how you did.")
+            : (result?.error ?? t("daily_challenge.error", "Something went wrong. Please try again.")),
+        );
+        return;
+      }
+      quackRef.current?.play().catch(() => {});
+      await new Promise((resolve) => setTimeout(resolve, QUACK_LEAD_MS));
+      setTurns((current) => [...current.filter((turn) => turn !== pending), ...result.turns]);
+      // The last message: let them read Charles's goodbye, then the report.
+      if (userTurns + 1 >= CONVERSATION_LENGTH) {
+        setTimeout(finish, GOODBYE_READ_MS);
+        return;
+      }
+      inputRef.current?.focus({ preventScroll: true });
+    });
+  }
+
+  function askHelp() {
+    const step = Math.min((help?.step ?? 0) + 1, HELP_STEPS);
+    setHelpError(false);
+    startHelp(async () => {
+      const result = await getConversationHelp(courseSlug, step, draft).catch(() => null);
+      if (!result?.ok) {
+        setHelpError(true);
+        return;
+      }
+      setHelp(result.help);
+    });
+  }
+
+  function finish() {
+    setError(null);
+    startFinish(async () => {
+      const result = await finishConversation(courseSlug).catch(() => null);
+      if (!result?.ok) {
+        setError(
+          result?.reason === "too_short"
+            ? t("conversation.too_short", "Chat a little more first — send at least {{n}} messages.", { n: MIN_TURNS_TO_FINISH })
+            : (result?.error ?? t("conversation.finish_failed", "Couldn't wrap up just now. Please try again.")),
+        );
+        return;
+      }
+      setTurns(result.conversation.turns);
+      onChange(result.conversation);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+      <section className="flex h-144 flex-col overflow-hidden rounded-3xl border border-card-border bg-washi shadow-sm lg:h-168">
+        <header className="flex items-center gap-3 border-b border-card-border bg-washi px-4 py-3">
+          <CharlesAvatar className="h-11 w-11" />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <p translate="no" className="font-semibold leading-tight text-sumi">
+              Charles Duck
+            </p>
+            <p className={cn("text-xs", replying ? "text-ai" : "text-sumi-soft")}>
+              {replying ? t("daily_challenge.typing", "Typing…") : plan.topic ?? t("daily_challenge.online", "Online now")}
+            </p>
+          </div>
+          {!finished && (
+            <span
+              className="flex items-center gap-1"
+              title={t("conversation.message_progress", "Message {{n}} of {{max}}", {
+                n: Math.min(userTurns + 1, CONVERSATION_LENGTH),
+                max: CONVERSATION_LENGTH,
+              })}
+            >
+              <span className="sr-only">
+                {t("conversation.message_progress", "Message {{n}} of {{max}}", {
+                  n: Math.min(userTurns + 1, CONVERSATION_LENGTH),
+                  max: CONVERSATION_LENGTH,
+                })}
+              </span>
+              {Array.from({ length: CONVERSATION_LENGTH }, (_, i) => (
+                <span
+                  key={i}
+                  aria-hidden
+                  className={cn(
+                    "h-2 w-2 rounded-full transition-colors",
+                    i < userTurns ? "bg-matcha" : i === userTurns && !reachedEnd ? "bg-matcha/30 ring-2 ring-matcha/50" : "bg-neutral-soft",
+                  )}
+                />
+              ))}
+            </span>
+          )}
+          {!finished && !reachedEnd && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={finish}
+              disabled={!canFinish || busy}
+              title={canFinish ? undefined : t("conversation.wrap_up_hint", "Send a couple of messages first")}
+            >
+              <Flag aria-hidden className="h-4 w-4" />
+              {finishing ? t("conversation.wrapping_up", "Wrapping up…") : t("conversation.wrap_up", "Wrap up")}
+            </Button>
+          )}
+        </header>
+
+        <MotionConfig reducedMotion="user">
+          <div ref={scrollRef} className="flex flex-1 flex-col gap-3 overflow-y-auto bg-washi-soft px-3 py-4 sm:px-4" aria-live="polite">
+            {turns.map((turn, index) => {
+              const isUser = turn.role === "user";
+              const showTranslation = translated.has(index);
+              return (
+                <motion.div
+                  key={`${turn.at}-${index}`}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                  className={cn("flex items-end gap-2", isUser && "justify-end")}
+                >
+                  {!isUser && <CharlesAvatar />}
+                  <div className={cn("flex max-w-[80%] flex-col gap-1", isUser ? "items-end" : "items-start")}>
+                    <p
+                      className={cn(
+                        "rounded-[1.25rem] px-4 py-2.5 text-[0.95rem] leading-snug shadow-sm",
+                        isUser
+                          ? "rounded-br-md whitespace-pre-line bg-ai text-washi"
+                          : "rounded-bl-md bg-washi text-sumi ring-1 ring-card-border",
+                      )}
+                    >
+                      {isUser ? turn.text : <GlossedText text={turn.text} glosses={turn.glosses} />}
+                      {!isUser && turn.romanization && (
+                        <span className="mt-1 block text-xs">
+                          <GlossedJyutping romanization={turn.romanization} glosses={turn.glosses} />
+                        </span>
+                      )}
+                      {showTranslation && turn.translation && (
+                        <span className="mt-1.5 block border-t border-card-border pt-1.5 text-sm text-sumi-soft">
+                          {turn.translation}
+                        </span>
+                      )}
+                    </p>
+                    <div className={cn("flex items-center gap-2 px-1.5 text-[11px] text-sumi-soft", isUser && "flex-row-reverse")}>
+                      <time dateTime={turn.at}>{timeFormat.format(new Date(turn.at))}</time>
+                      {!isUser && turn.translation && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setTranslated((current) => {
+                              const next = new Set(current);
+                              if (next.has(index)) next.delete(index);
+                              else next.add(index);
+                              return next;
+                            })
+                          }
+                          aria-pressed={showTranslation}
+                          className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-semibold text-ai-dark transition hover:bg-ai-soft"
+                        >
+                          <Languages aria-hidden className="h-3 w-3" />
+                          {showTranslation
+                            ? t("daily_challenge.hide_translation", "Hide translation")
+                            : t("daily_challenge.show_translation", "Translate")}
+                        </button>
+                      )}
+                      {isUser && (turn.help ?? 0) > 0 && (
+                        <span>{t("conversation.with_help", "with help")}</span>
+                      )}
+                    </div>
+                    {isUser && turn.check && (
+                      <CheckChip
+                        courseSlug={courseSlug}
+                        turn={turn}
+                        open={openCheck === index}
+                        onToggle={() => setOpenCheck((current) => (current === index ? null : index))}
+                        onSaved={onSaved}
+                        targetLanguage={plan.targetLanguage}
+                      />
+                    )}
+                  </div>
+                </motion.div>
+              );
+            })}
+
+            <AnimatePresence>
+              {finishing && reachedEnd && (
+                <motion.p
+                  key="report"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="mx-auto mt-2 rounded-full bg-washi px-4 py-1.5 text-xs font-medium text-sumi-soft shadow-sm"
+                >
+                  {t("conversation.writing_report", "Charles is writing up how you did…")}
+                </motion.p>
+              )}
+              {(replying || (finishing && !reachedEnd)) && (
+                <motion.div
+                  key="typing"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="flex items-end gap-2"
+                >
+                  <CharlesAvatar />
+                  <p
+                    className="flex items-center gap-1 rounded-[1.25rem] rounded-bl-md bg-washi px-4 py-3.5 shadow-sm ring-1 ring-card-border"
+                    aria-label={t("daily_challenge.typing", "Typing…")}
+                  >
+                    {[0, 150, 300].map((delay) => (
+                      <span
+                        key={delay}
+                        className="h-2 w-2 animate-bounce rounded-full bg-sumi-soft/60"
+                        style={{ animationDelay: `${delay}ms` }}
+                      />
+                    ))}
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </MotionConfig>
+
+        {error && (
+          <p role="alert" className="border-t border-shu/20 bg-shu/10 px-4 py-2 text-sm text-shu">
+            {error}
+          </p>
+        )}
+
+        {!finished && reachedEnd && (
+          <div className="flex justify-center border-t border-card-border bg-washi px-3 py-3">
+            <Button variant="secondary" onClick={finish} disabled={finishing}>
+              {finishing ? t("conversation.wrapping_up", "Wrapping up…") : t("conversation.see_report", "See how you did")}
+            </Button>
+          </div>
+        )}
+        {!finished && !reachedEnd && (
+          <form onSubmit={send} className="flex items-end gap-2 border-t border-card-border bg-washi px-3 py-3">
+            <label htmlFor="conversation-message" className="sr-only">
+              {t("chat.your_message", "Your message")}
+            </label>
+            {plan.targetLanguage === "yue" ? (
+              <div className="min-w-0 flex-1">
+                <JyutpingInput
+                  inputRef={(element) => {
+                    inputRef.current = element;
+                  }}
+                  id="conversation-message"
+                  name="message"
+                  value={draft}
+                  maxLength={500}
+                  onChange={setDraft}
+                  autoFocus={false}
+                  showHint={false}
+                  placement="above"
+                  placeholder={t("daily_challenge.reply_cantonese_placeholder", "Reply in Chinese characters or Jyutping")}
+                  disabled={busy}
+                  className="h-11 w-full rounded-full border border-card-border bg-washi-soft px-4 text-sumi outline-none transition placeholder:text-sumi-soft/70 focus:border-ai/50 focus:bg-washi focus:ring-4 focus:ring-ai/10 disabled:opacity-60"
+                />
+              </div>
+            ) : (
+              <textarea
+                ref={(element) => {
+                  inputRef.current = element;
+                }}
+                id="conversation-message"
+                name="message"
+                rows={1}
+                value={draft}
+                maxLength={500}
+                autoComplete="off"
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    event.currentTarget.form?.requestSubmit();
+                  }
+                }}
+                placeholder={t("chat.type_a_message", "Type a message")}
+                disabled={busy}
+                className="field-sizing-content max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-[1.375rem] border border-card-border bg-washi-soft px-4 py-2.5 leading-normal text-sumi outline-none transition placeholder:text-sumi-soft/70 focus:border-ai/50 focus:bg-washi focus:ring-4 focus:ring-ai/10 disabled:opacity-60"
+              />
+            )}
+            <button
+              type="submit"
+              disabled={busy || !draft.trim()}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ai text-washi shadow-sm transition hover:bg-ai-dark active:scale-95 disabled:cursor-not-allowed disabled:bg-neutral-soft disabled:text-sumi-soft disabled:shadow-none"
+            >
+              <Send aria-hidden className="h-5 w-5" />
+              <span className="sr-only">{t("chat.send", "Send")}</span>
+            </button>
+          </form>
+        )}
+      </section>
+
+      <aside className="flex flex-col gap-6">
+        <TargetsCard courseSlug={courseSlug} plan={plan} statuses={statuses} />
+        {!finished && !reachedEnd && (
+          <HelpCard
+            help={help}
+            helping={helping}
+            failed={helpError}
+            disabled={busy}
+            onAsk={askHelp}
+            onUse={(value) => {
+              setDraft(value);
+              inputRef.current?.focus({ preventScroll: true });
+            }}
+          />
+        )}
+        {aside}
+      </aside>
+    </div>
+  );
+}
+
+// The light check under each of the learner's messages: a tick, a "good"
+// or a "could be better", with the note and a more natural version a tap
+// away.
+function CheckChip({
+  courseSlug,
+  turn,
+  open,
+  onToggle,
+  onSaved,
+  targetLanguage,
+}: {
+  courseSlug: string;
+  turn: ConversationTurn;
+  open: boolean;
+  onToggle: () => void;
+  onSaved: (sentence: SavedSentenceView) => void;
+  targetLanguage: string;
+}) {
+  const t = useTranslations();
+  const check = turn.check!;
+  const label =
+    check.verdict === "great"
+      ? t("conversation.verdict_great", "Nice!")
+      : check.verdict === "good"
+        ? t("conversation.verdict_good", "Good")
+        : t("conversation.verdict_fix", "Could be better");
+
+  return (
+    <div className="flex flex-col items-end gap-1.5">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className={cn(
+          "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium shadow-sm ring-1 transition",
+          check.verdict === "great"
+            ? "bg-matcha-soft text-matcha-dark ring-matcha/30"
+            : check.verdict === "good"
+              ? "bg-washi text-sumi ring-card-border"
+              : "bg-kin/15 text-sumi ring-kin/50",
+        )}
+      >
+        {check.verdict === "great" ? <Check aria-hidden className="h-3.5 w-3.5" /> : <Sparkles aria-hidden className="h-3.5 w-3.5" />}
+        {label}
+        {check.uses.length > 0 && (
+          <span className="rounded-full bg-matcha px-1.5 text-[10px] font-semibold text-washi">
+            {`+${check.uses.length}`}
+          </span>
+        )}
+        <ChevronDown aria-hidden className={cn("h-3 w-3 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="w-72 max-w-full rounded-2xl border border-card-border bg-washi p-3 text-left text-sm shadow-sm">
+          {check.note && <BilingualText en={check.note} ja={check.noteJa} className="text-sumi" />}
+          {check.better && (
+            <div className="mt-2 rounded-xl bg-matcha-soft px-3 py-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-matcha-dark">
+                {t("conversation.more_natural", "More natural")}
+              </p>
+              <p lang={targetLanguage} className="font-medium text-sumi">
+                {check.better}
+              </p>
+              {check.betterRomanization && <p className="text-xs text-sumi-soft">{check.betterRomanization}</p>}
+              {check.betterTranslation && <p className="text-xs text-sumi-soft">{check.betterTranslation}</p>}
+              <SaveSentenceButton
+                className="mt-1 -ml-2"
+                courseSlug={courseSlug}
+                sentence={{
+                  text: check.better,
+                  romanization: check.betterRomanization,
+                  translation: check.betterTranslation,
+                  note: check.note,
+                }}
+                onSaved={onSaved}
+              />
+            </div>
+          )}
+          {check.verdict === "great" && (
+            <SaveSentenceButton
+              className="mt-1 -ml-2"
+              courseSlug={courseSlug}
+              sentence={{ text: turn.text, romanization: null, translation: null, note: null }}
+              onSaved={onSaved}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TargetsCard({
+  courseSlug,
+  plan,
+  statuses,
+}: {
+  courseSlug: string;
+  plan: ConversationPlan;
+  statuses: ReturnType<typeof targetStatuses>;
+}) {
+  const t = useTranslations();
+  const used = statuses.filter((status) => status.used).length;
+
+  return (
+    <section className="rounded-3xl border border-card-border bg-washi p-5 shadow-sm">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-semibold text-sumi">{t("conversation.todays_words", "Today's words")}</h2>
+        <span className="text-sm tabular-nums text-sumi-soft">
+          {t("conversation.used_count", "{{used}} of {{total}} used", { used, total: plan.targets.length })}
+        </span>
+      </div>
+      <p className="mt-1 text-sm text-sumi-soft">
+        {t("conversation.targets_hint", "Use them when they fit. They don't all have to come up.")}
+      </p>
+      <ul className="mt-3 flex flex-col gap-2">
+        {plan.targets.map((target, index) => {
+          const status = statuses[index];
+          return (
+            <li
+              key={target.wordId}
+              className={cn(
+                "flex items-center gap-3 rounded-2xl border px-3 py-2 transition-colors",
+                status.used ? "border-matcha/30 bg-matcha-soft" : "border-card-border bg-washi-soft",
+              )}
+            >
+              <span
+                className={cn(
+                  "flex h-6 w-6 shrink-0 items-center justify-center rounded-full",
+                  status.used ? "bg-matcha text-washi" : "border-2 border-card-border",
+                )}
+                aria-hidden
+              >
+                {status.used && <Check className="h-3.5 w-3.5" />}
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="font-semibold text-sumi">
+                  {target.term}
+                  {target.romanization && <span className="ml-1.5 text-xs font-normal text-sumi-soft">{target.romanization}</span>}
+                </span>
+                <span className="truncate text-xs text-sumi-soft">
+                  {status.used && status.correct === false
+                    ? t("conversation.used_check_note", "Used — check the note on that message")
+                    : target.translation}
+                </span>
+              </span>
+              <TargetLessonButton courseSlug={courseSlug} target={target} />
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+// Help a step at a time: an idea, the start of a sentence, a few replies
+// to pick from, then a whole example. Picking one puts it in the message
+// box to change or send.
+function HelpCard({
+  help,
+  helping,
+  failed,
+  disabled,
+  onAsk,
+  onUse,
+}: {
+  help: ConversationHelp | null;
+  helping: boolean;
+  failed: boolean;
+  disabled: boolean;
+  onAsk: () => void;
+  onUse: (text: string) => void;
+}) {
+  const t = useTranslations();
+  const step = help?.step ?? 0;
+  const atTop = step >= HELP_STEPS;
+
+  return (
+    <section className="rounded-3xl border border-kin/30 bg-kin/10 p-5">
+      <div className="flex items-center gap-3">
+        <LifeBuoy aria-hidden className="h-5 w-5 shrink-0 text-kin" />
+        <h2 className="flex-1 font-semibold text-sumi">{t("conversation.stuck", "Stuck?")}</h2>
+        <span className="flex gap-1" aria-label={t("conversation.help_step", "Help step {{n}} of {{max}}", { n: step, max: HELP_STEPS })}>
+          {Array.from({ length: HELP_STEPS }, (_, i) => (
+            <span key={i} className={cn("h-1.5 w-4 rounded-full", i < step ? "bg-kin" : "bg-sumi/10")} />
+          ))}
+        </span>
+      </div>
+
+      {help && (
+        <div className="mt-3 flex flex-col gap-2">
+          {help.text && <p className="text-sm text-sumi">{help.text}</p>}
+          {help.options.map((option) => (
+            <button
+              key={option.text}
+              type="button"
+              onClick={() => onUse(option.text)}
+              className="rounded-2xl border border-card-border bg-washi px-3 py-2 text-left transition hover:border-matcha"
+            >
+              <span className="block font-medium text-sumi">{option.text}</span>
+              {option.romanization && <span className="block text-xs text-sumi-soft">{option.romanization}</span>}
+              {option.translation && <span className="block text-xs text-sumi-soft">{option.translation}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      {failed && <p className="mt-2 text-sm text-shu">{t("conversation.help_failed", "Couldn't get help just now.")}</p>}
+
+      {!atTop && (
+        <button
+          type="button"
+          onClick={onAsk}
+          disabled={helping || disabled}
+          className="mt-3 rounded-full bg-washi px-4 py-2 text-sm font-semibold text-sumi shadow-sm ring-1 ring-card-border transition hover:ring-kin disabled:opacity-60"
+        >
+          {helping
+            ? t("conversation.help_loading", "Thinking…")
+            : step === 0
+              ? t("conversation.help_first", "Give me an idea")
+              : step === 1
+                ? t("conversation.help_starter", "Help me start")
+                : step === 2
+                  ? t("conversation.help_choices", "Show me some replies")
+                  : t("conversation.help_example", "Show me an example")}
+        </button>
+      )}
+      <p className="mt-2 text-xs text-sumi-soft">
+        {t("conversation.help_note", "Each step of help takes a little off your XP.")}
+      </p>
+    </section>
+  );
+}
+
+function MemoryCard({
+  courseSlug,
+  facts,
+  onForget,
+}: {
+  courseSlug: string;
+  facts: LearnerFactView[];
+  onForget: (id: string | null) => void;
+}) {
+  const t = useTranslations();
+  const [pending, startTransition] = useTransition();
+  if (facts.length === 0) return null;
+
+  const forget = (id: string | null) =>
+    startTransition(async () => {
+      const result = await forgetLearnerFact(courseSlug, id).catch(() => null);
+      if (result?.ok) onForget(id);
+    });
+
+  return (
+    <details className="group rounded-3xl border border-card-border bg-washi shadow-sm">
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
+        <MessageCircle aria-hidden className="h-5 w-5 shrink-0 text-ai" />
+        <span className="flex-1 text-sm font-medium text-sumi">
+          {t("conversation.remembers", "What Charles remembers")} · {facts.length}
+        </span>
+        <ChevronDown aria-hidden className="h-4 w-4 text-sumi-soft transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="border-t border-card-border px-5 pb-5 pt-3">
+        <p className="text-xs text-sumi-soft">
+          {t("conversation.remembers_hint", "Small things from your chats, so he can ask how they went. Remove anything you'd rather he forgot.")}
+        </p>
+        <ul className="mt-2 flex flex-col gap-1">
+          {facts.map((fact) => (
+            <li key={fact.id} className="flex items-center gap-2 text-sm text-sumi">
+              <span className="flex-1">{fact.fact}</span>
+              <button
+                type="button"
+                onClick={() => forget(fact.id)}
+                disabled={pending}
+                className="rounded-full p-1 text-sumi-soft transition hover:bg-sumi/5 hover:text-shu"
+              >
+                <X aria-hidden className="h-3.5 w-3.5" />
+                <span className="sr-only">{t("conversation.forget", "Forget this")}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          onClick={() => forget(null)}
+          disabled={pending}
+          className="mt-3 text-xs font-semibold text-shu hover:underline"
+        >
+          {t("conversation.forget_all", "Forget everything")}
+        </button>
+      </div>
+    </details>
+  );
+}
+
+function SavedSentencesCard({
+  courseSlug,
+  saved,
+  onDelete,
+}: {
+  courseSlug: string;
+  saved: SavedSentenceView[];
+  onDelete: (id: string) => void;
+}) {
+  const t = useTranslations();
+  const [pending, startTransition] = useTransition();
+  if (saved.length === 0) return null;
+
+  return (
+    <details className="group rounded-3xl border border-card-border bg-washi shadow-sm">
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
+        <Sparkles aria-hidden className="h-5 w-5 shrink-0 text-matcha" />
+        <span className="flex-1 text-sm font-medium text-sumi">
+          {t("conversation.saved_sentences", "Saved sentences")} · {saved.length}
+        </span>
+        <ChevronDown aria-hidden className="h-4 w-4 text-sumi-soft transition-transform group-open:rotate-180" />
+      </summary>
+      <ul className="flex flex-col divide-y divide-card-border border-t border-card-border px-5">
+        {saved.map((sentence) => (
+          <li key={sentence.id} className="flex items-start gap-2 py-3">
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="font-medium text-sumi">{sentence.text}</span>
+              {sentence.romanization && <span className="text-xs text-sumi-soft">{sentence.romanization}</span>}
+              {sentence.translation && <span className="text-xs text-sumi-soft">{sentence.translation}</span>}
+            </span>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() =>
+                startTransition(async () => {
+                  await deleteSavedSentence(courseSlug, sentence.id).catch(() => null);
+                  onDelete(sentence.id);
+                })
+              }
+              className="rounded-full p-1 text-sumi-soft transition hover:bg-sumi/5 hover:text-shu"
+            >
+              <Trash2 aria-hidden className="h-3.5 w-3.5" />
+              <span className="sr-only">{t("conversation.remove_saved", "Remove")}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}

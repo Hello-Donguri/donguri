@@ -83,6 +83,7 @@ type Challenge = {
   target: ChallengeTarget | null;
   attemptsToday: number;
   maxAttemptsPerDay: number;
+  unlimited: boolean;
 };
 
 type Attempt = {
@@ -142,6 +143,7 @@ export function DailyChallenge({
       openerPromise={shownOpener}
       attemptsToday={shown.attemptsToday}
       maxAttemptsPerDay={shown.maxAttemptsPerDay}
+      unlimited={shown.unlimited}
       isAdvancing={isAdvancing}
       onStart={() => setPinned((current) => current ?? live)}
       onAdvance={handleAdvance}
@@ -158,6 +160,8 @@ type Props = {
   openerPromise: Promise<ChallengeOpener>;
   attemptsToday: number;
   maxAttemptsPerDay: number;
+  // Admins: no daily cap.
+  unlimited: boolean;
   isAdvancing: boolean;
   onStart: () => void;
   onAdvance: () => void;
@@ -175,6 +179,7 @@ function DailyChallengeChat({
   openerPromise,
   attemptsToday,
   maxAttemptsPerDay,
+  unlimited,
   isAdvancing,
   onStart,
   onAdvance,
@@ -470,7 +475,7 @@ function DailyChallengeChat({
 
   const finalItem = isComplete ? feedbackItems.at(-1) : undefined;
   const attemptsUsed = completion?.attemptsToday ?? attemptsToday;
-  const hasMoreAttempts = attemptsUsed < maxAttemptsPerDay;
+  const hasMoreAttempts = unlimited || attemptsUsed < maxAttemptsPerDay;
   const currentAttempt = Math.min(
     attemptsUsed + (isComplete ? 0 : 1),
     maxAttemptsPerDay,
@@ -481,6 +486,14 @@ function DailyChallengeChat({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between lg:col-span-2">
         {heading}
         <div className="flex shrink-0 items-center gap-3 self-start rounded-full border border-card-border bg-washi-soft/60 px-4 py-1.5 text-sm text-sumi-soft sm:self-auto">
+          {unlimited ? (
+            <span>
+              {t("daily_challenge.attempt_unlimited", "Attempt {{current}} · no daily limit (admin)", {
+                current: attemptsUsed + (isComplete ? 0 : 1),
+              })}
+            </span>
+          ) : (
+          <>
           <span>
             {t(
               "daily_challenge.attempt_progress",
@@ -506,6 +519,8 @@ function DailyChallengeChat({
               />
             ))}
           </span>
+          </>
+          )}
         </div>
       </div>
 

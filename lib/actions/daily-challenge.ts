@@ -6,6 +6,7 @@ import {
   requireMember,
   requireProfile,
   MAX_DAILY_CHALLENGE_ATTEMPTS,
+  hasDailyChallengeCap,
   bumpStreak,
 } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
@@ -16,7 +17,6 @@ import {
   standardiseJyutping,
 } from "@/lib/jyutping-standard";
 import { startOfUTCDay, dailyChallengeXp } from "@/lib/srs";
-import { isLatinTypeable } from "@/lib/language";
 import {
   CANTONESE_QUOTE_RULE,
   FRENCH_QUOTE_RULE,
@@ -30,6 +30,7 @@ import {
   glossesPromptRule,
   parseGlosses,
   pickChallengeTarget,
+  containsVocab,
   type ChallengeItem,
   type ChallengeTarget,
   type WordGloss,
@@ -205,50 +206,6 @@ function isChatReply(value: unknown): value is Omit<
       return typeof score === "number" && score >= 0 && score <= 10;
     })
   );
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-// Jyutping with the tone numbers and punctuation taken off, as
-// space-separated syllables ("Nei5 hou2!" → "nei hou") — so a learner who
-// types "nei hou" or "nei5hou2" still counts as using 你好.
-function bareJyutping(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/([a-z]+)[1-6]/g, "$1 ")
-    .replace(/[^a-z]+/g, " ")
-    .trim();
-}
-
-// Whether the message contains the target word. This decides a word target
-// on its own (see describeTargetUsage), so the model can neither end a
-// chat without the word nor keep one going that has it. Grammar patterns
-// can't be matched like this, so those are left to the model.
-// - A Latin-script word (English): the term or any of its forms, as a
-//   whole word.
-// - Chinese characters: the characters anywhere in the message (there are
-//   no spaces between words to anchor on), or — since learners may answer
-//   in Jyutping — the word's Jyutping as whole syllables, with or without
-//   tone numbers.
-function containsVocab(sentence: string, item: ChallengeItem): boolean {
-  const values = [item.term, ...item.forms]
-    .map((value) => value.trim())
-    .filter(Boolean);
-
-  const inText = values.some((value) =>
-    isLatinTypeable(value)
-      ? new RegExp(
-          `(?<![\\p{L}\\p{N}])${escapeRegExp(value)}(?![\\p{L}\\p{N}])`,
-          "iu",
-        ).test(sentence)
-      : sentence.includes(value),
-  );
-  if (inText || !item.romanization) return inText;
-
-  const wanted = bareJyutping(item.romanization);
-  return wanted !== "" && ` ${bareJyutping(sentence)} `.includes(` ${wanted} `);
 }
 
 // The target word written in Jyutping with the right syllables but a wrong
@@ -716,7 +673,7 @@ export async function sendDailyChallengeMessage(
 
   const attemptsToday = enrollment.course._count.dailyChallengeAttempts;
 
-  if (attemptsToday >= MAX_DAILY_CHALLENGE_ATTEMPTS) {
+  if (hasDailyChallengeCap(user) && attemptsToday >= MAX_DAILY_CHALLENGE_ATTEMPTS) {
     return { ok: false, reason: "limit_reached" };
   }
 
@@ -1023,7 +980,7 @@ export async function skipDailyChallenge(
       challengeDate: today,
     },
   });
-  if (attemptsToday >= MAX_DAILY_CHALLENGE_ATTEMPTS) return { ok: false };
+  if (hasDailyChallengeCap(user) && attemptsToday >= MAX_DAILY_CHALLENGE_ATTEMPTS) return { ok: false };
 
   const target = await pickChallengeTarget(
     user.id,
@@ -1086,6 +1043,9 @@ export async function resetDailyChallengeToday(
     const xpToRemove = Math.min(_sum.xpEarned ?? 0, profile.xp);
 
     await prisma.$transaction([
+      // Today's conversation (version 2) goes too, so it can be started
+      // afresh.
+      prisma.challengeConversation.deleteMany({ where }),
       prisma.dailyChallengeAttempt.deleteMany({ where }),
       ...(xpToRemove > 0
         ? [

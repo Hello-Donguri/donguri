@@ -56,6 +56,20 @@ export type HardWord = {
   accuracy: number;
 };
 
+// How a word does as a daily challenge target, across both versions:
+// how often it was set, used (not skipped, for the original; worked into
+// the chat, for the conversation), used well, and the average score of the
+// challenges it was in.
+export type ChallengeWord = {
+  term: string;
+  translation: string | null;
+  targeted: number;
+  used: number;
+  usedWell: number;
+  skipped: number;
+  averageScore: number | null;
+};
+
 export type Breakdown = { key: string | null; count: number }[];
 
 export type Analytics = {
@@ -97,6 +111,7 @@ export type Analytics = {
   decks: DeckRow[];
   topLearners: LearnerRow[];
   hardWords: HardWord[];
+  challengeWords: ChallengeWord[];
   courses: { slug: string; title: string; enrolled: number; left: number; activeLearners: number }[];
   reasons: Breakdown;
   nativeLanguages: Breakdown;
@@ -142,6 +157,7 @@ export async function getAnalytics(range: AnalyticsRange, includeStaff: boolean)
     deckRows,
     learnerRows,
     hardWordRows,
+    challengeWordRows,
     courseRows,
     reasonRows,
     languageRows,
@@ -283,6 +299,47 @@ export async function getAnalytics(range: AnalyticsRange, includeStaff: boolean)
       having count(*) >= 5
       order by count(*) filter (where r.correct)::float / count(*), count(*) desc
       limit 10`,
+    // Daily challenge targets that rarely get used — the ones that don't fit
+    // a conversation. The original challenge's attempts by term; the
+    // conversation's from each finished chat's report.
+    prisma.$queryRaw<
+      {
+        term: string;
+        translation: string | null;
+        targeted: number;
+        used: number;
+        used_well: number;
+        skipped: number;
+        average_score: number | null;
+      }[]
+    >`
+      select x.term, max(x.translation) as translation, count(*)::int as targeted,
+        count(*) filter (where x.used)::int as used,
+        count(*) filter (where x.correct)::int as used_well,
+        count(*) filter (where x.skipped)::int as skipped,
+        avg(x.score)::float as average_score
+      from (
+        select w.term, w.translation, coalesce((t->>'used')::boolean, false) as used,
+          coalesce((t->>'correct')::boolean, false) as correct, false as skipped,
+          (a.grammar_score + a.naturalness_score + a.relevance_score + a.complexity_score) / 4.0 as score
+        from public.challenge_conversations c
+        join public.profiles p on p.id = c.user_id
+        left join public.daily_challenge_attempts a on a.id = c.attempt_id
+        cross join lateral jsonb_array_elements(coalesce(c.report->'targets', '[]'::jsonb)) t
+        join public.words w on w.id = (t->>'wordId')::uuid
+        where c.status = 'finished' and c.challenge_date >= ${start}::date and ${counted}
+        union all
+        select term, null, not a.skipped, false, a.skipped,
+          (a.grammar_score + a.naturalness_score + a.relevance_score + a.complexity_score) / 4.0
+        from public.daily_challenge_attempts a
+        join public.profiles p on p.id = a.user_id
+        cross join unnest(a.target_terms) as term
+        where a.version = 1 and a.challenge_date >= ${start}::date and ${counted}
+      ) x
+      group by x.term
+      having count(*) >= 2
+      order by count(*) filter (where x.used)::float / count(*), count(*) desc
+      limit 12`,
     prisma.$queryRaw<{ slug: string; title: string; enrolled: number; left: number; active_learners: number }[]>`
       select c.slug, c.title,
         count(*) filter (where p.id is not null and e.unenrolled_at is null and ${counted})::int as enrolled,
@@ -433,6 +490,15 @@ export async function getAnalytics(range: AnalyticsRange, includeStaff: boolean)
       deckTitle: row.deck_title,
       answers: row.answers,
       accuracy: row.correct / row.answers,
+    })),
+    challengeWords: challengeWordRows.map((row) => ({
+      term: row.term,
+      translation: row.translation,
+      targeted: row.targeted,
+      used: row.used,
+      usedWell: row.used_well,
+      skipped: row.skipped,
+      averageScore: row.average_score,
     })),
     courses: courseRows.map((row) => ({
       slug: row.slug,

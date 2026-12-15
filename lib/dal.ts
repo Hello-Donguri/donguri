@@ -92,6 +92,11 @@ import type { ChallengeSummary } from "@/lib/actions/daily-challenge";
 // which enforces the same cap on write.
 export const MAX_DAILY_CHALLENGE_ATTEMPTS = 3;
 
+// Admins have no daily cap, so they can keep testing the challenge.
+export function hasDailyChallengeCap(profile: { role: string }): boolean {
+  return profile.role !== "admin";
+}
+
 // A plain cookie read (no network round-trip to Supabase's auth server) —
 // safe here specifically because proxy.ts already verifies the JWT's
 // signature with `getClaims()` for every request this route tree is reached
@@ -1743,7 +1748,10 @@ export const getDailyChallengeStatus = cache(
       },
     });
 
-    return { attemptsToday, maxAttemptsPerDay: MAX_DAILY_CHALLENGE_ATTEMPTS };
+    // No cap (admins): always one more to go, so the day never ends.
+    return hasDailyChallengeCap(user)
+      ? { attemptsToday, maxAttemptsPerDay: MAX_DAILY_CHALLENGE_ATTEMPTS, unlimited: false }
+      : { attemptsToday, maxAttemptsPerDay: attemptsToday + 1, unlimited: true };
   },
 );
 
