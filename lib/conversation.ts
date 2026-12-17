@@ -492,10 +492,10 @@ export function conversationXp({
       relevanceScore: Math.round(scores.relevance),
       complexityScore: Math.round(scores.complexity),
     }) * 2;
-  const words = Math.min(
-    6,
-    statuses.reduce((sum, status) => sum + (status.used ? 1 : 0) + (status.correct ? 1 : 0), 0),
-  );
+  // 2 XP for each of today's words used correctly, and 1 more for using
+  // every one of them well.
+  const usedWell = statuses.filter((status) => status.correct === true).length;
+  const words = usedWell * 2 + (statuses.length > 0 && usedWell === statuses.length ? 1 : 0);
   return Math.max(1, base + words - Math.floor(helpUsed / 2));
 }
 

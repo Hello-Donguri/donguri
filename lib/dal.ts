@@ -81,16 +81,11 @@ import { RELEASED_DECK, testDeckFilter } from "@/lib/deck-visibility";
 import { levelForXp, type Outfit } from "@/lib/levels";
 import { getLevelThresholds, getOutfits } from "@/lib/avatar";
 import { usesUsSpelling, withPreferredSpelling } from "@/lib/spelling";
-import {
-  pickChallengeTarget,
-  type ChallengeTarget,
-  type DailyChallengeResult,
-} from "@/lib/daily-challenge";
-import type { ChallengeSummary } from "@/lib/actions/daily-challenge";
 
-// Shared with sendDailyChallengeMessage in lib/actions/daily-challenge.ts,
-// which enforces the same cap on write.
-export const MAX_DAILY_CHALLENGE_ATTEMPTS = 3;
+// The daily challenge is one conversation a day (see
+// lib/actions/conversation.ts, which allows one conversation per course per
+// day).
+export const MAX_DAILY_CHALLENGE_ATTEMPTS = 1;
 
 // Admins have no daily cap, so they can keep testing the challenge.
 export function hasDailyChallengeCap(profile: { role: string }): boolean {
@@ -1745,6 +1740,9 @@ export const getDailyChallengeStatus = cache(
         userId: user.id,
         courseId: course.id,
         challengeDate: startOfUTCDay(new Date()),
+        // Finished conversations only — not attempts at the original
+        // three-a-day challenge it replaced.
+        version: 2,
       },
     });
 
@@ -1752,102 +1750,6 @@ export const getDailyChallengeStatus = cache(
     return hasDailyChallengeCap(user)
       ? { attemptsToday, maxAttemptsPerDay: MAX_DAILY_CHALLENGE_ATTEMPTS, unlimited: false }
       : { attemptsToday, maxAttemptsPerDay: attemptsToday + 1, unlimited: true };
-  },
-);
-
-// Today's (UTC) finished or skipped attempts in this course, oldest first
-// — what the end-of-day summary on the daily-challenge page reviews.
-export const getDailyChallengeResults = cache(
-  async (courseSlug: string): Promise<DailyChallengeResult[]> => {
-    const { user, course } = await requireEnrolledCourse(courseSlug);
-
-    const attempts = await prisma.dailyChallengeAttempt.findMany({
-      where: {
-        userId: user.id,
-        courseId: course.id,
-        challengeDate: startOfUTCDay(new Date()),
-      },
-      orderBy: { createdAt: "asc" },
-      select: {
-        id: true,
-        xpEarned: true,
-        skipped: true,
-        targetTerms: true,
-        message: true,
-        grammarScore: true,
-        naturalnessScore: true,
-        relevanceScore: true,
-        complexityScore: true,
-        summary: true,
-      },
-    });
-
-    // Attempts store only the terms, so their Japanese comes from the
-    // course's words as they are now.
-    const terms = [...new Set(attempts.flatMap((attempt) => attempt.targetTerms))];
-    const words =
-      terms.length === 0
-        ? []
-        : await prisma.word.findMany({
-            where: { term: { in: terms }, languageDeck: { courseId: course.id } },
-            select: { term: true, translation: true },
-          });
-    const translations = new Map(words.map((word) => [word.term, word.translation]));
-
-    return attempts.map(({ summary, ...attempt }) => {
-      const review = (summary ?? {}) as Partial<ChallengeSummary>;
-      return {
-        ...attempt,
-        targets: attempt.targetTerms.map((term) => ({
-          term,
-          translation: translations.get(term) ?? null,
-        })),
-        overall: typeof review.overall === "string" ? review.overall : null,
-        overallJa: typeof review.overallJa === "string" ? review.overallJa : null,
-        tips: Array.isArray(review.tips)
-          ? review.tips.filter((tip): tip is string => typeof tip === "string")
-          : [],
-        tipsJa: Array.isArray(review.tipsJa)
-          ? review.tipsJa.filter((tip): tip is string => typeof tip === "string")
-          : [],
-        betterVersion: typeof review.betterVersion === "string" ? review.betterVersion : null,
-        betterVersionRomanization:
-          typeof review.betterVersionRomanization === "string"
-            ? review.betterVersionRomanization
-            : null,
-        betterVersionJa:
-          typeof review.betterVersionJa === "string" && review.betterVersionJa.trim()
-            ? review.betterVersionJa
-            : null,
-      };
-    });
-  },
-);
-
-// The status plus the word/grammar target for the user's next attempt —
-// null once today's attempts are used up, or when the user hasn't learnt
-// any words or grammar in this course yet. Picked by the same deterministic
-// pickChallengeTarget the chat action uses, so the two always agree.
-export const getDailyChallenge = cache(
-  async (
-    courseSlug: string,
-  ): Promise<DailyChallengeStatus & { target: ChallengeTarget | null }> => {
-    const [{ user, course }, status] = await Promise.all([
-      requireEnrolledCourse(courseSlug),
-      getDailyChallengeStatus(courseSlug),
-    ]);
-
-    const target =
-      status.attemptsToday < status.maxAttemptsPerDay
-        ? await pickChallengeTarget(
-            user.id,
-            course.id,
-            startOfUTCDay(new Date()),
-            status.attemptsToday,
-          )
-        : null;
-
-    return { ...status, target };
   },
 );
 

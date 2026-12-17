@@ -13,7 +13,6 @@ import { useTranslations } from "@/components/i18n/locale-provider";
 import { useDevMode } from "@/components/dashboard/dev-mode-context";
 import { logout } from "@/lib/actions/auth";
 import { resetDailyChallengeToday } from "@/lib/actions/daily-challenge";
-import { resetExplainer } from "@/lib/challenge-explainer";
 import { sendTestCrownEmail, type TestEmailResult } from "@/lib/actions/dev-emails";
 import type { Outfit } from "@/lib/levels";
 import { useLevel } from "@/components/levels/levels-context";
@@ -200,8 +199,6 @@ function AdminMenu({ role, className }: { role: UserRole; className?: string }) 
     setResetStatus("resetting");
     resetDailyChallengeToday(courseSlug)
       .then((result) => {
-        // Show the "Meet Charles Duck" explainer again too, as for a newcomer.
-        if (result.ok) resetExplainer();
         setResetStatus(result.ok ? "done" : "failed");
       })
       .catch(() => setResetStatus("failed"));

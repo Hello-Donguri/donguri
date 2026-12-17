@@ -1,7 +1,4 @@
-import { prisma } from "@/lib/prisma";
-import { addDays, startOfUTCDay } from "@/lib/srs";
-import { parseCourseLevel, type CourseLevel } from "@/lib/definitions";
-import { canSeeTestDecks, isReleasedDeck } from "@/lib/deck-visibility";
+import { type CourseLevel } from "@/lib/definitions";
 import { isLatinTypeable } from "@/lib/language";
 
 // What a daily-challenge attempt asks the learner to use in their chat with
@@ -151,11 +148,6 @@ export function levelProfile(level: CourseLevel) {
   }
 }
 
-// How many learnt words Charles is shown — the most recent, which are the
-// freshest in the learner's mind, and enough to build answers from without
-// bloating every prompt.
-const MAX_KNOWN_WORDS = 120;
-
 // The learner's learnt words, and how Charles should lean on them: every
 // question should be answerable with words they know, so the way towards
 // the target never needs vocabulary they haven't met — e.g. offer a choice
@@ -256,33 +248,6 @@ export function challengeLanguage(targetLanguage: string) {
 // English conversation itself stays in English so they can see exactly
 // what it refers to.
 export const JAPANESE_FEEDBACK_RULE = `Every "...Ja" field is the same content written in natural, simple Japanese for a beginner (polite です/ます style, no difficult kanji or grammar jargon) — not a word-for-word translation. Inside the Japanese, keep anything that comes from the English conversation in English, in quotes: words or sentences the user wrote, the target word or pattern, words or sentences you said, and any English wording you suggest. For example: 「"I ate some food."」は正しい文ですが、"what" を使って質問に答えるともっと自然です。`;
-
-// One finished attempt, as the end-of-day summary shows it. Scores and the
-// message are null for attempts saved before they were recorded.
-export type DailyChallengeResult = {
-  id: string;
-  xpEarned: number;
-  // Skipped as too hard: no message, scores or XP.
-  skipped: boolean;
-  targetTerms: string[];
-  // targetTerms with each one's Japanese from the course, looked up when
-  // read; null if the word has since been renamed or removed.
-  targets: { term: string; translation: string | null }[];
-  message: string | null;
-  grammarScore: number | null;
-  naturalnessScore: number | null;
-  relevanceScore: number | null;
-  complexityScore: number | null;
-  overall: string | null;
-  overallJa: string | null;
-  tips: string[];
-  tipsJa: string[];
-  betterVersion: string | null;
-  // Jyutping for a Cantonese betterVersion; null otherwise.
-  betterVersionRomanization: string | null;
-  // Japanese translation of betterVersion (English course); null otherwise.
-  betterVersionJa: string | null;
-};
 
 // Short, everyday openers a total beginner can read: common words, one
 // clear question each, spread across topics so consecutive attempts don't
@@ -521,160 +486,6 @@ export function mulberry32(seed: number) {
   };
 }
 
-const challengeWordSelect = {
-  id: true,
-  path: true,
-  term: true,
-  translation: true,
-  romanization: true,
-  explanation: true,
-  forms: { select: { value: true }, orderBy: { position: "asc" } },
-} as const;
-
-// XP (profile-wide, the same XP that sets the Donguri level) at which the
-// challenge steps up: one word to begin with, then one grammar pattern,
-// then a word and a grammar pattern together — used anywhere in the chat,
-// in the same message or different ones (see sendDailyChallengeMessage).
-// A single target until 250 XP, since two at once was too much for
-// beginners. Lined up with level thresholds in lib/levels.ts.
-export const CHALLENGE_GRAMMAR_XP = 50;
-export const CHALLENGE_COMBINED_XP = 250;
-
-type ChallengeMode = "vocab" | "grammar" | "both";
-
-// The hardest mode the learner's XP allows, stepped down to what they've
-// actually learnt — e.g. a combined-tier learner who hasn't learnt any
-// grammar yet still gets a word.
-function challengeModeFor(xp: number, hasVocab: boolean, hasGrammar: boolean): ChallengeMode {
-  if (xp >= CHALLENGE_COMBINED_XP && hasVocab && hasGrammar) return "both";
-  if (xp >= CHALLENGE_GRAMMAR_XP && hasGrammar) return "grammar";
-  return hasVocab ? "vocab" : "grammar";
-}
-
-// Picks the target for the user's `attemptIndex`-th attempt (0-based) of
-// `challengeDate` in this course. Only draws from words and grammar the user
-// has learnt (introduced, not skipped); how hard it is depends on their XP
-// (see challengeModeFor). Null when they haven't learnt anything yet.
-// - Nothing used in one of today's earlier attempts comes up again, while
-//   anything else is left — read from the saved attempts, so the page and
-//   the chat action always agree. Only once everything learnt has been used
-//   today can a target repeat.
-// - Words and grammar learnt since the start of yesterday are picked first;
-//   with nothing that new, it draws from everything learnt.
-export async function pickChallengeTarget(
-  userId: string,
-  courseId: string,
-  challengeDate: Date,
-  attemptIndex: number,
-): Promise<ChallengeTarget | null> {
-  const [learntWords, profile, course, todaysAttempts, enrollment] = await Promise.all([
-    prisma.word.findMany({
-      where: {
-        active: true,
-        languageDeck: { courseId, active: true },
-        progress: { some: { userId, skipped: false } },
-      },
-      select: {
-        ...challengeWordSelect,
-        progress: { where: { userId }, select: { introducedAt: true } },
-        languageDeck: { select: { isTest: true, isUpcoming: true } },
-      },
-      orderBy: { id: "asc" },
-    }),
-    prisma.profile.findUnique({ where: { id: userId }, select: { xp: true, role: true } }),
-    prisma.course.findUniqueOrThrow({ where: { id: courseId }, select: { targetLanguage: true } }),
-    prisma.dailyChallengeAttempt.findMany({
-      where: { userId, courseId, challengeDate },
-      select: { targetTerms: true },
-    }),
-    prisma.courseEnrollment.findUnique({
-      where: { userId_courseId: { userId, courseId } },
-      select: { level: true },
-    }),
-  ]);
-
-  // Test and upcoming decks are admin-only — filtered here rather than in the query so
-  // the profile lookup can still run alongside it.
-  const showTestDecks = canSeeTestDecks(profile);
-  const words = learntWords.filter((word) => showTestDecks || isReleasedDeck(word.languageDeck));
-  if (words.length === 0) return null;
-
-  const usedToday = new Set(todaysAttempts.flatMap((attempt) => attempt.targetTerms));
-  const unused = words.filter((word) => !usedToday.has(word.term));
-  const pool = unused.length > 0 ? unused : words;
-
-  const vocab = pool.filter((word) => word.path !== "grammar");
-  const grammar = pool.filter((word) => word.path === "grammar");
-
-  const seed = `${userId}:${courseId}:${challengeDate.toISOString().slice(0, 10)}:${attemptIndex}`;
-  const random = mulberry32(hashSeed(seed));
-  const freshSince = addDays(startOfUTCDay(challengeDate), -1);
-  const isFresh = (word: (typeof words)[number]) =>
-    word.progress.some((progress) => progress.introducedAt >= freshSince);
-  // Something learnt since yesterday if there is one, else anything.
-  const pick = (items: typeof words) => {
-    const fresh = items.filter(isFresh);
-    const from = fresh.length > 0 ? fresh : items;
-    return from[Math.floor(random() * from.length)];
-  };
-
-  // Stepped down to what's still unused today — e.g. a grammar-tier learner
-  // whose only grammar point came up in an earlier attempt gets a word.
-  const mode = challengeModeFor(profile?.xp ?? 0, vocab.length > 0, grammar.length > 0);
-
-  const knownWords = [...words]
-    .sort(
-      (a, b) =>
-        Math.max(...b.progress.map((progress) => progress.introducedAt.getTime())) -
-        Math.max(...a.progress.map((progress) => progress.introducedAt.getTime())),
-    )
-    .slice(0, MAX_KNOWN_WORDS)
-    .map((word) => {
-      const reading = word.romanization ? ` (${word.romanization})` : "";
-      return word.path === "grammar"
-        ? `pattern ${word.term}${reading} — ${word.translation}`
-        : `${word.term}${reading} — "${word.translation}"`;
-    });
-
-  const toItem = (word: (typeof words)[number]): ChallengeItem => ({
-    wordId: word.id,
-    term: word.term,
-    translation: word.translation,
-    romanization: word.romanization,
-    explanation: word.explanation,
-    forms: word.forms.map((form) => form.value),
-  });
-
-  // Its own stream, so adding or reordering openers never changes which
-  // word or grammar point an attempt picks.
-  const openerRandom = mulberry32(hashSeed(`${seed}:opener`));
-
-  const openers = fixedOpeners(course.targetLanguage);
-
-  // Also its own stream: new friends each attempt, without moving the target.
-  const friendRandom = mulberry32(hashSeed(`${seed}:friends`));
-  const pickFrom = <T>(items: T[]): T => items[Math.floor(friendRandom() * items.length)];
-  const heAnimal = pickFrom(ANIMALS);
-  const friends: ChallengeFriend[] = [
-    { name: pickFrom(HE_NAMES), animal: heAnimal, pronoun: "he" },
-    {
-      name: pickFrom(SHE_NAMES),
-      animal: pickFrom(ANIMALS.filter((animal) => animal !== heAnimal)),
-      pronoun: "she",
-    },
-  ];
-
-  return {
-    targetLanguage: course.targetLanguage,
-    level: parseCourseLevel(enrollment?.level),
-    vocab: mode === "grammar" ? null : toItem(pick(vocab)),
-    grammar: mode === "vocab" ? null : toItem(pick(grammar)),
-    fallbackOpener: openers[Math.floor(openerRandom() * openers.length)],
-    friends,
-    knownWords,
-  };
-}
-
 export function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -717,4 +528,13 @@ export function containsVocab(sentence: string, item: ChallengeItem): boolean {
 
   const wanted = bareJyutping(item.romanization);
   return wanted !== "" && ` ${bareJyutping(sentence)} `.includes(` ${wanted} `);
+}
+
+// Just the first word of the profile's full name; null when there isn't
+// one, so Charles never greets anyone by an email handle.
+export function firstNameOf(
+  fullName: string | null | undefined,
+): string | null {
+  const first = fullName?.trim().split(/\s+/)[0];
+  return first ? first : null;
 }

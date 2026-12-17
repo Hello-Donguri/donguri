@@ -375,24 +375,14 @@ export default async function CourseHomePage({ params }: PageProps) {
                 )
               : challengesDone
                 ? t("course_home.challenge_done_title", "All done for today")
-                : challengesLeft === 1
-                  ? t(
-                      "course_home.challenge_title_singular",
-                      "{{count}} challenge left",
-                      { count: challengesLeft },
-                    )
-                  : t(
-                      "course_home.challenge_title",
-                      "{{count}} challenges left",
-                      { count: challengesLeft },
-                    )}
+                : t("course_home.challenge_chat_title", "Today's chat with Charles")}
           </h2>
 
           {challengesDone && (
             <p className="mt-0.5 text-sm leading-snug text-ink-on-dark/85">
               {t(
-                "course_home.challenge_done_subtitle",
-                "Come back tomorrow for more challenges.",
+                "course_home.challenge_done_chat_subtitle",
+                "Charles will be back with a new chat tomorrow.",
               )}
             </p>
           )}
@@ -407,7 +397,7 @@ export default async function CourseHomePage({ params }: PageProps) {
         </div>
       </div>
 
-      {/* Charles is asleep once today's challenges are used up. */}
+      {/* Charles is asleep once today's chat is done. */}
       {challengesDone ? (
         <SleepingDuck className="pointer-events-none absolute bottom-2 right-5 z-0 h-[92%] w-auto select-none" />
       ) : (

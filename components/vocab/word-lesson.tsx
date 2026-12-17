@@ -218,19 +218,17 @@ export const WordLesson = ({
   const listenFromExample = isGrammar && !keyPart && formValues.length === 0 && Boolean(mainExample);
   const listenAudio = word.audio ?? (listenFromExample ? (mainExample?.audio ?? null) : null);
 
-  // A vocab word's picture illustrates its first example, so it sits in
-  // the example's panel, beside the sentence (above it on phones).
-  const exampleImage = !isGrammar && (
+  // A vocab word's picture sits beside the word itself, kept small.
+  const wordImage = !isGrammar && (
     <WordImage
       src={word.image}
       svg={word.imageSvg}
-      alt={word.term}
+      alt=""
       className="h-19 w-19 shrink-0 object-contain sm:h-24 sm:w-24"
     />
   );
   const mainExampleCard = mainExample ? (
     <div className={`flex w-full flex-col items-center gap-4 rounded-2xl px-6 py-5 text-left sm:flex-row sm:gap-6 ${accent.panel}`}>
-      {exampleImage}
       <div className="w-full min-w-0 flex-1">
         <p
           className={`mb-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium uppercase tracking-[0.14em] ${accent.label}`}
@@ -241,9 +239,7 @@ export const WordLesson = ({
         {renderExample(mainExample, true)}
       </div>
     </div>
-  ) : (
-    exampleImage && <div className="flex justify-center">{exampleImage}</div>
-  );
+  ) : null;
 
   // Its word type(s) (Noun, Pronoun…) for the card's top corner.
   const wordTypePills = wordTypes.length > 0 && (
@@ -275,13 +271,16 @@ export const WordLesson = ({
           <PatternChart term={word.term} />
         </div>
       ) : (
-        <p
-          className={`${topRow ? "mt-6" : "mt-2"} font-nunito font-black tracking-tight text-sumi ${
-            isGrammar ? "text-4xl sm:text-5xl" : "text-6xl sm:text-7xl"
-          }`}
-        >
-          {word.term}
-        </p>
+        <div className={`${topRow ? "mt-6" : "mt-2"} flex flex-wrap items-center justify-center gap-x-5 gap-y-2`}>
+          {wordImage}
+          <p
+            className={`font-nunito font-black tracking-tight text-sumi ${
+              isGrammar ? "text-4xl sm:text-5xl" : "text-6xl sm:text-7xl"
+            }`}
+          >
+            {word.term}
+          </p>
+        </div>
       )}
 
       {word.romanization && (

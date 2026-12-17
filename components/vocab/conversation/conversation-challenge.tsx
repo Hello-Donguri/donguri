@@ -1,6 +1,16 @@
 "use client";
 
-import { FormEvent, ReactNode, useEffect, useRef, useState, useTransition } from "react";
+import {
+  type CSSProperties,
+  FormEvent,
+  ReactNode,
+  type Ref,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { Check, ChevronDown, Flag, Languages, LifeBuoy, MessageCircle, Send, Sparkles, Trash2, X } from "lucide-react";
 import {
@@ -281,7 +291,6 @@ function ConversationChat({
   const [turns, setTurns] = useState<ConversationTurn[]>(conversation.turns);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [openCheck, setOpenCheck] = useState<number | null>(null);
   const [translated, setTranslated] = useState<Set<number>>(() => new Set());
   const [help, setHelp] = useState<ConversationHelp | null>(null);
   const [helpError, setHelpError] = useState(false);
@@ -289,6 +298,12 @@ function ConversationChat({
   const [finishing, startFinish] = useTransition();
   const [helping, startHelp] = useTransition();
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Wide screens show Charles's feedback in a rail outside the chat, each
+  // bubble kept level with its message as the chat scrolls (see
+  // FeedbackRail). These are the messages' rows and the rail's bubbles.
+  const rowRefs = useRef(new Map<number, HTMLElement>());
+  const railRefs = useRef(new Map<number, HTMLElement>());
+  const [rail, setRail] = useState<RailLayout>({ top: 0, height: 0, scrollTop: 0, anchors: {}, heights: {} });
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const quackRef = useRef<HTMLAudioElement | null>(null);
 
@@ -310,6 +325,43 @@ function ConversationChat({
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [turns.length, replying]);
+
+  // Reads where everything is: the chat's scroll position and visible
+  // area, each checked message's row and each rail bubble's height.
+  const measureRail = useCallback(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    const anchors: Record<number, number> = {};
+    rowRefs.current.forEach((element, index) => {
+      anchors[index] = element.offsetTop;
+    });
+    const heights: Record<number, number> = {};
+    railRefs.current.forEach((element, index) => {
+      heights[index] = element.offsetHeight;
+    });
+    setRail({ top: scroller.offsetTop, height: scroller.clientHeight, scrollTop: scroller.scrollTop, anchors, heights });
+  }, []);
+
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    let frame = 0;
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measureRail);
+    };
+    const observer = new ResizeObserver(schedule);
+    observer.observe(scroller);
+    for (const child of Array.from(scroller.children)) observer.observe(child);
+    railRefs.current.forEach((element) => observer.observe(element));
+    scroller.addEventListener("scroll", schedule, { passive: true });
+    schedule();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      scroller.removeEventListener("scroll", schedule);
+    };
+  }, [measureRail, turns, translated]);
 
   const timeFormat = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
 
@@ -380,8 +432,8 @@ function ConversationChat({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
-      <section className="flex h-144 flex-col overflow-hidden rounded-3xl border border-card-border bg-washi shadow-sm lg:h-168">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start xl:grid-cols-[26rem_minmax(0,1fr)_18rem]">
+      <section className="relative flex h-144 flex-col overflow-hidden rounded-3xl border border-card-border bg-washi shadow-sm lg:h-168">
         <header className="flex items-center gap-3 border-b border-card-border bg-washi px-4 py-3">
           <CharlesAvatar className="h-11 w-11" />
           <div className="flex min-w-0 flex-1 flex-col">
@@ -432,7 +484,7 @@ function ConversationChat({
         </header>
 
         <MotionConfig reducedMotion="user">
-          <div ref={scrollRef} className="flex flex-1 flex-col gap-3 overflow-y-auto bg-washi-soft px-3 py-4 sm:px-4" aria-live="polite">
+          <div ref={scrollRef} className="relative flex flex-1 flex-col gap-3 overflow-y-auto bg-washi-soft px-3 py-4 sm:px-4" aria-live="polite">
             {turns.map((turn, index) => {
               const isUser = turn.role === "user";
               const showTranslation = translated.has(index);
@@ -442,8 +494,15 @@ function ConversationChat({
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.2, ease: "easeOut" }}
-                  className={cn("flex items-end gap-2", isUser && "justify-end")}
+                  ref={(element: HTMLDivElement | null) => {
+                    if (element && isUser && turn.check) rowRefs.current.set(index, element);
+                    else rowRefs.current.delete(index);
+                  }}
+                  // Charles's feedback sits under the message, or in the
+                  // rail outside the chat on wide screens.
+                  className="flex flex-col gap-2"
                 >
+                  <div className={cn("flex items-end gap-2", isUser && "justify-end")}>
                   {!isUser && <CharlesAvatar />}
                   <div className={cn("flex max-w-[80%] flex-col gap-1", isUser ? "items-end" : "items-start")}>
                     <p
@@ -492,17 +551,18 @@ function ConversationChat({
                         <span>{t("conversation.with_help", "with help")}</span>
                       )}
                     </div>
-                    {isUser && turn.check && (
-                      <CheckChip
-                        courseSlug={courseSlug}
-                        turn={turn}
-                        open={openCheck === index}
-                        onToggle={() => setOpenCheck((current) => (current === index ? null : index))}
-                        onSaved={onSaved}
-                        targetLanguage={plan.targetLanguage}
-                      />
-                    )}
                   </div>
+                  </div>
+                  {isUser && turn.check && (
+                    <FeedbackBubble
+                      className="xl:hidden"
+                      placement="below"
+                      courseSlug={courseSlug}
+                      turn={turn}
+                      onSaved={onSaved}
+                      targetLanguage={plan.targetLanguage}
+                    />
+                  )}
                 </motion.div>
               );
             })}
@@ -618,6 +678,29 @@ function ConversationChat({
         )}
       </section>
 
+      <FeedbackRail
+        layout={rail}
+        onWheel={(deltaY) => scrollRef.current?.scrollBy({ top: deltaY })}
+      >
+        {turns.map((turn, index) =>
+          turn.role === "user" && turn.check ? (
+            <FeedbackBubble
+              key={`${turn.at}-${index}`}
+              ref={(element: HTMLElement | null) => {
+                if (element) railRefs.current.set(index, element);
+                else railRefs.current.delete(index);
+              }}
+              placement="beside"
+              courseSlug={courseSlug}
+              turn={turn}
+              onSaved={onSaved}
+              targetLanguage={plan.targetLanguage}
+              style={railPosition(rail, index)}
+            />
+          ) : null,
+        )}
+      </FeedbackRail>
+
       <aside className="flex flex-col gap-6">
         <TargetsCard courseSlug={courseSlug} plan={plan} statuses={statuses} />
         {!finished && !reachedEnd && (
@@ -639,21 +722,26 @@ function ConversationChat({
   );
 }
 
-// The light check under each of the learner's messages: a tick, a "good"
-// or a "could be better", with the note and a more natural version a tap
-// away.
-function CheckChip({
+// Charles's check on one of the learner's messages, always open: a speech
+// bubble beside the message (under it when the chat is narrow) with the
+// verdict, his note and a more natural version.
+function FeedbackBubble({
+  ref,
+  placement,
+  className,
+  style,
   courseSlug,
   turn,
-  open,
-  onToggle,
   onSaved,
   targetLanguage,
 }: {
+  ref?: Ref<HTMLElement>;
+  // "below" the message inside the chat, or "beside" it in the rail.
+  placement: "below" | "beside";
+  className?: string;
+  style?: CSSProperties;
   courseSlug: string;
   turn: ConversationTurn;
-  open: boolean;
-  onToggle: () => void;
   onSaved: (sentence: SavedSentenceView) => void;
   targetLanguage: string;
 }) {
@@ -665,67 +753,168 @@ function CheckChip({
       : check.verdict === "good"
         ? t("conversation.verdict_good", "Good")
         : t("conversation.verdict_fix", "Could be better");
+  // The bubble and its tail share a border colour.
+  const tone =
+    check.verdict === "great" ? "border-matcha/40" : check.verdict === "good" ? "border-card-border" : "border-kin/60";
 
   return (
-    <div className="flex flex-col items-end gap-1.5">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
+    <motion.aside
+      ref={ref}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.25, ease: "easeOut", delay: 0.1 }}
+      aria-label={t("conversation.feedback", "Feedback")}
+      style={style}
+      className={cn(
+        "rounded-2xl border bg-washi p-3 text-left text-sm shadow-sm",
+        placement === "below" ? "relative ml-auto w-full max-w-80" : "absolute inset-x-0 ml-2",
+        tone,
+        className,
+      )}
+    >
+      {/* The tail: up towards the message when under it, left towards the
+          chat when beside it. */}
+      <span
+        aria-hidden
         className={cn(
-          "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium shadow-sm ring-1 transition",
-          check.verdict === "great"
-            ? "bg-matcha-soft text-matcha-dark ring-matcha/30"
-            : check.verdict === "good"
-              ? "bg-washi text-sumi ring-card-border"
-              : "bg-kin/15 text-sumi ring-kin/50",
+          "absolute h-3 w-3 rotate-45 bg-washi",
+          placement === "below" ? "-top-1.5 right-6 border-l border-t" : "top-4 -left-1.5 border-b border-l",
+          tone,
+        )}
+      />
+      <p
+        className={cn(
+          "flex items-center gap-1.5 text-xs font-semibold",
+          check.verdict === "great" ? "text-matcha-dark" : check.verdict === "good" ? "text-sumi" : "text-acorn",
         )}
       >
         {check.verdict === "great" ? <Check aria-hidden className="h-3.5 w-3.5" /> : <Sparkles aria-hidden className="h-3.5 w-3.5" />}
         {label}
         {check.uses.length > 0 && (
-          <span className="rounded-full bg-matcha px-1.5 text-[10px] font-semibold text-washi">
-            {`+${check.uses.length}`}
+          <span className="ml-auto rounded-full bg-matcha px-1.5 text-[10px] font-semibold text-washi">
+            {check.uses.length === 1
+              ? t("conversation.word_used", "+1 word")
+              : t("conversation.words_used", "+{{n}} words", { n: check.uses.length })}
           </span>
         )}
-        <ChevronDown aria-hidden className={cn("h-3 w-3 transition-transform", open && "rotate-180")} />
-      </button>
-      {open && (
-        <div className="w-72 max-w-full rounded-2xl border border-card-border bg-washi p-3 text-left text-sm shadow-sm">
-          {check.note && <BilingualText en={check.note} ja={check.noteJa} className="text-sumi" />}
-          {check.better && (
-            <div className="mt-2 rounded-xl bg-matcha-soft px-3 py-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-matcha-dark">
-                {t("conversation.more_natural", "More natural")}
-              </p>
-              <p lang={targetLanguage} className="font-medium text-sumi">
-                {check.better}
-              </p>
-              {check.betterRomanization && <p className="text-xs text-sumi-soft">{check.betterRomanization}</p>}
-              {check.betterTranslation && <p className="text-xs text-sumi-soft">{check.betterTranslation}</p>}
-              <SaveSentenceButton
-                className="mt-1 -ml-2"
-                courseSlug={courseSlug}
-                sentence={{
-                  text: check.better,
-                  romanization: check.betterRomanization,
-                  translation: check.betterTranslation,
-                  note: check.note,
-                }}
-                onSaved={onSaved}
-              />
-            </div>
-          )}
-          {check.verdict === "great" && (
-            <SaveSentenceButton
-              className="mt-1 -ml-2"
-              courseSlug={courseSlug}
-              sentence={{ text: turn.text, romanization: null, translation: null, note: null }}
-              onSaved={onSaved}
-            />
-          )}
+      </p>
+      {check.note && <BilingualText en={check.note} ja={check.noteJa} className="mt-1.5 text-sumi" />}
+      {check.better && (
+        <div className="mt-2 rounded-xl bg-matcha-soft px-3 py-2">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-matcha-dark">
+            {t("conversation.more_natural", "More natural")}
+          </p>
+          <p lang={targetLanguage} className="font-medium text-sumi">
+            {check.better}
+          </p>
+          {check.betterRomanization && <p className="text-xs text-sumi-soft">{check.betterRomanization}</p>}
+          {check.betterTranslation && <p className="text-xs text-sumi-soft">{check.betterTranslation}</p>}
+          <SaveSentenceButton
+            className="mt-1 -ml-2"
+            courseSlug={courseSlug}
+            sentence={{
+              text: check.better,
+              romanization: check.betterRomanization,
+              translation: check.betterTranslation,
+              note: check.note,
+            }}
+            onSaved={onSaved}
+          />
         </div>
       )}
+      {check.verdict === "great" && (
+        <SaveSentenceButton
+          className="mt-1 -ml-2"
+          courseSlug={courseSlug}
+          sentence={{ text: turn.text, romanization: null, translation: null, note: null }}
+          onSaved={onSaved}
+        />
+      )}
+    </motion.aside>
+  );
+}
+
+type RailLayout = {
+  // The chat's scrolling area: where it starts below the chat's header,
+  // its visible height and how far it's scrolled.
+  top: number;
+  height: number;
+  scrollTop: number;
+  // Each checked message's row, from the top of the chat's content.
+  anchors: Record<number, number>;
+  // Each rail bubble's height.
+  heights: Record<number, number>;
+};
+
+const RAIL_GAP = 12;
+
+// Where a rail bubble goes: level with its message, moved with the chat's
+// scroll. Worked out from the lowest message in view upwards, so the latest
+// feedback in view sits right beside its message and an older bubble that
+// would overlap the one below it is pushed up instead. Only whole bubbles
+// show: one whose message is below the chat's visible area, or that would
+// be cut off at the top (it may rise as far as the top of the chat, beside
+// its header), stays hidden until scrolling brings it back.
+function railPosition(layout: RailLayout, index: number): CSSProperties {
+  const indexes = Object.keys(layout.anchors)
+    .map(Number)
+    .sort((a, b) => b - a);
+  let limit = Infinity;
+  for (const current of indexes) {
+    const belowView = layout.anchors[current] - layout.scrollTop > layout.height;
+    const top = belowView
+      ? layout.anchors[current]
+      : Math.min(layout.anchors[current], limit - RAIL_GAP - (layout.heights[current] ?? 0));
+    if (current === index) {
+      const shown = top - layout.scrollTop;
+      const hidden = belowView || shown < -layout.top;
+      return hidden ? { top: shown, visibility: "hidden" } : { top: shown };
+    }
+    if (!belowView) limit = top;
+  }
+  // Not measured yet: out of sight until it is.
+  return { visibility: "hidden" };
+}
+
+// Wide screens: a column beside the chat, the height of its scrolling
+// area, showing Charles's feedback level with each message. Scrolling the
+// wheel over it scrolls the chat (and not the page — hence a non-passive
+// listener rather than onWheel).
+function FeedbackRail({
+  layout,
+  onWheel,
+  children,
+}: {
+  layout: RailLayout;
+  onWheel: (deltaY: number) => void;
+  children: ReactNode;
+}) {
+  const railRef = useRef<HTMLDivElement>(null);
+  const onWheelRef = useRef(onWheel);
+  useEffect(() => {
+    onWheelRef.current = onWheel;
+  });
+  useEffect(() => {
+    const element = railRef.current;
+    if (!element) return;
+    const handle = (event: WheelEvent) => {
+      event.preventDefault();
+      onWheelRef.current(event.deltaY);
+    };
+    element.addEventListener("wheel", handle, { passive: false });
+    return () => element.removeEventListener("wheel", handle);
+  }, []);
+
+  return (
+    <div
+      ref={railRef}
+      // Bubbles that don't fit are hidden whole (see railPosition), so
+      // nothing's clipped; a tall bubble beside the latest message may run
+      // on below the chat.
+      className="relative hidden xl:block"
+      style={{ marginTop: layout.top, height: layout.height }}
+    >
+      {children}
     </div>
   );
 }

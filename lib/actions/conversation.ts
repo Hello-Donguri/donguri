@@ -12,9 +12,9 @@ import {
   standardiseGlosses,
   standardiseJyutping,
 } from "@/lib/jyutping-standard";
-import { firstNameOf } from "@/lib/daily-challenge-opener";
 import {
   containsVocab,
+  firstNameOf,
   friendsPromptRule,
   glossesPromptField,
   glossesPromptRule,
