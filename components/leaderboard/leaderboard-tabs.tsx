@@ -84,7 +84,7 @@ export function LeaderboardTabs({
   return (
     <section className="flex flex-col rounded-3xl border border-card-border bg-washi-soft p-4 sm:p-5">
       {/* Find people to follow — above both tabs, so it's always there. */}
-      <div className="mb-4">
+      <div className="mb-3">
         <UserSearch />
       </div>
 

@@ -9,13 +9,13 @@ import { siteUrl } from "@/lib/email";
 // The app's palette (app/globals.css, light theme). Emails can't use CSS
 // variables or the site stylesheet, so the colours are inlined here.
 export const COLORS = {
-  page: "#faf4e9", // washi
-  card: "#fffcf4", // raised
-  border: "#c9d3c5", // card-border
-  ink: "#160d04", // sumi
-  muted: "#2f3e35", // sumi-soft
-  button: "#1a54c4", // ai
-  buttonText: "#faf4e9", // washi
+  page: "#fcfaf6", // washi
+  card: "#fffdf8", // raised
+  border: "#cdd5c7", // card-border
+  ink: "#1a130b", // sumi
+  muted: "#36443b", // sumi-soft
+  button: "#3b6444", // matcha — the default button
+  buttonText: "#fcfaf6", // washi
   gold: "#ffb800", // kin
   goldSoft: "#fff4d6",
 };
@@ -45,7 +45,7 @@ export function emailBadge(label: string): string {
 
 // The main call to action.
 export function emailButton(href: string, label: string): string {
-  return `<a href="${href}" style="display:inline-block;background:${COLORS.button};color:${COLORS.buttonText};font-family:${FONT};font-size:16px;font-weight:800;text-decoration:none;border-radius:999px;padding:14px 32px;">
+  return `<a href="${href}" style="display:inline-block;background:${COLORS.button};color:${COLORS.buttonText};font-family:${FONT};font-size:16px;font-weight:800;text-decoration:none;border-radius:12px;padding:14px 32px;">
               ${label}
             </a>`;
 }

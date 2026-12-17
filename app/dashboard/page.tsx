@@ -45,7 +45,7 @@ export default async function DashboardPage() {
   const { t, locale } = await getTranslator();
 
   return (
-    <div className="flex flex-col gap-8 sm:gap-10">
+    <div className="flex flex-col gap-6 sm:gap-8">
       {/* Awards anything newly reached and celebrates it (see claimBadges). */}
       <BadgeCelebration />
       {/* After badges in the DOM, so a level-up shows on top, first. */}

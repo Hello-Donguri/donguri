@@ -521,7 +521,7 @@ function DressingRoom({
               type="button"
               onClick={onKeep}
               disabled={pending || picksLeft <= 0}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-matcha px-4 text-sm font-semibold text-washi transition hover:bg-matcha-dark disabled:opacity-60"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-matcha px-4 text-sm font-semibold text-washi transition hover:bg-matcha-dark disabled:opacity-60"
             >
               <Sparkles aria-hidden className="h-4 w-4" />
               {t("wardrobe_studio.keep", "Keep it")}

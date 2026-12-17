@@ -179,7 +179,6 @@ export const LearnSession = ({ words, courseSlug }: LearnSessionProps) => {
             the right. Phones: Got it full width, the two links under it. */}
         <div className="mx-auto flex max-w-360 flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
           <Button
-            variant="green"
             disabled={pending}
             onClick={handleGotIt}
             size="lg"

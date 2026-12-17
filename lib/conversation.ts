@@ -1,6 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
+import { situationsFor } from "@/lib/conversation-situations";
 import {
   addDays,
   dailyChallengeXp,
@@ -363,11 +364,13 @@ export async function planConversation(
   const heAnimal = pickFrom(ANIMALS);
   const openers = fixedOpeners(course.targetLanguage);
   const opener = pickFrom(openers);
+  const topicName = topic?.group[0].categoryName ?? null;
 
   return {
     targetLanguage: course.targetLanguage,
     level,
-    topic: topic?.group[0].categoryName ?? null,
+    topic: topicName,
+    situation: pickFrom(situationsFor(topicName)),
     setting: profile?.learningReason ? (SETTINGS[profile.learningReason] ?? null) : null,
     pitch,
     targets,

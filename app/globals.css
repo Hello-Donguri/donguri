@@ -4,28 +4,30 @@
 
 :root {
   /* Donguri — cream with sage-green accents: cream page and cards, with
+     (Light mode was cleaned up a touch: less yellow in the creams and
+     soft fills, a lighter sage line, slightly softer ink.)
      the sage green (the matcha tokens below) for borders, grammar blocks,
      example panels and highlights. --washi stays light because it's also
      the text colour on the solid blue/green/pink buttons. */
-  --outer: #f7f0e4; /* behind the page frame — body background */
-  --washi: #faf4e9; /* page background */
-  --washi-soft: #f3ebdb; /* card background */
-  --card-border: #c9d3c5; /* soft sage line */
-  --header: #fcf7ee;
-  --header-border: #c9d3c5;
-  --sumi: #160d04; /* main text / ink */
-  --sumi-soft: #2f3e35; /* muted text — deep green-grey, ~10:1 on cream */
-  --neutral-soft: #e4e6d9; /* neutral icon chip (e.g. the search chip) */
+  --outer: #f8f5ef; /* behind the page frame — body background */
+  --washi: #fcfaf6; /* page background */
+  --washi-soft: #f4efe4; /* card background */
+  --card-border: #cdd5c7; /* soft sage line */
+  --header: #fefcf8;
+  --header-border: #d7dccf;
+  --sumi: #1a130b; /* main text / ink */
+  --sumi-soft: #36443b; /* muted text — deep green-grey, ~10:1 on cream */
+  --neutral-soft: #e7e8de; /* neutral icon chip (e.g. the search chip) */
   /* A card lifted above the page — product previews, step cards. Warm
      ivory so it stands forward from the cream page and cards. */
-  --raised: #fffcf4;
+  --raised: #fffdf8;
   /* Lighter still, nearly white — the learn card, where there's a lot to
      read and the picture should sit on clean paper. */
   --raised-bright: #fffefb;
   /* Donguri's acorn cap — a small warm accent for labels and icons,
      never a main button colour. */
   --acorn: #7d5733;
-  --acorn-soft: #f3e6d2;
+  --acorn-soft: #f3e9da;
 
   /* Fixed contrast ink — unlike --sumi/--washi, these never invert in
      .dark, since they're used to contrast arbitrary DB-driven colors
@@ -36,15 +38,15 @@
 
   --ai: #1a54c4; /* vocabulary action */
   --ai-dark: #073f82;
-  --ai-soft: #d3e4fd; /* blue icon chip */
+  --ai-soft: #dbe7f7; /* blue icon chip */
   --sakura: #e23f8a; /* review action */
   --sakura-dark: #e13d74;
-  --sakura-soft: #fbdcec; /* pink icon chip */
+  --sakura-soft: #f8e0ea; /* pink icon chip */
   /* Sage green — grammar, and the light theme's accent colour. Sampled
-     from the light-mode mock-up: #3b6444 borders, #cfdfd0 fills. */
+     from the light-mode mock-up: #3b6444 borders, #cfdfd0 fills (now #d8e5d6). */
   --matcha: #3b6444; /* grammar action, accent borders */
-  --matcha-dark: #2c5234; /* green text — 6.4:1 on --matcha-soft */
-  --matcha-soft: #cfdfd0; /* green chip / panel fill */
+  --matcha-dark: #2c5234; /* green text — 6.8:1 on --matcha-soft */
+  --matcha-soft: #d8e5d6; /* green chip / panel fill */
   --shu: #d13d20; /* brand / logo */
   --shu-dark: #b23217;
   --kin: #ffb800; /* vivid gold */
@@ -52,22 +54,22 @@
   /* XP pill / dark button */
   --pill: #0f0b06;
   --pill-foreground: #ffffff;
-  --pill-accent: #efe0c8; /* the "Lv 1" badge */
+  --pill-accent: #eee3d0; /* the "Lv 1" badge */
   --pill-accent-foreground: #0f0b06;
   --pill-icon: #332415; /* the "?" circle */
 
   /* Ghost buttons (Profile, Log out, Dev mode) */
-  --ghost-border: #b8c6b8;
+  --ghost-border: #c0cbbe;
   --ghost-text: #1f2b23;
-  --ghost-hover: #ece7d8;
+  --ghost-hover: #eeeae0;
 
   /* Tag (e.g. an active deck's name shown as a pill) */
-  --tag: #d6e4fb;
+  --tag: #dbe7f7;
   --tag-foreground: #1a4fc9;
 
   /* Streak chart */
   --chart-line: #1a54c4;
-  --chart-area: #c9ceba;
+  --chart-area: #d0d5c3;
 
   /* Activity chart series: vocab blue, grammar gold, reviews red (the
      brand red), the daily challenge green — the same solid colours as the

@@ -420,7 +420,6 @@ function ConversationChat({
           )}
           {!finished && !reachedEnd && (
             <Button
-              variant="secondary"
               size="sm"
               onClick={finish}
               disabled={!canFinish || busy}
@@ -555,7 +554,7 @@ function ConversationChat({
 
         {!finished && reachedEnd && (
           <div className="flex justify-center border-t border-card-border bg-washi px-3 py-3">
-            <Button variant="secondary" onClick={finish} disabled={finishing}>
+            <Button onClick={finish} disabled={finishing}>
               {finishing ? t("conversation.wrapping_up", "Wrapping up…") : t("conversation.see_report", "See how you did")}
             </Button>
           </div>

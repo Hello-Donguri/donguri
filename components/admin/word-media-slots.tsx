@@ -337,7 +337,7 @@ function SharedImageDialog({
         <button
           type="button"
           onClick={() => onChoose(true)}
-          className="h-10 rounded-full bg-ai px-5 font-semibold text-washi transition hover:bg-ai-dark"
+          className="h-10 rounded-xl bg-matcha px-5 font-semibold text-washi transition hover:bg-matcha-dark"
         >
           {t("admin_word_media.shared_all", "Update all {{count}} decks", {
             count: new Set(uses.map((use) => `${use.course}/${use.deck}`)).size + 1,

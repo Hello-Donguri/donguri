@@ -125,22 +125,39 @@ async function standardise<T extends { text: string; romanization: string | null
 // ---------------------------------------------------------------------------
 // Starting: plan today's chat and write Charles's opener.
 
+// The opener deliberately knows nothing of today's words: given the list,
+// the model crams them into one odd question ("Is your mum's English
+// easy?"). It opens the day's topic like a friend would — a small thing
+// that just happened to Charles, then an easy question about the learner's
+// own life — and his later replies steer towards the words from the thread.
 function openerPrompt(plan: ConversationPlan, firstName: string | null): string {
   const language = conversationLanguage(plan);
   const level = levelProfile(plan.level);
-  const challenge = asChallengeTarget(plan);
-  const first = plan.targets[0];
-  return `You write the very first text message that Charles Duck, a friendly ${language.target}-speaking duck, sends to start a casual chat with ${language.learner} who is ${level.learner} learning ${language.target}.
+  const situation = plan.situation ?? null;
+  const known =
+    plan.level === "beginner" && plan.knownWords.length > 0
+      ? `- The user is a beginner. Keep the message (and an answer to it) within very basic words plus these ones they've learnt recently: ${plan.knownWords.slice(0, 60).join("; ")}. Never mention or quiz them on this list.\n`
+      : "";
+  return `You write the very first text message that Charles Duck, a friendly ${language.target}-speaking duck, sends to a friend — ${language.learner} who is ${level.learner} learning ${language.target} — to start a casual chat.
 
-${factsPromptLine(plan)}Today's chat is about ${plan.topic ? `"${plan.topic}"` : "everyday life"}${plan.setting ? `, leaning towards ${plan.setting} when it fits` : ""}.
-Later on, the user will try to use these naturally: ${plan.targets.map(describeTarget).join("; ")}.
+${factsPromptLine(plan)}${REMEMBER_FACTS && plan.facts.length > 0 ? "If one of the things you know about them fits, you may follow up on it instead of sharing news.\n" : "This is a brand-new conversation, as if you haven't chatted before today.\n"}Today's chat is about ${plan.topic ? `"${plan.topic}"` : "everyday life"}${plan.setting ? `, leaning towards ${plan.setting} when it fits` : ""}.
+${situation ? `Something that just happened to you, to open with: ${situation}.` : "Open with a small, everyday thing that just happened to you that fits the topic."}
 
-How to write it:
-- A casual greeting${firstName ? ` using their first name, "${firstName}", once (keep it exactly as written in the translation too)` : ""}, plus ONE simple question. At most 2 short sentences, about 15 words.
-- ${REMEMBER_FACTS && plan.facts.length > 0 ? "If one of the things you know about them fits, follow up on it; otherwise open the topic." : "This is a brand-new conversation: open the topic with an easy, everyday question, as if you haven't chatted before today."} The question should head towards a chat where ${first ? `"${first.term}"` : "today's words"} could come up — but never use any of today's words yourself yet.
+How a friend opens a chat:
+- ${firstName ? `A casual greeting with their first name, "${firstName}", once (keep it exactly as written in the translation too). ` : "A casual greeting. "}Then share that small thing in one short sentence, in your own words — a little feeling or detail makes it real. Then ask ONE easy question about the user's own life that follows on from it.
+- At most 3 short sentences in all${plan.level === "beginner" ? ", about 20 words" : ""}.
+- The question must be one a real friend would text, and easy to answer from their own life: what they did, eat, like, have, or plan ("What did you have for lunch?", "Do you cook much?", "Any plans this weekend?").
+- Never ask a yes/no question about how something is in the abstract ("Is your English easy?", "Is your house big?", "Is food good?"), never ask about a language or about learning, and never ask two questions.
+- It must make sense on its own and connect: the question follows from what you shared.
 - ${level.openerStyle || "Only very common, everyday words a total beginner knows. No idioms, slang or hard grammar."}
 ${language.writing ? `${language.writing}\n` : ""}${NATURAL_CHAT_RULE}
-${knownWordsPromptRule(challenge)}
+${known}
+Examples of the shape (in English, for the idea only — write yours in ${language.target}, at the user's level, about your own situation):
+- Good: "Hi Sam! I tried to cook noodles and they were so salty 😅 Do you cook much?"
+- Good: "Hey Sam! My bus was really late this morning. How do you get to work?"
+- Good: "Hi Sam! I just bought new shoes and I love them. What do you like to wear at the weekend?"
+- Bad: "Hi Sam! Is your mum's English easy?" (an odd quiz question with nothing to react to)
+- Bad: "Hi Sam! Do you like food? What food is good?" (vague, and two questions)
 
 Return only a JSON object:
 {

@@ -118,7 +118,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
           </div>
           <button
             type="submit"
-            className="cursor-pointer rounded-lg bg-ai px-4 py-2 text-sm font-semibold text-washi transition hover:bg-ai-dark"
+            className="cursor-pointer rounded-xl bg-matcha px-4 py-2 text-sm font-semibold text-washi transition hover:bg-matcha-dark"
           >
             {t("admin_users.search", "Search")}
           </button>

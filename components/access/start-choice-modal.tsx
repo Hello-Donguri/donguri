@@ -154,7 +154,7 @@ function ChoiceButton({
       className={cn(
         "group flex w-full cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-left transition disabled:cursor-wait disabled:opacity-60",
         primary
-          ? "border-transparent bg-ai text-washi hover:bg-ai-dark"
+          ? "border-transparent bg-matcha text-washi hover:bg-matcha-dark"
           : "border-card-border bg-washi-soft text-sumi hover:bg-sumi/5",
       )}
     >

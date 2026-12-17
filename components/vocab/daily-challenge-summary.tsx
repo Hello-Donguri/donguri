@@ -102,7 +102,6 @@ export async function DailyChallengeSummary({
           </span>
         </p>
         <Button
-          variant="secondary"
           href={`/dashboard/courses/${courseSlug}`}
           className="shrink-0 sm:min-w-40"
         >

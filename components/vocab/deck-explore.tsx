@@ -8,6 +8,7 @@ import { WordImage } from "@/components/ui/word-image";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import type { LanguageDeckSummary } from "@/lib/definitions";
 import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
 
 // The deck library's Explore tab: pick a level, see its core decks (the
 // main ones for that level) as a list, then the extra decks to explore
@@ -284,7 +285,7 @@ function LibraryDeckCard({
           <button
             type="button"
             onClick={onOpen}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-card-border font-semibold text-sumi transition hover:bg-sumi/5"
+            className={buttonVariants({ variant: "secondary", fullWidth: true })}
           >
             <Check className="h-4 w-4 text-matcha" aria-hidden="true" />
             {t("deck_list.completed", "Completed")}
@@ -292,7 +293,7 @@ function LibraryDeckCard({
         ) : active ? (
           <Link
             href={`/dashboard/courses/${slug}/learn`}
-            className="flex h-11 items-center justify-center rounded-xl bg-matcha px-4 font-semibold text-washi transition hover:bg-matcha-dark"
+            className={buttonVariants({ fullWidth: true })}
           >
             {deck.learntWords > 0
               ? t("deck_card.continue_learning", "Continue learning")
@@ -304,7 +305,7 @@ function LibraryDeckCard({
             onClick={add}
             disabled={pending}
             aria-label={t("deck_list.add_deck_to_word_list", "Add {{title}} to my word list", { title: deck.title })}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-card-border bg-washi font-semibold text-sumi transition hover:border-matcha hover:text-matcha-dark disabled:cursor-wait"
+            className={cn(buttonVariants({ variant: "secondary", fullWidth: true }), "disabled:cursor-wait")}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t("deck_card.add_to_word_list", "Add to word list")}

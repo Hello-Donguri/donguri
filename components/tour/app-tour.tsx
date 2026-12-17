@@ -487,7 +487,7 @@ export function AppTour({
                   ref={nextRef}
                   type="button"
                   onClick={() => (isLast ? close() : setIndex(index + 1))}
-                  className="cursor-pointer group inline-flex items-center gap-1.5 rounded-full bg-ai px-4 py-2 font-nunito text-sm font-extrabold text-washi shadow-sm transition hover:bg-ai-dark"
+                  className="cursor-pointer group inline-flex items-center gap-1.5 rounded-xl bg-matcha px-4 py-2 font-nunito text-sm font-extrabold text-washi shadow-sm transition hover:bg-matcha-dark"
                 >
                   {isLast
                     ? t("tour.done", "Let's go!")

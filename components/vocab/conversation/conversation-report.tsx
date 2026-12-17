@@ -13,6 +13,7 @@ import {
 import { BilingualText } from "@/components/vocab/bilingual-text";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
 import { CharlesAvatar, SaveSentenceButton, useScoreLabels } from "@/components/vocab/conversation/conversation-parts";
 
 // The end-of-conversation report card: XP, how it went, which of today's
@@ -190,7 +191,7 @@ export function ConversationReportCard({
       <div className="flex flex-wrap items-center gap-3">
         <Link
           href={`/dashboard/courses/${courseSlug}`}
-          className="inline-flex h-11 items-center rounded-full bg-ai px-6 font-medium text-washi transition hover:bg-ai-dark"
+          className={buttonVariants()}
         >
           {t("daily_challenge.back_to_course", "Back to course")}
         </Link>

@@ -6,6 +6,7 @@ import { DeckTile } from "@/components/vocab/deck-explore";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import type { LanguageDeckSummary } from "@/lib/definitions";
 import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
 
 // The deck library's "My decks" tab: the decks in the learner's word list,
 // and any they've started or finished — core ones, then the extras they've
@@ -62,7 +63,7 @@ export function DeckMine({
         <button
           type="button"
           onClick={onExplore}
-          className="rounded-xl bg-matcha px-4 py-2 text-sm font-semibold text-washi transition hover:bg-matcha-dark"
+          className={buttonVariants({ size: "sm" })}
         >
           {t("deck_mine.go_explore", "Explore decks")}
         </button>

@@ -36,6 +36,10 @@ export type ConversationPlan = {
   topic: string | null;
   // Where the chat leans, from why they're learning (prompt only).
   setting: string | null;
+  // Something small that just happened to Charles, to open the chat with
+  // (prompt only; see lib/conversation-situations.ts). Missing on chats
+  // planned before it was added.
+  situation?: string | null;
   // The course level their decks are at ("TOEIC 300"), for pitching.
   pitch: string | null;
   targets: ConversationTarget[];

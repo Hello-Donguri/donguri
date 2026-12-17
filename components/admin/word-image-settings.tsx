@@ -442,7 +442,7 @@ export function RecommendedModelsNote({ settings, disabled }: { settings: WordIm
           type="button"
           onClick={settings.useRecommended}
           disabled={disabled}
-          className="w-fit rounded-full bg-ai px-3 py-1 text-[11px] font-semibold text-washi transition hover:bg-ai-dark disabled:opacity-60"
+          className="w-fit rounded-lg bg-matcha px-3 py-1 text-[11px] font-semibold text-washi transition hover:bg-matcha-dark disabled:opacity-60"
         >
           {t("admin_category_words.models_use_recommended", "Use recommended")}
         </button>

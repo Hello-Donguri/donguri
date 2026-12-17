@@ -284,7 +284,7 @@ export default async function CourseHomePage({ params }: PageProps) {
                     );
 
   const learnCardClassName =
-    "group cursor-pointer relative flex min-h-[220px] flex-col overflow-hidden rounded-2xl border border-card-border bg-cover bg-center p-5 sm:min-h-[240px] sm:p-6 shadow-sm transition duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-[1.015] hover:brightness-105 hover:shadow-md";
+    "group cursor-pointer relative flex min-h-[220px] flex-col overflow-hidden rounded-2xl border border-card-border bg-cover bg-center p-5 sm:min-h-[240px] sm:p-6 shadow-sm transition duration-200 ease-out hover:-translate-y-0.5 hover:brightness-105 hover:shadow-md";
   const learnCardContent = (
     <>
       <div className="relative z-10">
@@ -433,7 +433,7 @@ export default async function CourseHomePage({ params }: PageProps) {
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <DeckCompleteCelebration slug={slug} decks={decks} />
       {/* A guest who's learnt the starter words has to sign up (or log in)
           to carry on. */}
@@ -583,11 +583,11 @@ export default async function CourseHomePage({ params }: PageProps) {
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <main className="flex min-w-0 flex-col gap-6">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <main className="flex min-w-0 flex-col gap-5">
           {/* Primary learning actions */}
           <section className="rounded-3xl border border-card-border bg-washi-soft p-4 sm:p-5">
-            <SectionHeading className="mb-4">
+            <SectionHeading className="mb-3">
               {t("course_home.section_today", "Today")}
             </SectionHeading>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -626,7 +626,7 @@ export default async function CourseHomePage({ params }: PageProps) {
                           "Unlock thousands of words and decks with a Donguri Pro membership.",
                         )}
                       </p>
-                      <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-ai px-5 py-2 text-sm font-semibold text-washi transition group-hover:bg-ai-dark">
+                      <span className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-matcha px-5 py-2 text-sm font-semibold text-washi transition group-hover:bg-matcha-dark">
                         {t("course_home.pro_cta", "See membership")}
                         <ArrowRight
                           aria-hidden
@@ -724,7 +724,7 @@ export default async function CourseHomePage({ params }: PageProps) {
                     className={cn(
                       // Guests see it clearly greyed out, like the review card.
                       profile.is_guest && "opacity-60 grayscale",
-                      "group relative flex min-h-[112px] items-center overflow-hidden rounded-2xl border border-card-border bg-cover bg-center px-5 py-4 shadow-sm transition sm:px-6 duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-[1.015] hover:brightness-105 hover:shadow-md lg:col-span-2",
+                      "group relative flex min-h-[112px] items-center overflow-hidden rounded-2xl border border-card-border bg-cover bg-center px-5 py-4 shadow-sm transition sm:px-6 duration-200 ease-out hover:-translate-y-0.5 hover:brightness-105 hover:shadow-md lg:col-span-2",
                     )}
                     style={{ backgroundImage: "url(/images/green-bg.webp)" }}
                   >
@@ -738,7 +738,7 @@ export default async function CourseHomePage({ params }: PageProps) {
           {/* Back into what's been learnt: flagged lessons and every learnt
               word, always shown, each opening its full list. */}
           <section className="rounded-3xl border border-card-border bg-washi-soft p-4 sm:p-5">
-            <SectionHeading className="mb-4">
+            <SectionHeading className="mb-3">
               {t("course_home.section_words", "Your words")}
             </SectionHeading>
             <WordShortcuts
@@ -754,7 +754,7 @@ export default async function CourseHomePage({ params }: PageProps) {
           {isAdmin && (
             <DevModeOnly>
               <section className="rounded-3xl border border-card-border bg-washi-soft p-4 sm:p-5">
-                <SectionHeading className="mb-4">
+                <SectionHeading className="mb-3">
                   {t("course_home.section_world", "Your world")}
                 </SectionHeading>
                 <WorldShortcuts
@@ -777,7 +777,7 @@ export default async function CourseHomePage({ params }: PageProps) {
           />
         </main>
 
-        <aside className="flex min-w-0 flex-col gap-6">
+        <aside className="flex min-w-0 flex-col gap-5">
           <FindDeckModal
             slug={slug}
             decks={decks}

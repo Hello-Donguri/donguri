@@ -20,7 +20,7 @@ const HEIGHT = 1920;
 const STAGE = { left: 110, top: 530, width: 860, height: 920 };
 
 const COLOURS = {
-  wall: "#faf4e9",
+  wall: "#fcfaf6",
   dots: "#efe3cc",
   floor: "#f3e6d2",
   floorLine: "#e7d4b6",

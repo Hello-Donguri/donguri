@@ -30,7 +30,7 @@ export function WorldShortcuts({ courseSlug, itemCount, t }: { courseSlug: strin
         <Link
           key={card.href}
           href={card.href}
-          className="group flex items-center gap-4 rounded-2xl border border-card-border bg-washi-soft p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-5"
+          className="group flex items-center gap-4 rounded-2xl border border-card-border bg-washi p-4 transition hover:-translate-y-0.5 hover:border-matcha/40 hover:shadow-sm sm:p-5"
         >
           <span
             className={cn(

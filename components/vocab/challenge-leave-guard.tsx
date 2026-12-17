@@ -104,7 +104,7 @@ export function ChallengeBackLink({ courseSlug }: { courseSlug: string }) {
           <Button variant="outline" autoFocus disabled={pending} onClick={() => dialogRef.current?.close()}>
             {t("daily_challenge.skip_keep_going", "Keep trying")}
           </Button>
-          <Button variant="secondary" disabled={pending} onClick={leave}>
+          <Button disabled={pending} onClick={leave}>
             {pending
               ? t("daily_challenge.leaving", "Leaving…")
               : t("daily_challenge.leave_confirm", "Leave")}

@@ -1355,7 +1355,6 @@ function CompletionBanner({
             {t("daily_challenge.back_to_course", "Back to course")}
           </Button>
           <Button
-            variant="secondary"
             disabled={isAdvancing}
             onClick={onNext}
             className="sm:min-w-48"
@@ -1807,7 +1806,7 @@ function SkipChallengeDialog({
         <Button variant="outline" autoFocus disabled={pending} onClick={() => dialogRef.current?.close()}>
           {t("daily_challenge.skip_keep_going", "Keep trying")}
         </Button>
-        <Button variant="secondary" disabled={pending} onClick={onConfirm}>
+        <Button disabled={pending} onClick={onConfirm}>
           {pending
             ? t("daily_challenge.skipping", "Skipping…")
             : t("daily_challenge.skip_confirm_button", "Skip it")}

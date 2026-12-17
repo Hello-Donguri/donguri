@@ -35,7 +35,7 @@ const LANGUAGE_GLYPHS: Record<string, string> = { yue: "粵", en: "英", fr: "�
 const CARD_CLASS =
   "relative flex min-h-60 flex-col overflow-hidden rounded-2xl border border-card-border bg-cover bg-center p-5 shadow-sm sm:p-6";
 const CARD_HOVER_CLASS =
-  "group transition duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-[1.015] hover:brightness-105 hover:shadow-md";
+  "group transition duration-200 ease-out hover:-translate-y-0.5 hover:brightness-105 hover:shadow-md";
 
 type CourseCardProps = { index: number; t: TFunction } & (
   | { course: EnrolledCourseSummary; enrolled: true }

@@ -202,14 +202,14 @@ function ToggleDeckButton({
               { title: deck.title },
             )
       }
-      className={`group inline-flex min-h-9 items-center justify-center gap-2 rounded-full border px-4 py-1.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ai disabled:cursor-wait ${
+      className={`group inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border px-4 py-1.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ai disabled:cursor-wait ${
         optimisticActive
           ? `border-ai/40 bg-ai-soft text-ai-dark ${
               pending
                 ? ""
                 : "hover:border-shu/40 hover:bg-shu/10 hover:text-shu-dark focus-visible:border-shu/40 focus-visible:bg-shu/10 focus-visible:text-shu-dark"
             }`
-          : "border-ai bg-ai text-washi hover:bg-ai-dark disabled:hover:bg-ai"
+          : "border-matcha bg-matcha text-washi hover:bg-matcha-dark disabled:hover:bg-matcha"
       }`}
     >
       {optimisticActive ? (

@@ -64,11 +64,11 @@ export function FollowButton({
       aria-pressed={following}
       whileTap={{ scale: 0.92 }}
       className={cn(
-        "group relative inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full font-semibold transition-colors disabled:opacity-70",
+        "group relative inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl font-semibold transition-colors disabled:opacity-70",
         size === "sm" ? "h-8 px-3.5 text-sm" : "h-11 px-6",
         following
-          ? "border border-ghost-border bg-washi text-sumi hover:border-shu/40 hover:bg-shu/5 hover:text-shu"
-          : "bg-ai text-washi hover:bg-ai-dark",
+          ? "border border-card-border bg-washi text-sumi hover:border-shu/40 hover:bg-shu/5 hover:text-shu"
+          : "bg-matcha text-washi hover:bg-matcha-dark",
       )}
     >
       {/* Re-keyed on each follow, so the label springs in every time. */}

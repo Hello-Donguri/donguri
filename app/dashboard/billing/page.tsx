@@ -333,7 +333,6 @@ export default async function BillingPage({ searchParams }: PageProps) {
               <div className="w-full sm:w-auto">
                 <BillingActionButton
                   action={startCheckout}
-                  variant="secondary"
                   size="lg"
                   fullWidth
                   className="h-14 px-8 text-base"
@@ -443,7 +442,7 @@ async function CheckoutNotice({
               )}
             </p>
           </div>
-          <Button variant="secondary" href="/dashboard">
+          <Button href="/dashboard">
             {t("billing.start_learning", "Start learning")}
           </Button>
         </div>

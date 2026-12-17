@@ -245,7 +245,7 @@ function LiveReviewCard({
   const card = hasReviews ? (
     <Link
       href={`/dashboard/courses/${courseSlug}/review`}
-      className={`group ${CARD_CLASS} transition duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-[1.015] hover:brightness-105 hover:shadow-md`}
+      className={`group ${CARD_CLASS} transition duration-200 ease-out hover:-translate-y-0.5 hover:brightness-105 hover:shadow-md`}
       style={{ backgroundImage: "url(/images/red-bg.webp)" }}
     >
       {content}

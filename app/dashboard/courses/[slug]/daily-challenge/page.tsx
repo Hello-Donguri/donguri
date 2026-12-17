@@ -30,8 +30,8 @@ type PageProps = {
 };
 
 // While the conversation (version 2) is on trial, admins and testers get
-// tabs to switch between it and the original challenge; everyone else only
-// sees the original. Set to false (or delete the tabs) once it's decided.
+// tabs to switch between it and the original challenge, opening on the
+// conversation; everyone else only sees the original. Set to false (or delete the tabs) once it's decided.
 const SHOW_VERSION_TABS = true;
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -82,7 +82,8 @@ async function loadConversation(slug: string) {
 export default async function DailyChallengePage({ params, searchParams }: PageProps) {
   const [{ slug }, { v }, profile] = await Promise.all([params, searchParams, requireMember()]);
   const canTest = SHOW_VERSION_TABS && (profile.role === "admin" || profile.role === "tester");
-  const version = canTest && v === "2" ? 2 : 1;
+  // Testers land on the conversation; ?v=1 switches back to the original.
+  const version = canTest && v !== "1" ? 2 : 1;
   const tabs = canTest ? <VersionTabs slug={slug} version={version} /> : null;
 
   if (version === 2) {

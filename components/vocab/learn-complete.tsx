@@ -145,7 +145,6 @@ export function LearnComplete({
             canQuiz ? (
               <Button
                 href={quizHref}
-                variant="secondary"
                 size="lg"
                 fullWidth
                 className="group h-14 text-lg shadow-sm hover:-translate-y-0.5 hover:shadow-md"
@@ -157,7 +156,7 @@ export function LearnComplete({
                 />
               </Button>
             ) : (
-              <Button disabled variant="secondary" size="lg" fullWidth className="h-14 text-lg">
+              <Button disabled size="lg" fullWidth className="h-14 text-lg">
                 {t("common.loading", "Loading…")}
               </Button>
             )
