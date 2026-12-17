@@ -35,6 +35,7 @@ export type LearningReason = (typeof LEARNING_REASONS)[number];
 export const WORD_TYPES = [
   "noun",
   "uncountable_noun",
+  "proper_noun",
   "verb",
   "irregular_verb",
   "adjective",

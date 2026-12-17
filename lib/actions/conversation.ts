@@ -7,7 +7,11 @@ import { bumpStreak, hasDailyChallengeCap, requireMember } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { startOfUTCDay } from "@/lib/srs";
 import { scheduleWeeklyCrownCheck } from "@/lib/weekly-crown";
-import { jyutpingDictionary, standardiseGlosses, standardiseJyutping } from "@/lib/jyutping-standard";
+import {
+  jyutpingDictionary,
+  standardiseGlosses,
+  standardiseJyutping,
+} from "@/lib/jyutping-standard";
 import { firstNameOf } from "@/lib/daily-challenge-opener";
 import {
   containsVocab,
@@ -59,12 +63,26 @@ import {
 // history and every score stay out of its hands.
 
 const MAX_MESSAGE_LENGTH = 500;
-const REASONING_EFFORT = (process.env.OPENAI_CHAT_REASONING_EFFORT ?? "low") as "minimal" | "low" | "medium" | "high";
+const REASONING_EFFORT = (process.env.OPENAI_CHAT_REASONING_EFFORT ?? "low") as
+  | "minimal"
+  | "low"
+  | "medium"
+  | "high";
 
-type Failure = { ok: false; reason: "not_enrolled" | "nothing_learnt" | "finished" | "too_short" | "too_long" | "error"; error?: string };
+type Failure = {
+  ok: false;
+  reason:
+    | "not_enrolled"
+    | "nothing_learnt"
+    | "finished"
+    | "too_short"
+    | "too_long"
+    | "error";
+  error?: string;
+};
 
 function model() {
-  return process.env.OPENAI_MODEL ?? "gpt-6-luna";
+  return process.env.OPENAI_MODEL ?? "gpt-6.1-terra";
 }
 
 function text(value: unknown): string | null {
@@ -72,13 +90,23 @@ function text(value: unknown): string | null {
 }
 
 function score(value: unknown): number {
-  return typeof value === "number" && Number.isFinite(value) ? Math.min(10, Math.max(0, Math.round(value))) : 5;
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(10, Math.max(0, Math.round(value)))
+    : 5;
 }
 
-async function askJson(messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[], timeoutMs = 45_000) {
+async function askJson(
+  messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[],
+  timeoutMs = 45_000,
+) {
   const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
   const response = await openai.chat.completions.create(
-    { model: model(), response_format: { type: "json_object" }, reasoning_effort: REASONING_EFFORT, messages },
+    {
+      model: model(),
+      response_format: { type: "json_object" },
+      reasoning_effort: REASONING_EFFORT,
+      messages,
+    },
     { signal: AbortSignal.timeout(timeoutMs), maxRetries: 1 },
   );
   const content = response.choices[0]?.message.content;
@@ -88,7 +116,11 @@ async function askJson(messages: OpenAI.Chat.Completions.ChatCompletionMessagePa
 async function enrolment(courseSlug: string) {
   const user = await requireMember();
   const enrollment = await prisma.courseEnrollment.findFirst({
-    where: { userId: user.id, unenrolledAt: null, course: { slug: courseSlug, active: true } },
+    where: {
+      userId: user.id,
+      unenrolledAt: null,
+      course: { slug: courseSlug, active: true },
+    },
     select: { courseId: true },
   });
   return enrollment ? { user, courseId: enrollment.courseId } : null;
@@ -96,7 +128,13 @@ async function enrolment(courseSlug: string) {
 
 async function todaysConversation(userId: string, courseId: string) {
   return prisma.challengeConversation.findUnique({
-    where: { userId_courseId_challengeDate: { userId, courseId, challengeDate: startOfUTCDay(new Date()) } },
+    where: {
+      userId_courseId_challengeDate: {
+        userId,
+        courseId,
+        challengeDate: startOfUTCDay(new Date()),
+      },
+    },
   });
 }
 
@@ -109,16 +147,26 @@ function revalidate(courseSlug: string, layout = false) {
 }
 
 // Course words back to the readings the course teaches (Cantonese only).
-async function standardise<T extends { text: string; romanization: string | null; glosses?: WordGloss[] | null }>(
-  plan: ConversationPlan,
-  message: T,
-): Promise<T> {
+async function standardise<
+  T extends {
+    text: string;
+    romanization: string | null;
+    glosses?: WordGloss[] | null;
+  },
+>(plan: ConversationPlan, message: T): Promise<T> {
   if (plan.targetLanguage !== "yue" || !message.romanization) return message;
   const dictionary = await jyutpingDictionary();
   return {
     ...message,
-    romanization: standardiseJyutping(message.text, message.romanization, dictionary),
-    glosses: message.glosses === undefined ? undefined : standardiseGlosses(message.glosses ?? null, dictionary),
+    romanization: standardiseJyutping(
+      message.text,
+      message.romanization,
+      dictionary,
+    ),
+    glosses:
+      message.glosses === undefined
+        ? undefined
+        : standardiseGlosses(message.glosses ?? null, dictionary),
   };
 }
 
@@ -130,7 +178,10 @@ async function standardise<T extends { text: string; romanization: string | null
 // easy?"). It opens the day's topic like a friend would — a small thing
 // that just happened to Charles, then an easy question about the learner's
 // own life — and his later replies steer towards the words from the thread.
-function openerPrompt(plan: ConversationPlan, firstName: string | null): string {
+function openerPrompt(
+  plan: ConversationPlan,
+  firstName: string | null,
+): string {
   const language = conversationLanguage(plan);
   const level = levelProfile(plan.level);
   const situation = plan.situation ?? null;
@@ -167,7 +218,10 @@ ${language.replyFields}
 ${glossesPromptRule(plan.targetLanguage)}`;
 }
 
-async function writeOpener(plan: ConversationPlan, firstName: string | null): Promise<ConversationTurn> {
+async function writeOpener(
+  plan: ConversationPlan,
+  firstName: string | null,
+): Promise<ConversationTurn> {
   const at = new Date().toISOString();
   const fallback: ConversationTurn = {
     role: "ai",
@@ -179,12 +233,16 @@ async function writeOpener(plan: ConversationPlan, firstName: string | null): Pr
   };
   if (!process.env.OPENAI_API_KEY) return fallback;
   try {
-    const parsed = await askJson([{ role: "system", content: openerPrompt(plan, firstName) }], 25_000);
+    const parsed = await askJson(
+      [{ role: "system", content: openerPrompt(plan, firstName) }],
+      25_000,
+    );
     const opener = text(parsed?.text);
     const translation = text(parsed?.translation);
     const hasRomanization = conversationLanguage(plan).hasRomanization;
     const romanization = hasRomanization ? text(parsed?.romanization) : null;
-    if (!opener || !translation || (hasRomanization && !romanization)) return fallback;
+    if (!opener || !translation || (hasRomanization && !romanization))
+      return fallback;
     return standardise(plan, {
       role: "ai" as const,
       text: opener,
@@ -211,7 +269,12 @@ export async function startConversation(
 
   const today = startOfUTCDay(new Date());
   const existing = await todaysConversation(user.id, courseId);
-  if (existing && again && existing.status === "finished" && !hasDailyChallengeCap(user)) {
+  if (
+    existing &&
+    again &&
+    existing.status === "finished" &&
+    !hasDailyChallengeCap(user)
+  ) {
     await prisma.challengeConversation.delete({ where: { id: existing.id } });
   } else if (existing) {
     return { ok: true, conversation: toConversationView(existing) };
@@ -260,12 +323,16 @@ function replyPrompt(
   const level = levelProfile(plan.level);
   const challenge = asChallengeTarget(plan);
   const statuses = targetStatuses(plan, turns);
-  const charlesTexts = turns.filter((turn) => turn.role === "ai").map((turn) => turn.text);
+  const charlesTexts = turns
+    .filter((turn) => turn.role === "ai")
+    .map((turn) => turn.text);
   const userTurns = turns.filter((turn) => turn.role === "user").length + 1;
 
   const lines = plan.targets.map((target, index) => {
     const status = statuses[index];
-    const usedByCharles = charlesTexts.some((said) => containsVocab(said, { ...target, wordId: target.wordId }));
+    const usedByCharles = charlesTexts.some((said) =>
+      containsVocab(said, { ...target, wordId: target.wordId }),
+    );
     const state = status.used
       ? "ALREADY USED by them ✓ — don't steer to it again"
       : usedByCharles
@@ -348,11 +415,22 @@ The four scores (0-10, private, for the latest message as a whole, be strict):
 // The target a "uses" entry means: by its number in the prompt's list, or
 // failing that by its term, compared loosely ("his/her + noun" is
 // "his / her + noun").
-function findTarget(plan: ConversationPlan, number: unknown, term: unknown): ConversationTarget | undefined {
-  const index = typeof number === "number" ? number : typeof number === "string" ? Number(number) : NaN;
-  if (Number.isInteger(index) && plan.targets[index - 1]) return plan.targets[index - 1];
+function findTarget(
+  plan: ConversationPlan,
+  number: unknown,
+  term: unknown,
+): ConversationTarget | undefined {
+  const index =
+    typeof number === "number"
+      ? number
+      : typeof number === "string"
+        ? Number(number)
+        : NaN;
+  if (Number.isInteger(index) && plan.targets[index - 1])
+    return plan.targets[index - 1];
   if (typeof term !== "string") return undefined;
-  const loose = (value: string) => value.toLowerCase().replace(/[\s"'“”‘’]/g, "");
+  const loose = (value: string) =>
+    value.toLowerCase().replace(/[\s"'“”‘’]/g, "");
   return plan.targets.find((target) => loose(target.term) === loose(term));
 }
 
@@ -361,11 +439,18 @@ function parseCheck(
   parsed: Record<string, unknown>,
   matched: ConversationTarget[],
 ): TurnCheck {
-  const verdict = parsed.verdict === "great" || parsed.verdict === "fix" ? parsed.verdict : "good";
+  const verdict =
+    parsed.verdict === "great" || parsed.verdict === "fix"
+      ? parsed.verdict
+      : "good";
   const claimed = Array.isArray(parsed.uses)
     ? parsed.uses.flatMap((use) => {
         if (!use || typeof use !== "object") return [];
-        const { target: number, term, correct } = use as { target?: unknown; term?: unknown; correct?: unknown };
+        const {
+          target: number,
+          term,
+          correct,
+        } = use as { target?: unknown; term?: unknown; correct?: unknown };
         const target = findTarget(plan, number, term);
         return target ? [{ target, correct: correct !== false }] : [];
       })
@@ -375,11 +460,19 @@ function parseCheck(
   const uses = [
     ...matched.map((target) => ({
       wordId: target.wordId,
-      correct: claimed.find((claim) => claim.target.wordId === target.wordId)?.correct ?? verdict !== "fix",
+      correct:
+        claimed.find((claim) => claim.target.wordId === target.wordId)
+          ?.correct ?? verdict !== "fix",
     })),
     ...claimed
-      .filter((claim) => claim.target.kind === "grammar" && !matched.includes(claim.target))
-      .map((claim) => ({ wordId: claim.target.wordId, correct: claim.correct })),
+      .filter(
+        (claim) =>
+          claim.target.kind === "grammar" && !matched.includes(claim.target),
+      )
+      .map((claim) => ({
+        wordId: claim.target.wordId,
+        correct: claim.correct,
+      })),
   ];
   const respondedToYou = parsed.respondedToYou !== false;
   const better = verdict === "great" ? null : text(parsed.better);
@@ -395,7 +488,9 @@ function parseCheck(
     scores: {
       grammar: score(parsed.grammarScore),
       naturalness: score(parsed.naturalnessScore),
-      relevance: respondedToYou ? score(parsed.relevanceScore) : Math.min(4, score(parsed.relevanceScore)),
+      relevance: respondedToYou
+        ? score(parsed.relevanceScore)
+        : Math.min(4, score(parsed.relevanceScore)),
       complexity: score(parsed.complexityScore),
     },
   };
@@ -414,32 +509,60 @@ export async function sendConversationMessage(
   help = 0,
 ): Promise<{ ok: true; turns: ConversationTurn[] } | Failure> {
   const trimmed = message.trim();
-  if (!trimmed) return { ok: false, reason: "error", error: "Please write a message first." };
+  if (!trimmed)
+    return {
+      ok: false,
+      reason: "error",
+      error: "Please write a message first.",
+    };
   if (trimmed.length > MAX_MESSAGE_LENGTH) {
-    return { ok: false, reason: "error", error: `Please keep your message under ${MAX_MESSAGE_LENGTH} characters.` };
+    return {
+      ok: false,
+      reason: "error",
+      error: `Please keep your message under ${MAX_MESSAGE_LENGTH} characters.`,
+    };
   }
 
   const enrolled = await enrolment(courseSlug);
   if (!enrolled) return { ok: false, reason: "not_enrolled" };
   const row = await todaysConversation(enrolled.user.id, enrolled.courseId);
-  if (!row) return { ok: false, reason: "error", error: "Start today's chat first." };
+  if (!row)
+    return { ok: false, reason: "error", error: "Start today's chat first." };
   const conversation = toConversationView(row);
-  if (conversation.status === "finished") return { ok: false, reason: "finished" };
+  if (conversation.status === "finished")
+    return { ok: false, reason: "finished" };
   const { plan, turns } = conversation;
-  if (turns.filter((turn) => turn.role === "user").length >= CONVERSATION_LENGTH) return { ok: false, reason: "too_long" };
+  if (
+    turns.filter((turn) => turn.role === "user").length >= CONVERSATION_LENGTH
+  )
+    return { ok: false, reason: "too_long" };
   if (!process.env.OPENAI_API_KEY) {
-    return { ok: false, reason: "error", error: "OpenAI is not configured. Add OPENAI_API_KEY to your environment." };
+    return {
+      ok: false,
+      reason: "error",
+      error:
+        "OpenAI is not configured. Add OPENAI_API_KEY to your environment.",
+    };
   }
 
-  const matched = plan.targets.filter((target) => target.kind === "vocab" && containsVocab(trimmed, { ...target }));
+  const matched = plan.targets.filter(
+    (target) =>
+      target.kind === "vocab" && containsVocab(trimmed, { ...target }),
+  );
   const maybeGrammar = plan.targets.filter(
-    (target) => target.kind === "grammar" && target.forms.length > 0 && containsVocab(trimmed, { ...target }),
+    (target) =>
+      target.kind === "grammar" &&
+      target.forms.length > 0 &&
+      containsVocab(trimmed, { ...target }),
   );
 
   let parsed: Record<string, unknown> | null;
   try {
     const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
-      { role: "system", content: replyPrompt(plan, turns, matched, maybeGrammar) },
+      {
+        role: "system",
+        content: replyPrompt(plan, turns, matched, maybeGrammar),
+      },
       ...turns.slice(-20).map((turn) => ({
         role: turn.role === "ai" ? ("assistant" as const) : ("user" as const),
         content: turn.text,
@@ -447,7 +570,11 @@ export async function sendConversationMessage(
       { role: "user", content: trimmed },
     ];
     parsed = await askJson(messages);
-    if (plan.targetLanguage === "yue" && parsed && mostlyChinese(String(parsed.note ?? ""))) {
+    if (
+      plan.targetLanguage === "yue" &&
+      parsed &&
+      mostlyChinese(String(parsed.note ?? ""))
+    ) {
       const retried = await askJson([
         ...messages,
         { role: "assistant", content: JSON.stringify(parsed) },
@@ -460,19 +587,33 @@ export async function sendConversationMessage(
     }
   } catch (error) {
     console.error("Conversation reply failed:", error);
-    return { ok: false, reason: "error", error: "Charles Duck could not reply right now. Please try again." };
+    return {
+      ok: false,
+      reason: "error",
+      error: "Charles Duck could not reply right now. Please try again.",
+    };
   }
 
   const reply = text(parsed?.text);
   const translation = text(parsed?.translation);
   if (!parsed || !reply || !translation) {
-    return { ok: false, reason: "error", error: "Charles Duck sent an invalid reply. Please try again." };
+    return {
+      ok: false,
+      reason: "error",
+      error: "Charles Duck sent an invalid reply. Please try again.",
+    };
   }
 
   const now = new Date().toISOString();
   const check = parseCheck(plan, parsed, matched);
   const hasRomanization = conversationLanguage(plan).hasRomanization;
-  const userTurn: ConversationTurn = { role: "user", text: trimmed, at: now, check, help: Math.max(0, Math.min(help, HELP_STEPS)) };
+  const userTurn: ConversationTurn = {
+    role: "user",
+    text: trimmed,
+    at: now,
+    check,
+    help: Math.max(0, Math.min(help, HELP_STEPS)),
+  };
   let aiTurn: ConversationTurn = {
     role: "ai",
     text: reply,
@@ -481,16 +622,30 @@ export async function sendConversationMessage(
     glosses: parseGlosses(parsed.words, hasRomanization),
     at: now,
   };
-  aiTurn = await standardise(plan, { ...aiTurn, romanization: aiTurn.romanization ?? null });
-  if (check.better && check.betterRomanization && plan.targetLanguage === "yue") {
+  aiTurn = await standardise(plan, {
+    ...aiTurn,
+    romanization: aiTurn.romanization ?? null,
+  });
+  if (
+    check.better &&
+    check.betterRomanization &&
+    plan.targetLanguage === "yue"
+  ) {
     const dictionary = await jyutpingDictionary();
-    check.betterRomanization = standardiseJyutping(check.better, check.betterRomanization, dictionary);
+    check.betterRomanization = standardiseJyutping(
+      check.better,
+      check.betterRomanization,
+      dictionary,
+    );
   }
 
   const added = [userTurn, aiTurn];
   await prisma.challengeConversation.update({
     where: { id: row.id },
-    data: { turns: [...turns, ...added] as unknown as Prisma.InputJsonValue, updatedAt: new Date() },
+    data: {
+      turns: [...turns, ...added] as unknown as Prisma.InputJsonValue,
+      updatedAt: new Date(),
+    },
   });
 
   revalidate(courseSlug);
@@ -500,7 +655,12 @@ export async function sendConversationMessage(
 // ---------------------------------------------------------------------------
 // Help, one step at a time.
 
-const HELP_KINDS: ConversationHelp["kind"][] = ["nudge", "starter", "choices", "example"];
+const HELP_KINDS: ConversationHelp["kind"][] = [
+  "nudge",
+  "starter",
+  "choices",
+  "example",
+];
 
 export async function getConversationHelp(
   courseSlug: string,
@@ -510,8 +670,10 @@ export async function getConversationHelp(
   const enrolled = await enrolment(courseSlug);
   if (!enrolled) return { ok: false, reason: "not_enrolled" };
   const row = await todaysConversation(enrolled.user.id, enrolled.courseId);
-  if (!row || row.status === "finished") return { ok: false, reason: "finished" };
-  if (!process.env.OPENAI_API_KEY) return { ok: false, reason: "error", error: "OpenAI is not configured." };
+  if (!row || row.status === "finished")
+    return { ok: false, reason: "finished" };
+  if (!process.env.OPENAI_API_KEY)
+    return { ok: false, reason: "error", error: "OpenAI is not configured." };
 
   const { plan, turns } = toConversationView(row);
   const safeStep = Math.max(1, Math.min(HELP_STEPS, Math.round(step)));
@@ -521,7 +683,9 @@ export async function getConversationHelp(
   const stillToUse = plan.targets.filter((_, index) => !statuses[index].used);
   const chat = turns
     .slice(-6)
-    .map((turn) => `${turn.role === "ai" ? "Charles" : "Learner"}: ${turn.text}`)
+    .map(
+      (turn) => `${turn.role === "ai" ? "Charles" : "Learner"}: ${turn.text}`,
+    )
     .join("\n");
   const learnerLanguage = language.feedbackIn;
   const option = `{"text": "in ${language.target}"${language.hasRomanization ? ', "romanization": "Jyutping with tone numbers"' : ""}, "translation": "in ${learnerLanguage}"}`;
@@ -552,18 +716,33 @@ Keep everything simple enough for them. Return only the JSON object.`;
           const value = entry as Record<string, unknown>;
           const optionText = text(value.text);
           return optionText
-            ? [{ text: optionText, romanization: text(value.romanization), translation: text(value.translation) ?? "" }]
+            ? [
+                {
+                  text: optionText,
+                  romanization: text(value.romanization),
+                  translation: text(value.translation) ?? "",
+                },
+              ]
             : [];
         })
       : [];
     const helpText = text(parsed?.text);
-    if (!helpText && options.length === 0) return { ok: false, reason: "error" };
+    if (!helpText && options.length === 0)
+      return { ok: false, reason: "error" };
 
     await prisma.challengeConversation.update({
       where: { id: row.id },
       data: { helpUsed: { increment: 1 } },
     });
-    return { ok: true, help: { step: safeStep, kind, text: helpText, options: options.slice(0, 3) } };
+    return {
+      ok: true,
+      help: {
+        step: safeStep,
+        kind,
+        text: helpText,
+        options: options.slice(0, 3),
+      },
+    };
   } catch (error) {
     console.error("Conversation help failed:", error);
     return { ok: false, reason: "error" };
@@ -573,7 +752,10 @@ Keep everything simple enough for them. Return only the JSON object.`;
 // ---------------------------------------------------------------------------
 // Wrapping up: Charles signs off, and the report card is written.
 
-function reportPrompt(plan: ConversationPlan, turns: ConversationTurn[]): string {
+function reportPrompt(
+  plan: ConversationPlan,
+  turns: ConversationTurn[],
+): string {
   const language = conversationLanguage(plan);
   const statuses = targetStatuses(plan, turns);
   const transcript = turns
@@ -600,13 +782,21 @@ Return only a JSON object:
 	"targets": [{"term": "each of today's words exactly as listed", "note": "one short line: how they used it, or for one they didn't use, a simple example of how they could have"${language.hasJa ? `, "noteJa": "The same in Japanese"` : ""}}],
 	"corrections": [{"said": "their exact words, quoted from the chat", "better": "the natural way to say it in ${language.target}"${language.hasRomanization ? `, "betterRomanization": "Jyutping"` : ""}, "betterTranslation": "what better means, in ${language.feedbackIn}", "why": "one short reason"${language.hasJa ? `, "whyJa": "The same in Japanese"` : ""}}],
 	"focusKey": "grammar | naturalness | relevance | complexity — the one area to work on next time",
-	"focus": "One sentence: the one thing to try next time, specific to this chat"${language.hasJa ? `,\n\t"focusJa": "The same in Japanese"` : ""}${REMEMBER_FACTS ? `,
-	"facts": ["Short facts about the user from this chat"]` : ""}
+	"focus": "One sentence: the one thing to try next time, specific to this chat"${language.hasJa ? `,\n\t"focusJa": "The same in Japanese"` : ""}${
+    REMEMBER_FACTS
+      ? `,
+	"facts": ["Short facts about the user from this chat"]`
+      : ""
+  }
 }
 
 "corrections": up to 3, the most useful first, each a different point, only from the user's own messages. An empty list if nothing needs correcting.
-${REMEMBER_FACTS ? `"facts": up to 3 short facts the user told you about themselves, in English, third person ("Has a sister called Mai", "Is going to Osaka next month"). Only harmless everyday things — hobbies, food, pets, family members, plans, work or study in general. Never health, religion, politics, money, relationships, addresses, contact details or anything they might not want remembered. Leave out anything you already knew${plan.facts.length > 0 ? `: ${plan.facts.join("; ")}` : ""}. An empty list if there's nothing.
-` : ""}${language.notes}`;
+${
+  REMEMBER_FACTS
+    ? `"facts": up to 3 short facts the user told you about themselves, in English, third person ("Has a sister called Mai", "Is going to Osaka next month"). Only harmless everyday things — hobbies, food, pets, family members, plans, work or study in general. Never health, religion, politics, money, relationships, addresses, contact details or anything they might not want remembered. Leave out anything you already knew${plan.facts.length > 0 ? `: ${plan.facts.join("; ")}` : ""}. An empty list if there's nothing.
+`
+    : ""
+}${language.notes}`;
 }
 
 export async function finishConversation(
@@ -620,17 +810,29 @@ export async function finishConversation(
   const conversation = toConversationView(row);
   if (conversation.status === "finished") return { ok: true, conversation };
   const { plan, turns } = conversation;
-  if (turns.filter((turn) => turn.role === "user" && turn.check).length < MIN_TURNS_TO_FINISH) {
+  if (
+    turns.filter((turn) => turn.role === "user" && turn.check).length <
+    MIN_TURNS_TO_FINISH
+  ) {
     return { ok: false, reason: "too_short" };
   }
-  if (!process.env.OPENAI_API_KEY) return { ok: false, reason: "error", error: "OpenAI is not configured." };
+  if (!process.env.OPENAI_API_KEY)
+    return { ok: false, reason: "error", error: "OpenAI is not configured." };
 
   let parsed: Record<string, unknown> | null;
   try {
-    parsed = await askJson([{ role: "system", content: reportPrompt(plan, turns) }], 60_000);
+    parsed = await askJson(
+      [{ role: "system", content: reportPrompt(plan, turns) }],
+      60_000,
+    );
   } catch (error) {
     console.error("Conversation report failed:", error);
-    return { ok: false, reason: "error", error: "Charles Duck couldn't write your report just now. Please try again." };
+    return {
+      ok: false,
+      reason: "error",
+      error:
+        "Charles Duck couldn't write your report just now. Please try again.",
+    };
   }
   if (!parsed) return { ok: false, reason: "error" };
 
@@ -642,7 +844,9 @@ export async function finishConversation(
 
   const noteFor = (term: string) => {
     const entry = Array.isArray(parsed?.targets)
-      ? (parsed.targets as Record<string, unknown>[]).find((t) => t && typeof t.term === "string" && t.term.trim() === term)
+      ? (parsed.targets as Record<string, unknown>[]).find(
+          (t) => t && typeof t.term === "string" && t.term.trim() === term,
+        )
       : undefined;
     return { note: text(entry?.note), noteJa: text(entry?.noteJa) };
   };
@@ -658,7 +862,9 @@ export async function finishConversation(
               {
                 said,
                 better,
-                betterRomanization: hasRomanization ? text(value.betterRomanization) : null,
+                betterRomanization: hasRomanization
+                  ? text(value.betterRomanization)
+                  : null,
                 betterTranslation: text(value.betterTranslation),
                 why,
                 whyJa: text(value.whyJa),
@@ -671,19 +877,32 @@ export async function finishConversation(
     const dictionary = await jyutpingDictionary();
     for (const correction of corrections) {
       if (correction.betterRomanization) {
-        correction.betterRomanization = standardiseJyutping(correction.better, correction.betterRomanization, dictionary);
+        correction.betterRomanization = standardiseJyutping(
+          correction.better,
+          correction.betterRomanization,
+          dictionary,
+        );
       }
     }
   }
-  const focusKey = SCORE_KEYS.includes(parsed.focusKey as ScoreKey) ? (parsed.focusKey as ScoreKey) : plan.focus;
+  const focusKey = SCORE_KEYS.includes(parsed.focusKey as ScoreKey)
+    ? (parsed.focusKey as ScoreKey)
+    : plan.focus;
 
   const report: ConversationReport = {
     xpEarned,
     overall: text(parsed.overall) ?? "",
     overallJa: text(parsed.overallJa),
-    targets: plan.targets.map((target, index) => ({ ...statuses[index], ...noteFor(target.term) })),
+    targets: plan.targets.map((target, index) => ({
+      ...statuses[index],
+      ...noteFor(target.term),
+    })),
     corrections,
-    focus: { key: focusKey, text: text(parsed.focus) ?? "", textJa: text(parsed.focusJa) },
+    focus: {
+      key: focusKey,
+      text: text(parsed.focus) ?? "",
+      textJa: text(parsed.focusJa),
+    },
     scores,
     previousScores,
     helpUsed: row.helpUsed,
@@ -691,7 +910,8 @@ export async function finishConversation(
 
   // A full-length chat already ended with Charles's goodbye (see pacing in
   // replyPrompt); only one wrapped up early needs one from the report.
-  const alreadySaidGoodbye = turns.filter((turn) => turn.role === "user").length >= CONVERSATION_LENGTH;
+  const alreadySaidGoodbye =
+    turns.filter((turn) => turn.role === "user").length >= CONVERSATION_LENGTH;
   const signoffText = alreadySaidGoodbye ? null : text(parsed.signoff);
   const signoff: ConversationTurn | null = signoffText
     ? await standardise(plan, {
@@ -705,7 +925,9 @@ export async function finishConversation(
     : null;
 
   const today = startOfUTCDay(new Date());
-  const userMessages = turns.filter((turn) => turn.role === "user").map((turn) => turn.text);
+  const userMessages = turns
+    .filter((turn) => turn.role === "user")
+    .map((turn) => turn.text);
   const finishedTurns = signoff ? [...turns, signoff] : turns;
 
   // Claim the conversation first, so a double click can't finish it twice.
@@ -715,7 +937,9 @@ export async function finishConversation(
   });
   if (claimed.count === 0) {
     const latest = await todaysConversation(user.id, courseId);
-    return latest ? { ok: true, conversation: toConversationView(latest) } : { ok: false, reason: "error" };
+    return latest
+      ? { ok: true, conversation: toConversationView(latest) }
+      : { ok: false, reason: "error" };
   }
 
   // Saved like any other challenge, so streaks, badges, the activity chart
@@ -737,7 +961,9 @@ export async function finishConversation(
         overall: report.overall,
         overallJa: report.overallJa,
         tips: corrections.map((correction) => correction.why),
-        tipsJa: corrections.every((correction) => correction.whyJa) ? corrections.map((correction) => correction.whyJa) : [],
+        tipsJa: corrections.every((correction) => correction.whyJa)
+          ? corrections.map((correction) => correction.whyJa)
+          : [],
         betterVersion: corrections[0]?.better ?? userMessages.at(-1) ?? "",
         betterVersionRomanization: corrections[0]?.betterRomanization ?? null,
         betterVersionJa: null,
@@ -760,12 +986,19 @@ export async function finishConversation(
     applyConversationToReviews(user.id, statuses),
     REMEMBER_FACTS &&
       rememberFacts(
-      user.id,
-      courseId,
-      Array.isArray(parsed.facts) ? parsed.facts.filter((fact): fact is string => typeof fact === "string").slice(0, 3) : [],
-    ),
+        user.id,
+        courseId,
+        Array.isArray(parsed.facts)
+          ? parsed.facts
+              .filter((fact): fact is string => typeof fact === "string")
+              .slice(0, 3)
+          : [],
+      ),
     prisma.$transaction([
-      prisma.profile.update({ where: { id: user.id }, data: { xp: { increment: xpEarned } } }),
+      prisma.profile.update({
+        where: { id: user.id },
+        data: { xp: { increment: xpEarned } },
+      }),
       prisma.xpEvent.create({ data: { userId: user.id, amount: xpEarned } }),
     ]),
   ]);
@@ -780,13 +1013,22 @@ export async function finishConversation(
 
 export async function saveSentence(
   courseSlug: string,
-  sentence: { text: string; romanization: string | null; translation: string | null; note: string | null },
+  sentence: {
+    text: string;
+    romanization: string | null;
+    translation: string | null;
+    note: string | null;
+  },
 ): Promise<{ ok: true; id: string } | { ok: false }> {
   const enrolled = await enrolment(courseSlug);
   const value = sentence.text.trim().slice(0, MAX_MESSAGE_LENGTH);
   if (!enrolled || !value) return { ok: false };
   const existing = await prisma.savedSentence.findFirst({
-    where: { userId: enrolled.user.id, courseId: enrolled.courseId, text: value },
+    where: {
+      userId: enrolled.user.id,
+      courseId: enrolled.courseId,
+      text: value,
+    },
     select: { id: true },
   });
   if (existing) return { ok: true, id: existing.id };
@@ -805,18 +1047,28 @@ export async function saveSentence(
   return { ok: true, id: row.id };
 }
 
-export async function deleteSavedSentence(courseSlug: string, id: string): Promise<{ ok: boolean }> {
+export async function deleteSavedSentence(
+  courseSlug: string,
+  id: string,
+): Promise<{ ok: boolean }> {
   const user = await requireMember();
   await prisma.savedSentence.deleteMany({ where: { id, userId: user.id } });
   revalidate(courseSlug);
   return { ok: true };
 }
 
-export async function forgetLearnerFact(courseSlug: string, id: string | null): Promise<{ ok: boolean }> {
+export async function forgetLearnerFact(
+  courseSlug: string,
+  id: string | null,
+): Promise<{ ok: boolean }> {
   const enrolled = await enrolment(courseSlug);
   if (!enrolled) return { ok: false };
   await prisma.learnerFact.deleteMany({
-    where: { userId: enrolled.user.id, courseId: enrolled.courseId, ...(id ? { id } : {}) },
+    where: {
+      userId: enrolled.user.id,
+      courseId: enrolled.courseId,
+      ...(id ? { id } : {}),
+    },
   });
   revalidate(courseSlug);
   return { ok: true };

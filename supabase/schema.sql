@@ -2625,3 +2625,21 @@ drop policy if exists "Users can view own saved sentences" on public.saved_sente
 create policy "Users can view own saved sentences"
   on public.saved_sentences for select
   using (auth.uid() = user_id);
+
+-- 82. Proper noun word type ---------------------------------------------------------------
+-- 'proper_noun' (London, Monday, Japan…) joins the word types, for both the
+-- first and secondary type. Kept in step with WORD_TYPES in lib/options.ts.
+
+alter table public.words drop constraint if exists words_word_type_check;
+alter table public.words add constraint words_word_type_check
+  check (word_type is null or word_type in (
+        'noun', 'uncountable_noun', 'proper_noun', 'verb', 'irregular_verb', 'adjective', 'adverb', 'pronoun',
+        'determiner', 'preposition', 'conjunction', 'interjection', 'phrase', 'numeral', 'particle'
+      ));
+
+alter table public.words drop constraint if exists words_secondary_word_type_check;
+alter table public.words add constraint words_secondary_word_type_check
+  check (secondary_word_type is null or secondary_word_type in (
+        'noun', 'uncountable_noun', 'proper_noun', 'verb', 'irregular_verb', 'adjective', 'adverb', 'pronoun',
+        'determiner', 'preposition', 'conjunction', 'interjection', 'phrase', 'numeral', 'particle'
+      ));

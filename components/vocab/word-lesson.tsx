@@ -663,6 +663,8 @@ function wordTypeLabel(type: WordType, t: ReturnType<typeof useTranslations>): s
       return t("word_type.noun", "Noun");
     case "uncountable_noun":
       return t("word_type.uncountable_noun", "Uncountable noun");
+    case "proper_noun":
+      return t("word_type.proper_noun", "Proper noun");
     case "verb":
       return t("word_type.verb", "Verb");
     case "irregular_verb":

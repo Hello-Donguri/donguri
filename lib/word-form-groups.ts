@@ -18,11 +18,13 @@ const LABELS: Record<FormKind, string[]> = {
   preposition: ["base"],
 };
 
-// Irregular verbs and uncountable nouns have the same forms as the rest.
+// Irregular verbs, uncountable nouns and proper nouns have the same forms
+// as the rest.
 function kindOf(type: WordType | null): FormKind | null {
   switch (type) {
     case "noun":
     case "uncountable_noun":
+    case "proper_noun":
       return "noun";
     case "verb":
     case "irregular_verb":
