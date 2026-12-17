@@ -398,12 +398,14 @@ ${glossesPromptRule(plan.targetLanguage)}
 
 "uses": every item from the numbered list that the user's LATEST message uses or attempts — "target" is its number in the list. Judge the latest message only. Any use counts, however short (for "his / her + noun", "her phone" or just "her car" counts).${matched.length > 0 ? ` Their latest message DOES contain ${matched.map((target) => `${plan.targets.indexOf(target) + 1} ("${target.term}")`).join(", ")}, so include ${matched.length > 1 ? "those" : "that"}.` : ""}${maybeGrammar.length > 0 ? ` Their latest message contains a form of ${maybeGrammar.map((target) => `${plan.targets.indexOf(target) + 1} ("${target.term}"; forms: ${target.forms.join(", ")})`).join(" and ")} — check carefully whether it's used as that pattern, and include it if so.` : ""} "correct" is whether it's used correctly and naturally there. An empty list if none.${language.reading}
 
-"verdict": "great" — natural and correct, nothing worth changing; "good" — clear, with something small to polish or a way to say more; "fix" — a real mistake, or hard to understand. A reply of only a few words ("Not really haha") is at most "good", and its note suggests one detail they could add (e.g. why not). ${language.texting}
+"respondedToYou": whether their latest message actually answers what you last asked or said. A correct sentence that ignores your question is false — e.g. you asked "Will you eat it with a friend?" and they wrote "Maybe I like to eat": it doesn't say who with. Short answers that do answer ("Yes, with my sister") are true. If they ask you something back after answering, that's fine.
 
-Notes: "note" is one warm, short point, never two joined with "and". For "great", a specific compliment. For "good", one way to sound more natural or say a bit more. For "fix", the single most important correction: what to write instead and why. Compare it with exactly what they wrote — never tell them to add something already there.
+"verdict": "great" — answers you, natural and correct, nothing worth changing; "good" — clear and on topic, with something small to polish or a way to say more; "fix" — a real mistake, hard to understand, or it doesn't answer what you asked (respondedToYou false). Answering you matters as much as grammar: a perfect sentence that misses your question is never "great" or "good". A reply of only a few words ("Not really haha") is at most "good", and its note suggests one detail they could add (e.g. why not). ${language.texting}
+
+Notes: "note" is one warm, short point, never two joined with "and". For "great", a specific compliment. For "good", one way to sound more natural or say a bit more. For "fix", the single most important correction: what to write instead and why. If it doesn't answer you, that IS the point: gently remind them what you asked and how they could answer it (e.g. "I asked who you'll eat it with — you could say who, like your sister or a friend."), rather than a small grammar tweak. Compare it with exactly what they wrote — never tell them to add something already there.
 ${focusPromptLine(plan)}${language.notes}
 
-"better": keep their meaning and don't add new ideas; fix mistakes, word choice and word order. null when the verdict is "great".
+"better": keep their meaning and don't add new ideas; fix mistakes, word choice and word order. Exception: if it doesn't answer you, "better" is a short, natural answer to what you asked, kept as close to their words as possible (e.g. "Maybe! I'd like to eat it with my sister."). null when the verdict is "great".
 
 The four scores (0-10, private, for the latest message as a whole, be strict):
 - grammarScore: correctness only.
@@ -439,10 +441,13 @@ function parseCheck(
   parsed: Record<string, unknown>,
   matched: ConversationTarget[],
 ): TurnCheck {
-  const verdict =
+  const respondedToYou = parsed.respondedToYou !== false;
+  // Not answering Charles is a real miss, however correct the sentence.
+  const languageVerdict =
     parsed.verdict === "great" || parsed.verdict === "fix"
       ? parsed.verdict
       : "good";
+  const verdict = respondedToYou ? languageVerdict : "fix";
   const claimed = Array.isArray(parsed.uses)
     ? parsed.uses.flatMap((use) => {
         if (!use || typeof use !== "object") return [];
@@ -462,7 +467,7 @@ function parseCheck(
       wordId: target.wordId,
       correct:
         claimed.find((claim) => claim.target.wordId === target.wordId)
-          ?.correct ?? verdict !== "fix",
+          ?.correct ?? languageVerdict !== "fix",
     })),
     ...claimed
       .filter(
@@ -474,7 +479,6 @@ function parseCheck(
         correct: claim.correct,
       })),
   ];
-  const respondedToYou = parsed.respondedToYou !== false;
   const better = verdict === "great" ? null : text(parsed.better);
   return {
     verdict,
