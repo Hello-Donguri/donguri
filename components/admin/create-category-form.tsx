@@ -10,6 +10,7 @@ import { ColorField } from "@/components/ui/color-field";
 import { DeckPlacementFields } from "@/components/admin/deck-placement-fields";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 type CreateCategoryFormProps = {
   courseId: string;
@@ -91,7 +92,7 @@ export function CreateCategoryForm({ courseId, targetLanguage }: CreateCategoryF
         clearLabel={t("common.clear", "Clear")}
         errors={state?.errors?.primaryColor}
       />
-      {state?.message && <p className="text-sm text-shu">{state.message}</p>}
+      {state?.message && <Text variant="small" tone="danger">{state.message}</Text>}
       <SubmitButton pending={pending} pendingText={t("admin_create_category.creating", "Creating…")}>
         {t("admin_create_category.submit", "Create deck")}
       </SubmitButton>

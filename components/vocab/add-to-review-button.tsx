@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { addLessonToReviewQueue } from "@/lib/actions/lessons";
 import type { LessonQueueStatus } from "@/lib/dal";
+import { Text } from "@/components/ui/text";
 
 // The public lesson page's call to action: add the word to the learner's
 // review queue, or — already there — a disabled note saying so. Visitors
@@ -67,17 +68,17 @@ export function AddToReviewButton({
           : t("public_lesson.add", "Add to review queue")}
       </Button>
       {problem === "limit_reached" && (
-        <p className="text-center text-sm text-sumi-soft">
+        <Text variant="small" className="text-center">
           {t("public_lesson.limit_reached", "You've reached your free word limit.")}{" "}
           <Link href="/dashboard/billing" className="font-semibold text-ai underline-offset-2 hover:underline">
             {t("public_lesson.become_member", "Become a member")}
           </Link>
-        </p>
+        </Text>
       )}
       {problem === "error" && (
-        <p role="alert" className="text-center text-sm text-shu-dark">
+        <Text variant="small" role="alert" className="text-center text-shu-dark">
           {t("public_lesson.error", "Couldn't add it. Please try again.")}
-        </p>
+        </Text>
       )}
     </div>
   );

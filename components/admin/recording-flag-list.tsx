@@ -4,6 +4,7 @@ import { UnflagRecordingButton } from "@/components/admin/unflag-recording-butto
 import { RemoveFlaggedButton } from "@/components/admin/remove-flagged-button";
 import type { RecordingFlag } from "@/lib/dal";
 import type { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 // Words and example sentences flagged while recording (see setRecordingFlag),
 // each with a link to edit its word and buttons to unflag or delete it. On the admin
@@ -40,8 +41,8 @@ export function RecordingFlagList({
                 {flag.target === "example" && <> · {flag.word.term}</>}
               </span>
             </span>
-            <p className="font-semibold text-sumi">{flag.text}</p>
-            <p className="text-sm text-sumi-soft">{flag.context}</p>
+            <Text variant="body" className="font-semibold">{flag.text}</Text>
+            <Text variant="small">{flag.context}</Text>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Link

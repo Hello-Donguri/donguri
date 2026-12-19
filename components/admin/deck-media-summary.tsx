@@ -3,6 +3,7 @@ import { ReadinessRing, deckReadiness } from "@/components/admin/readiness-ring"
 import type { TFunction } from "@/lib/i18n/translate";
 import type { WordAudio } from "@/lib/definitions";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // The admin deck page's media round-up: how close the deck is to complete
 // (the same ring as its card on the course page — see deckReadiness), then
@@ -58,20 +59,20 @@ export function DeckMediaSummary({
             size="lg"
           />
           <div>
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-sumi-soft">
+            <Text variant="section">
               {t("admin_deck_media.title", "Media")}
-            </h2>
-            <p className="font-nunito text-lg font-extrabold text-sumi">
+            </Text>
+            <Text variant="h3" as="p" className="font-extrabold">
               {percent === 100
                 ? t("admin_deck_media.ready", "Ready to go live")
                 : t("admin_deck_media.percent_complete", "{{percent}}% complete", { percent })}
-            </p>
+            </Text>
           </div>
         </div>
-        <p className="inline-flex items-center gap-1.5 text-sm text-sumi-soft">
+        <Text variant="small" className="inline-flex items-center gap-1.5">
           <CheckCircle2 aria-hidden className={cn("h-4 w-4", complete === total ? "text-matcha" : "text-sumi-soft/60")} />
           {t("admin_deck_media.complete", "{{count}} of {{total}} words have everything", { count: complete, total })}
-        </p>
+        </Text>
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
@@ -100,13 +101,13 @@ export function DeckMediaSummary({
                 >
                   <div className={cn("h-full rounded-full", tone)} style={{ width: `${percent}%` }} />
                 </div>
-                <p className="mt-1 text-xs text-sumi-soft">
+                <Text variant="caption" className="mt-1">
                   {missing === 0
                     ? t("admin_deck_media.all_done", "All done")
                     : key === "svg"
                       ? t("admin_deck_media.not_svg", "{{count}} not SVG · {{percent}}%", { count: missing, percent })
                       : t("admin_deck_media.missing", "{{count}} missing · {{percent}}%", { count: missing, percent })}
-                </p>
+                </Text>
               </div>
             </div>
           );

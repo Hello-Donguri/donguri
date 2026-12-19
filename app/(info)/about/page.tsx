@@ -4,6 +4,7 @@ import { BookOpen, Clock, Heart } from "lucide-react";
 import { FeatureList, Section, SectionHeading } from "@/components/landing/section";
 import { StartFreeButton } from "@/components/landing/start-free-button";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 export const metadata: Metadata = {
   title: "About us — Donguri",
@@ -71,9 +72,9 @@ export default async function AboutPage() {
       </Section>
 
       <Section className="flex flex-col items-center text-center">
-        <h2 className="font-nunito text-2xl font-extrabold tracking-tight text-sumi sm:text-3xl">
+        <Text variant="h1" as="h2" className="tracking-tight sm:text-3xl">
           {t("about.cta_heading", "Come and say hello.")}
-        </h2>
+        </Text>
         <div className="mt-6">
           <StartFreeButton label={t("home.final.cta_start", "Start learning free")} className="px-10" />
         </div>

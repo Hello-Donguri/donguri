@@ -9,6 +9,7 @@ import { FreshSession } from "@/components/vocab/fresh-session";
 import { EnterShortcut } from "@/components/vocab/enter-shortcut";
 import { Button } from "@/components/ui/button";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -55,15 +56,15 @@ export default async function LearnPage({ params }: PageProps) {
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ai-soft text-xl font-semibold text-ai-dark">
             ✓
           </span>
-          <h1 className="text-xl font-semibold text-sumi">
+          <Text variant="h2" as="h1" className="font-semibold">
             {t("learn_page.done", "You've learnt everything in your active decks")}
-          </h1>
-          <p className="max-w-sm text-sm text-sumi-soft">
+          </Text>
+          <Text variant="small" className="max-w-sm">
             {t(
               "learn_page.done_subtitle",
               "Activate more decks on the course page, or head over to Test yourself to keep these fresh.",
             )}
-          </p>
+          </Text>
           <EnterShortcut href={`/dashboard/courses/${slug}/test`} />
           <Button href={`/dashboard/courses/${slug}/test`} className="mt-2">
             {t("learn_session.test_yourself", "Test yourself")}

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { FileField } from "@/components/ui/file-field";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import type { WordAudio } from "@/lib/definitions";
+import { Text } from "@/components/ui/text";
 
 const AUDIO_ACCEPT = "audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/x-wav,audio/ogg,audio/webm,.mp3,.m4a,.wav,.ogg,.webm";
 
@@ -72,9 +73,9 @@ function VoiceField({
       {shown ? (
         <audio controls src={shown} className="w-full" preload="none" />
       ) : (
-        <p className="text-xs text-sumi-soft">
+        <Text variant="caption">
           {t("admin_word_form.audio_none", "None yet — learners hear the read-through.")}
-        </p>
+        </Text>
       )}
       {currentUrl && (
         <label className="flex items-center gap-2 text-sm text-sumi-soft">

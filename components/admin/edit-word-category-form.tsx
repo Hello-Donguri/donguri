@@ -6,6 +6,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import type { WordCategoryOption } from "@/lib/definitions";
+import { Text } from "@/components/ui/text";
 
 type EditWordCategoryFormProps = {
   category: WordCategoryOption;
@@ -62,9 +63,9 @@ export function EditWordCategoryForm({ category }: EditWordCategoryFormProps) {
         {t("common.delete", "Delete")}
       </Button>
       {state?.message && (
-        <p className={`w-full text-sm ${state.success ? "text-matcha-dark" : "text-shu"}`}>
+        <Text variant="small" tone={state.success ? "success" : "danger"} className="w-full">
           {state.message}
-        </p>
+        </Text>
       )}
     </form>
   );

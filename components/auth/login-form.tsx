@@ -5,6 +5,7 @@ import { login } from "@/lib/actions/auth";
 import { TextField } from "@/components/ui/text-field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 export function LoginForm() {
   const t = useTranslations();
@@ -33,7 +34,7 @@ export function LoginForm() {
           {t("auth.forgot_password_link", "Forgot password?")}
         </a>
       </div>
-      {state?.message && <p className="text-sm text-shu">{state.message}</p>}
+      {state?.message && <Text variant="small" tone="danger">{state.message}</Text>}
       <SubmitButton pending={pending} pendingText={t("auth.logging_in", "Logging in…")}>
         {t("auth.log_in_button", "Log in")}
       </SubmitButton>

@@ -58,6 +58,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 type Choice = Parameters<typeof chooseGeneratedWordImage>[1];
 type LogLine = Extract<WordImageEvent, { type: "log" }>;
@@ -354,7 +355,7 @@ function PromptIdeas({
         </label>
       </div>
 
-      {error && <p className="text-xs font-semibold text-shu-dark">{error}</p>}
+      {error && <Text variant="caption" className="font-semibold text-shu-dark">{error}</Text>}
 
       {ideas && (
         <ul className="flex max-h-72 flex-col gap-1.5 overflow-y-auto pr-1">
@@ -658,9 +659,9 @@ export function GenerateWordImage({ wordId, term }: { wordId: string; term: stri
         {opened && (
           <div className="flex flex-col gap-4 p-5">
             <div className="flex items-start justify-between gap-3">
-              <h2 className="font-nunito text-lg font-extrabold">
+              <Text variant="h3" as="h2" tone="inherit" className="font-extrabold">
                 {t("admin_category_words.generate_title", "Image for {{term}}", { term })}
-              </h2>
+              </Text>
               <SpendBadge settings={settings} />
               <button
                 type="button"
@@ -740,7 +741,7 @@ export function GenerateWordImage({ wordId, term }: { wordId: string; term: stri
                   )}
                 </div>
                 {png && (
-                  <p className="flex items-center justify-between text-xs text-sumi-soft">
+                  <Text variant="caption" className="flex items-center justify-between">
                     {formatBytes(png.bytes)} PNG
                     <a
                       href={png.dataUrl}
@@ -750,7 +751,7 @@ export function GenerateWordImage({ wordId, term }: { wordId: string; term: stri
                       <Download aria-hidden className="h-3.5 w-3.5" />
                       {t("admin_category_words.download", "Download")}
                     </a>
-                  </p>
+                  </Text>
                 )}
 
                 <div className="flex flex-wrap gap-2">
@@ -862,7 +863,7 @@ export function GenerateWordImage({ wordId, term }: { wordId: string; term: stri
               {/* Step 2: the log and the SVGs. */}
               <div className="flex min-w-0 flex-col gap-3">
                 <RunLog log={log} running={running !== null} startedAt={startedAt} status={status} />
-                {error && <p className="text-xs text-shu-dark">{error}</p>}
+                {error && <Text variant="caption" className="text-shu-dark">{error}</Text>}
 
                 {options.length > 0 && (
                   <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 xl:grid-cols-4">
@@ -881,14 +882,14 @@ export function GenerateWordImage({ wordId, term }: { wordId: string; term: stri
                 {selected && (
                   <div className="flex flex-col gap-2 border-t border-card-border pt-3">
                     {selectedIsLarge && (
-                      <p className="flex items-start gap-1.5 rounded-lg border border-kin/40 bg-kin/15 px-2.5 py-1.5 text-xs text-sumi">
+                      <Text variant="caption" tone="default" className="flex items-start gap-1.5 rounded-lg border border-kin/40 bg-kin/15 px-2.5 py-1.5">
                         <AlertTriangle aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0 text-acorn" />
                         {t(
                           "admin_category_words.option_large_warning",
                           "This is over {{warn}}KB — it'll load slower for learners. A smaller option is better if it looks as good.",
                           { warn: GENERATED_IMAGE_WARN_BYTES / 1024 },
                         )}
-                      </p>
+                      </Text>
                     )}
                     <Button type="button" size="sm" onClick={useSelected} disabled={saving} className="w-fit">
                       {saving ? (

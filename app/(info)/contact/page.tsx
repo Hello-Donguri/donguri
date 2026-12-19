@@ -5,6 +5,7 @@ import { Section, SectionHeading } from "@/components/landing/section";
 import { SocialLinks } from "@/components/landing/social-icons";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 export const metadata: Metadata = {
   title: "Contact us — Donguri",
@@ -52,7 +53,7 @@ export default async function ContactPage() {
       </div>
 
       <div className="mt-10 flex flex-col items-center gap-3">
-        <p className="text-sm text-sumi-soft">{t("contact.social", "Or follow us for news and updates")}</p>
+        <Text variant="small">{t("contact.social", "Or follow us for news and updates")}</Text>
         <SocialLinks />
       </div>
     </Section>

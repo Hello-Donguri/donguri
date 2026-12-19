@@ -6,6 +6,7 @@ import { EyeOff, Loader2, Search, X } from "lucide-react";
 import { searchCourseWords, type AdminWordSearchResult } from "@/lib/actions/admin-word-search";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // How long typing has to pause before searching.
 const DEBOUNCE_MS = 250;
@@ -97,9 +98,9 @@ export function AdminWordSearch({ courseSlug }: { courseSlug: string }) {
       {showResults && (
         <div className="rounded-2xl border border-card-border bg-washi-soft">
           {searched.results.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-sumi-soft">
+            <Text variant="small" className="px-4 py-3">
               {t("admin_word_search.no_results", "No words match “{{query}}”.", { query: searched.query })}
-            </p>
+            </Text>
           ) : (
             <>
               <ul className="flex max-h-96 flex-col divide-y divide-card-border overflow-y-auto">
@@ -137,9 +138,9 @@ export function AdminWordSearch({ courseSlug }: { courseSlug: string }) {
                 })}
               </ul>
               {searched.more && (
-                <p className="border-t border-card-border px-4 py-2 text-xs text-sumi-soft">
+                <Text variant="caption" className="border-t border-card-border px-4 py-2">
                   {t("admin_word_search.more", "Showing the first 50 — type more to narrow it down.")}
-                </p>
+                </Text>
               )}
             </>
           )}

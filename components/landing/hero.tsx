@@ -1,21 +1,28 @@
 import Image from "next/image";
 import {
   ArrowRight,
-  Clock,
-  ImageIcon,
-  Volume2,
+  AudioLines,
   BookOpen,
+  ChartNoAxesColumnIncreasing,
+  Clock,
+  HandHeart,
   MessageCircle,
+  MessagesSquare,
   PencilLine,
+  Repeat,
+  Trophy,
   type LucideIcon,
 } from "lucide-react";
 import { StartFreeButton } from "@/components/landing/start-free-button";
+import { StickyStart } from "@/components/landing/sticky-start";
 import { FallingLeaf } from "@/components/landing/falling-leaf";
-import { ICON_CHIP, type Accent } from "@/components/landing/section";
+import { LEVEL_STYLE } from "@/components/vocab/level-style";
+import type { StageLevel } from "@/lib/srs";
 import { cn } from "@/lib/utils";
 import type { TFunction } from "@/lib/i18n/translate";
 import PeekabooAcorn from "../icons/PeekabooAcorn";
 import IdleAcorn from "../icons/IdleAcorn";
+import { Text } from "@/components/ui/text";
 
 // The headline with one word picked out — "Grows" — on a slightly tilted
 // acorn-coloured patch, like a sticker pressed on. The word comes from its
@@ -47,21 +54,37 @@ type Area = {
   titleText: string;
 };
 
-type Feature = { icon: LucideIcon; accent: Accent; title: string };
+// `level` borrows a word-garden stage's colours (see LEVEL_STYLE), so the
+// chips match the garden tiles learners see inside the app.
+type Feature = { icon: LucideIcon; level: StageLevel; title: string };
 
 // One feature as a small, soft pill — a quiet row under the hero's iPad, so
-// they say what's inside without pulling the eye from the button.
-function FeatureChip({ feature }: { feature: Feature }) {
+// they say what's inside without pulling the eye from the button. The icon
+// sits on the chip's outer edge: left for chips in the left column, right
+// for those in the right.
+function FeatureChip({
+  feature,
+  iconSide = "left",
+}: {
+  feature: Feature;
+  iconSide?: "left" | "right";
+}) {
   const Icon = feature.icon;
   return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-card-border bg-raised/80 py-1 pr-3.5 pl-1 text-sm font-semibold text-sumi-soft">
+    <span
+      className={cn(
+        "flex w-full items-center gap-2.5 rounded-2xl border py-1.5 text-sm font-semibold text-sumi sm:inline-flex sm:w-auto",
+        LEVEL_STYLE[feature.level].tile,
+        iconSide === "left" ? "pr-3.5 pl-1" : "flex-row-reverse pr-1 pl-3.5",
+      )}
+    >
       <span
         className={cn(
-          "flex h-7 w-7 shrink-0 items-center justify-center rounded-full",
-          ICON_CHIP[feature.accent],
+          "flex h-8 w-8 shrink-0 -rotate-6 items-center justify-center rounded-xl shadow-sm",
+          LEVEL_STYLE[feature.level].chip,
         )}
       >
-        <Icon aria-hidden className="h-3.5 w-3.5" strokeWidth={2.5} />
+        <Icon aria-hidden className="h-4 w-4" strokeWidth={2.25} />
       </span>
       {feature.title}
     </span>
@@ -81,24 +104,53 @@ export function Hero({ t }: { t: TFunction }) {
 
   const features: Feature[] = [
     {
-      icon: ImageIcon,
-      accent: "ai",
-      title: t("home.hero.chip_pictures", "Learn with pictures"),
+      icon: Repeat,
+      level: "sapling",
+      title: t(
+        "home.hero.spaced_repetition",
+        "Spaced repetition vocab and grammar English learning",
+      ),
     },
     {
-      icon: Volume2,
-      accent: "matcha",
-      title: t("home.hero.chip_audio", "Hear every word"),
+      icon: HandHeart,
+      level: "oak",
+      title: t(
+        "home.hero.no_ai",
+        "Every lesson written by real people, not AI",
+      ),
     },
     {
-      icon: Clock,
-      accent: "kin",
-      title: t("home.hero.chip_reviews", "Reviews that stick"),
+      icon: AudioLines,
+      level: "sapling",
+      title: t(
+        "home.hero.chip_pronunciation",
+        "Hear every word and sentence voiced by real, native English speakers",
+      ),
+    },
+
+    {
+      icon: ChartNoAxesColumnIncreasing,
+      level: "oak",
+      title: t(
+        "home.hero.chat_level",
+        "Pick a learning level that suits you. Decks that start from TOEIC 0 all the way up to TOEIC 900",
+      ),
     },
     {
-      icon: MessageCircle,
-      accent: "sakura",
-      title: t("home.hero.chip_chat", "Practise real chats"),
+      icon: Trophy,
+      level: "sapling",
+      title: t(
+        "home.hero.friends",
+        "Compare your progress with friends and classmates, and see how you rank in the world",
+      ),
+    },
+    {
+      icon: MessagesSquare,
+      level: "oak",
+      title: t(
+        "home.hero.chat",
+        "Practice context every word to use in real conversations",
+      ),
     },
   ];
 
@@ -178,7 +230,7 @@ export function Hero({ t }: { t: TFunction }) {
   ];
 
   return (
-    <section className="relative mx-auto max-w-7xl overflow-hidden px-4 pt-12 pb-16 sm:px-6 sm:pt-14 sm:pb-20">
+    <section className="relative mx-auto max-w-7xl overflow-hidden px-4 pt-6 pb-16 sm:px-6 sm:pt-14 sm:pb-20">
       {/* Two columns on wide screens: the pitch on the left, Donguri at the
           iPad on the right. Stacked, centred, on narrower ones. */}
       {/* The leaf falls through this part only — behind the headline and
@@ -186,34 +238,51 @@ export function Hero({ t }: { t: TFunction }) {
       <div className="relative">
         {/* First, so it's underneath: the content sits above it. */}
         <FallingLeaf />
-        <div className="relative z-10 mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-10">
+        <div className="relative z-10 mx-auto grid max-w-6xl grid-cols-1 items-center gap-6 sm:gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-10">
           <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
-            <h1 className="font-nunito text-5xl font-black leading-[1.05] tracking-tight text-sumi text-balance sm:text-6xl xl:text-7xl">
+            <Text
+              variant="display"
+              as="h1"
+              className="text-[2.5rem] leading-[1.05] text-balance sm:text-6xl xl:text-7xl"
+            >
               <Headline
                 text={t("home.hero.headline", "English That Grows With You")}
                 highlight={t("home.hero.headline_highlight", "Grows")}
               />
-            </h1>
+            </Text>
 
-            <p className="mt-7 max-w-md text-lg text-sumi-soft text-pretty sm:text-xl">
+            <Text
+              variant="lead"
+              className="mt-4 max-w-md sm:mt-7 text-pretty sm:text-xl"
+            >
               {t(
                 "home.hero.subtext",
-                "Learn English with bite-sized lessons and quick quizzes, then practise real conversations with Charles Duck, your friendly chat buddy.",
+                "Little lessons, steady reviews, real conversations, and English that keeps growing.",
               )}
-            </p>
+            </Text>
 
             {/* The one thing to do here: start, as a guest — with the
               reassurance in the button itself. As wide as the text above. */}
-            <div className="mt-9 w-full max-w-md">
-              <StartFreeButton
-                label={t("home.hero.cta_start", "Start learning free")}
-                note={t(
-                  "home.hero.point_no_signup",
-                  "No sign-up needed to start",
-                )}
-                fullWidth
-                className="h-auto min-h-16 py-2.5 px-10 text-lg shadow-lg shadow-ai/25 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-ai/30"
-              />
+            <div className="mt-6 w-full sm:mt-9 max-w-md">
+              <StickyStart
+                bar={
+                  <StartFreeButton
+                    label={t("home.hero.cta_start", "Start learning free")}
+                    fullWidth
+                    className="h-12"
+                  />
+                }
+              >
+                <StartFreeButton
+                  label={t("home.hero.cta_start", "Start learning free")}
+                  note={t(
+                    "home.hero.point_no_signup",
+                    "No sign-up needed to start",
+                  )}
+                  fullWidth
+                  className="h-auto min-h-14 py-2 sm:min-h-16 sm:py-2.5 px-10 text-lg shadow-lg shadow-ai/25 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-ai/30"
+                />
+              </StickyStart>
             </div>
           </div>
 
@@ -226,7 +295,7 @@ export function Hero({ t }: { t: TFunction }) {
           <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-6 lg:relative lg:max-w-none lg:py-14">
             <div className="relative w-full">
               <Image
-                src="/images/ipad3.webp"
+                src="/images/hero2.webp"
                 alt=""
                 width={1485}
                 height={937}
@@ -235,7 +304,7 @@ export function Hero({ t }: { t: TFunction }) {
               />
               <span
                 aria-hidden
-                className="absolute -top-3 right-2 flex h-24 w-24 rotate-12 lg:top-[20%] lg:-right-14 flex-col items-center justify-center rounded-full border-4 border-raised bg-kin text-center font-nunito leading-none text-ink-on-light shadow-lg sm:-top-4 sm:right-4 sm:h-28 sm:w-28"
+                className="absolute -bottom-7 right-2 flex h-24 w-24 rotate-12 lg:top-[20%] lg:-right-14 flex-col items-center justify-center rounded-full border-4 border-raised bg-kin text-center font-nunito leading-none text-ink-on-light shadow-lg sm:-top-4 sm:right-4 sm:h-28 sm:w-28"
               >
                 <span className="px-2 text-[11px] font-bold sm:text-xs">
                   {t("home.hero.sticker_top", "Get started")}
@@ -245,12 +314,15 @@ export function Hero({ t }: { t: TFunction }) {
                 </span>
               </span>
             </div>
-
+            <Text variant="display" className="mt-3 text-balance text-center">
+              {t("home.hero.why_donguri", "Why Learn with Donguri?")}
+            </Text>
             <ul className="grid grid-cols-1 justify-items-center gap-2 sm:grid-cols-2">
               {features.map((feature, index) => (
                 <li
                   key={feature.title}
                   className={cn(
+                    "w-full sm:w-auto",
                     index % 2 === 0
                       ? "sm:justify-self-end"
                       : "sm:justify-self-start",
@@ -258,7 +330,7 @@ export function Hero({ t }: { t: TFunction }) {
                     chipPlacement[index],
                   )}
                 >
-                  <FeatureChip feature={feature} />
+                  <FeatureChip feature={feature} iconSide={"left"} />
                 </li>
               ))}
             </ul>
@@ -289,15 +361,19 @@ export function Hero({ t }: { t: TFunction }) {
 
         <div className="relative rounded-4xl border border-card-border bg-raised p-4 shadow-lg sm:p-7">
           <div className="text-center">
-            <h2 className="font-nunito text-2xl font-black tracking-tight text-sumi text-balance sm:text-3xl">
+            <Text
+              variant="h1"
+              as="h2"
+              className="font-black tracking-tight text-balance sm:text-3xl"
+            >
               {t("home.routine.heading", "Your daily routine")}
-            </h2>
-            <p className="mt-1.5 text-sm text-sumi-soft sm:text-base">
+            </Text>
+            <Text variant="small" className="mt-1.5 sm:text-base">
               {t(
                 "home.routine.subtext",
                 "Four quick steps. A few minutes a day.",
               )}
-            </p>
+            </Text>
           </div>
 
           <ol className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
@@ -335,9 +411,12 @@ export function Hero({ t }: { t: TFunction }) {
                         {area.title}
                       </span>
                     </div>
-                    <p className="relative z-10 mt-3 max-w-[60%] text-sm font-medium leading-snug text-sumi-soft">
+                    <Text
+                      variant="small"
+                      className="relative z-10 mt-3 max-w-[60%] font-medium leading-snug"
+                    >
                       {area.body}
-                    </p>
+                    </Text>
 
                     <Image
                       src={area.image.src}

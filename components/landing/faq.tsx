@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import { Section, SectionHeading } from "@/components/landing/section";
 import type { TFunction } from "@/lib/i18n/translate";
+import { Text } from "@/components/ui/text";
 
 // The FAQ page (/faq) — once a home-page section, now its own page.
 export function Faq({ t }: { t: TFunction }) {
@@ -77,7 +78,7 @@ export function Faq({ t }: { t: TFunction }) {
                 className="h-5 w-5 shrink-0 text-sumi-soft transition-transform group-open:rotate-45"
               />
             </summary>
-            <p className="mt-3 text-sm leading-relaxed text-sumi-soft">{faq.a}</p>
+            <Text variant="small" className="mt-3 leading-relaxed">{faq.a}</Text>
           </details>
         ))}
       </div>

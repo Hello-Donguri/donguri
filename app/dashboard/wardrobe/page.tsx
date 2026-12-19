@@ -7,6 +7,7 @@ import { PageTitle } from "@/components/ui/page-heading";
 import { getAvatarItems, getLevelThresholds, getWardrobe } from "@/lib/avatar";
 import { xpRangeForLevel } from "@/lib/levels";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 export const metadata: Metadata = {
   title: "Wardrobe — Donguri",
@@ -47,7 +48,7 @@ export default async function Page() {
           ]}
         />
         <PageTitle>{t("wardrobe_page.heading", "Donguri's wardrobe")}</PageTitle>
-        <p className="mt-1 text-sumi-soft">{t("wardrobe_page.tagline", "Little acorn. Big personality.")}</p>
+        <Text variant="body" tone="muted" className="mt-1">{t("wardrobe_page.tagline", "Little acorn. Big personality.")}</Text>
       </div>
 
       <WardrobeStudio wardrobe={wardrobe} totalItems={totalItems} progress={progress} isAdmin={isAdmin} />

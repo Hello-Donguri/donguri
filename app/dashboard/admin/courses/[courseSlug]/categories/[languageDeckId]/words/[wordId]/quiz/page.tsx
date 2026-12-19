@@ -6,6 +6,7 @@ import { BulkImportQuizQuestionsForm } from "@/components/admin/bulk-import-quiz
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 type PageProps = {
   params: Promise<{ courseSlug: string; languageDeckId: string; wordId: string }>;
@@ -48,30 +49,30 @@ export default async function AdminWordQuizPage({ params }: PageProps) {
       </div>
 
       <section className="rounded-2xl border border-card-border bg-washi-soft p-6">
-        <h2 className="font-semibold text-sumi">
+        <Text variant="title" as="h2">
           {t("admin_word_quiz.auto_generated", "Auto-generated")}
-        </h2>
-        <p className="mt-1 text-sm text-sumi-soft">
+        </Text>
+        <Text variant="small" className="mt-1">
           {t(
             "admin_word_quiz.auto_generated_subtitle",
             "Always asked — both-direction multiple choice between the term and translation.",
           )}
-        </p>
+        </Text>
 
         {autoForms.length > 0 && (
           <>
-            <p className="mt-4 text-sm text-sumi-soft">
+            <Text variant="small" className="mt-4">
               {t(
                 "admin_word_quiz.fill_in_blank_hint",
                 "Fill-in-the-blank, built from this word's forms and examples — each form is picked equally often regardless of how many examples it has, but a form with only one or two is still worth balancing out below:",
               )}
-            </p>
+            </Text>
             <div className="mt-2 flex flex-col gap-3">
               {autoForms.map((form) => (
                 <div key={form.id} className="rounded-lg border border-sumi/10 bg-washi p-3">
-                  <p className="text-sm font-medium text-sumi">
+                  <Text variant="small" tone="default" className="font-medium">
                     {form.labelEn} <span className="text-sumi-soft">({form.value})</span>
-                  </p>
+                  </Text>
                   {form.examples.length > 0 ? (
                     <ul className="mt-1 flex flex-col gap-0.5 text-sm text-sumi-soft">
                       {form.examples.map((example, index) => (
@@ -81,12 +82,12 @@ export default async function AdminWordQuizPage({ params }: PageProps) {
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-1 text-sm text-shu">
+                    <Text variant="small" tone="danger" className="mt-1">
                       {t(
                         "admin_word_quiz.no_matching_example",
                         "No matching example yet — won't be asked. Add one below.",
                       )}
-                    </p>
+                    </Text>
                   )}
                 </div>
               ))}
@@ -103,22 +104,22 @@ export default async function AdminWordQuizPage({ params }: PageProps) {
       </section>
 
       <section className="rounded-2xl border border-card-border bg-washi-soft p-6">
-        <h2 className="mb-4 font-semibold text-sumi">
+        <Text variant="title" as="h2" className="mb-4">
           {t("admin_word_quiz.custom_questions", "Custom questions")}
-        </h2>
-        <p className="mb-4 text-sm text-sumi-soft">
+        </Text>
+        <Text variant="small" className="mb-4">
           {t(
             "admin_word_quiz.custom_questions_subtitle",
             "Mixed into the quiz pool alongside the auto-generated ones — shown either as multiple choice or as a type-the-answer question, at random.",
           )}
-        </p>
+        </Text>
         <QuizQuestionsForm wordId={wordId} initialQuestions={questions} />
       </section>
 
       <section className="rounded-2xl border border-card-border bg-washi-soft p-6">
-        <h2 className="mb-4 font-semibold text-sumi">
+        <Text variant="title" as="h2" className="mb-4">
           {t("admin_word_quiz.bulk_import", "Bulk import")}
-        </h2>
+        </Text>
         <BulkImportQuizQuestionsForm wordId={wordId} />
       </section>
     </div>

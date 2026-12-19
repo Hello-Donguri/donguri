@@ -9,6 +9,7 @@ import { toast } from "@/components/ui/toast";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import type { WordAudio } from "@/lib/definitions";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 const ACCEPT: Record<WordMediaKind, string> = {
   image: "image/svg+xml,.svg",
@@ -59,7 +60,7 @@ export function WordMediaSlots({
           />
         ))}
       </div>
-      {error && <p className="text-xs text-shu">{error}</p>}
+      {error && <Text variant="caption" tone="danger">{error}</Text>}
     </div>
   );
 }
@@ -313,16 +314,16 @@ function SharedImageDialog({
       }}
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border border-card-border bg-washi p-6 text-left text-sm font-normal text-sumi shadow-2xl backdrop:bg-sumi/40"
     >
-      <h2 className="font-nunito text-lg font-extrabold">
+      <Text variant="h3" as="h2" tone="inherit" className="font-extrabold">
         {t("admin_word_media.shared_title", "This image is used in other decks too")}
-      </h2>
-      <p className="mt-2 text-sumi-soft">
+      </Text>
+      <Text variant="body" tone="muted" className="mt-2">
         {t(
           "admin_word_media.shared_body",
           "The picture for \"{{term}}\" is also used by {{count}} other word(s):",
           { term, count: uses.length },
         )}
-      </p>
+      </Text>
       <ul className="mt-3 max-h-40 space-y-1 overflow-y-auto rounded-xl border border-card-border bg-washi-soft p-3">
         {uses.map((use, index) => (
           <li key={index} className="text-sumi">

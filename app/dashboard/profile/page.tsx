@@ -9,6 +9,7 @@ import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { PageTitle } from "@/components/ui/page-heading";
 import { getWardrobe } from "@/lib/avatar";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 export const metadata: Metadata = {
   title: "Profile — Donguri",
@@ -47,23 +48,23 @@ export default async function ProfilePage() {
 
       <div className="flex items-center justify-between gap-4 rounded-2xl border border-card-border bg-washi-soft p-6">
         <div>
-          <h2 className="font-semibold text-sumi">{t("profile_page.xp_title", "Experience points")}</h2>
-          <p className="mt-1 text-sm text-sumi-soft">
+          <Text variant="title" as="h2">{t("profile_page.xp_title", "Experience points")}</Text>
+          <Text variant="small" className="mt-1">
             {t(
               "profile_page.xp_description",
               "+1 XP per correct quiz answer, +5 for a perfect quiz, and a growing bonus for every consecutive day you keep your streak going (+0.5 more each day you do a quiz — day 2 is +0.5, day 3 is +1, and so on). Level up to upgrade your Donguri character — unlocking new outfits, and more content to come.",
             )}
-          </p>
+          </Text>
         </div>
         <XpCounter value={profile.xp} />
       </div>
 
       <div className="flex flex-col gap-4 rounded-2xl border border-card-border bg-washi-soft p-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-semibold text-sumi">{t("profile_page.reason_title", "Why you're learning")}</h2>
-          <p className="mt-1 text-sm text-sumi-soft">
+          <Text variant="title" as="h2">{t("profile_page.reason_title", "Why you're learning")}</Text>
+          <Text variant="small" className="mt-1">
             {t("profile_page.reason_description", "Your main reason for learning. Change it whenever it changes.")}
-          </p>
+          </Text>
         </div>
         <div className="sm:w-64 sm:shrink-0">
           <LearningReasonSetting initial={profile.learning_reason} />

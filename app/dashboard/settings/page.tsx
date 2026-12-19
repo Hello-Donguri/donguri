@@ -10,6 +10,7 @@ import { setFollowedEmails, setOvertakenEmails, setProfileVisible } from "@/lib/
 import { NativeLanguageSetting } from "@/components/settings/native-language-field";
 import { SpellingPreferenceSetting } from "@/components/settings/spelling-preference-field";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 export const metadata: Metadata = {
   title: "Account settings — Donguri",
@@ -45,7 +46,7 @@ export default async function SettingsPage() {
       </div>
 
       <div className="max-w-lg rounded-2xl border border-card-border bg-washi-soft p-6">
-        <h2 className="font-semibold text-sumi">{t("settings_page.account_title", "Account")}</h2>
+        <Text variant="title" as="h2">{t("settings_page.account_title", "Account")}</Text>
         <div className="mt-4 flex items-center justify-between gap-4 border-t border-card-border pt-4">
           <span className="text-sm text-sumi-soft">{t("settings_page.username_label", "Username")}</span>
           <span className="text-sm font-medium text-sumi">@{profile.username}</span>
@@ -57,28 +58,28 @@ export default async function SettingsPage() {
       </div>
 
       <div className="max-w-lg rounded-2xl border border-card-border bg-washi-soft p-6">
-        <h2 className="font-semibold text-sumi">{t("settings_page.name_title", "Your name")}</h2>
-        <p className="mt-1 mb-4 text-sm text-sumi-soft">
+        <Text variant="title" as="h2">{t("settings_page.name_title", "Your name")}</Text>
+        <Text variant="small" className="mt-1 mb-4">
           {t(
             "settings_page.name_description",
             "Only used to greet you — the leaderboards show your username.",
           )}
-        </p>
+        </Text>
         <NameForm firstName={profile.first_name ?? ""} lastName={profile.last_name ?? ""} />
       </div>
 
       <div className="max-w-lg rounded-2xl border border-card-border bg-washi-soft p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="font-semibold text-sumi">
+            <Text variant="title" as="h2">
               {t("settings_page.profile_visibility_title", "Public profile")}
-            </h2>
-            <p className="mt-1 text-sm text-sumi-soft">
+            </Text>
+            <Text variant="small" className="mt-1">
               {t(
                 "settings_page.profile_visibility_description",
                 "Other learners can see your username, XP, when you were last active and your badges. Hide it to keep it to yourself.",
               )}
-            </p>
+            </Text>
           </div>
           <VisibilityToggle
             active={!profile.profile_hidden}
@@ -97,44 +98,44 @@ export default async function SettingsPage() {
       </div>
 
       <div className="max-w-lg rounded-2xl border border-card-border bg-washi-soft p-6">
-        <h2 className="font-semibold text-sumi">
+        <Text variant="title" as="h2">
           {t("settings_page.native_language_title", "Native language")}
-        </h2>
-        <p className="mt-1 mb-4 text-sm text-sumi-soft">
+        </Text>
+        <Text variant="small" className="mt-1 mb-4">
           {t("settings_page.native_language_description", "The language you grew up speaking.")}
-        </p>
+        </Text>
         <NativeLanguageSetting initial={profile.native_language} />
       </div>
 
       <div className="max-w-lg rounded-2xl border border-card-border bg-washi-soft p-6">
-        <h2 className="font-semibold text-sumi">
+        <Text variant="title" as="h2">
           {t("settings_page.spelling_title", "English spelling")}
-        </h2>
-        <p className="mt-1 mb-4 text-sm text-sumi-soft">
+        </Text>
+        <Text variant="small" className="mt-1 mb-4">
           {t(
             "settings_page.spelling_description",
             "Some words are spelt differently in the UK and the US. Choose which one you see. Either is accepted when you type an answer.",
           )}
-        </p>
+        </Text>
         <SpellingPreferenceSetting initial={profile.spelling_preference} />
       </div>
 
       {/* The "Manage notifications" link in every email lands here. */}
       <div id="notifications" className="max-w-lg scroll-mt-24 rounded-2xl border border-card-border bg-washi-soft p-6">
-        <h2 className="font-semibold text-sumi">
+        <Text variant="title" as="h2">
           {t("settings_page.notifications_title", "Email notifications")}
-        </h2>
+        </Text>
         <div className="mt-3 flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-sumi">
+            <Text variant="small" tone="default" className="font-medium">
               {t("settings_page.overtaken_title", "Leaderboard crown")}
-            </p>
-            <p className="mt-0.5 text-sm text-sumi-soft">
+            </Text>
+            <Text variant="small" className="mt-0.5">
               {t(
                 "settings_page.overtaken_description",
                 "Email me when someone takes my #1 spot on the weekly leaderboard. At most once a day.",
               )}
-            </p>
+            </Text>
           </div>
           <VisibilityToggle
             active={profile.email_overtaken}
@@ -148,12 +149,12 @@ export default async function SettingsPage() {
         </div>
         <div className="mt-4 flex items-start justify-between gap-4 border-t border-card-border pt-4">
           <div>
-            <p className="text-sm font-medium text-sumi">
+            <Text variant="small" tone="default" className="font-medium">
               {t("settings_page.followed_title", "New followers")}
-            </p>
-            <p className="mt-0.5 text-sm text-sumi-soft">
+            </Text>
+            <Text variant="small" className="mt-0.5">
               {t("settings_page.followed_description", "Email me when someone starts following me.")}
-            </p>
+            </Text>
           </div>
           <VisibilityToggle
             active={profile.email_followed}
@@ -168,13 +169,13 @@ export default async function SettingsPage() {
       </div>
 
       <div className="max-w-lg rounded-2xl border border-card-border bg-washi-soft p-6">
-        <h2 className="font-semibold text-sumi">{t("settings_page.security_title", "Security")}</h2>
-        <p className="mt-1 text-sm text-sumi-soft">
+        <Text variant="title" as="h2">{t("settings_page.security_title", "Security")}</Text>
+        <Text variant="small" className="mt-1">
           {t(
             "settings_page.security_description",
             "Send yourself a password reset link by email.",
           )}
-        </p>
+        </Text>
         <Button href="/forgot-password" variant="outline" size="sm" className="mt-4">
           {t("settings_page.change_password", "Change password")}
         </Button>

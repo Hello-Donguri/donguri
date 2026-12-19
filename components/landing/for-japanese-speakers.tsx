@@ -2,6 +2,7 @@ import { Check, Languages, LogIn, MessageSquareText, Smartphone } from "lucide-r
 import { Section, SectionHeading, FeatureList, Eyebrow } from "@/components/landing/section";
 import { StartFreeButton } from "@/components/landing/start-free-button";
 import type { TFunction } from "@/lib/i18n/translate";
+import { Text } from "@/components/ui/text";
 
 // "Made for Japanese speakers" beside the membership card — the two
 // questions a visitor has left once they've seen how it works.
@@ -64,20 +65,20 @@ export function ForJapaneseSpeakers({ t, priceLabel }: { t: TFunction; priceLabe
 
         <div id="pricing" className="scroll-mt-6 rounded-4xl border border-card-border bg-raised p-7 shadow-lg sm:p-9">
           <Eyebrow accent="kin">{t("home.pricing.eyebrow", "Membership")}</Eyebrow>
-          <h2 className="mt-5 font-nunito text-3xl font-extrabold tracking-tight text-sumi">
+          <Text variant="h1" as="h2" className="mt-5 text-3xl tracking-tight">
             {t("home.pricing.heading_free", "Start free. Become a member when you're ready.")}
-          </h2>
-          <p className="mt-3 text-sumi-soft text-pretty">
+          </Text>
+          <Text variant="body" tone="muted" className="mt-3 text-pretty">
             {t(
               "home.pricing.subtext_free",
               "Try 9 words without signing up, then learn 40 words and 20 grammar points free with an account. A membership unlocks everything, including daily chats with Charles Duck.",
             )}
-          </p>
+          </Text>
           {priceLabel && (
-            <p className="mt-5 font-nunito text-sumi">
+            <Text variant="title" as="p" className="mt-5 font-normal">
               <span className="text-4xl font-black tracking-tight">{priceLabel.split("/")[0]}</span>
               <span className="text-sumi-soft"> / {t("billing.per_month", "month")}</span>
-            </p>
+            </Text>
           )}
 
           <ul className="mt-6 flex flex-col gap-3 border-t border-sumi/10 pt-6">
@@ -94,9 +95,9 @@ export function ForJapaneseSpeakers({ t, priceLabel }: { t: TFunction; priceLabe
           <div className="mt-8">
             <StartFreeButton label={t("home.pricing.cta_start", "Start learning free")} fullWidth />
           </div>
-          <p className="mt-3 text-center text-xs text-sumi-soft">
+          <Text variant="caption" className="mt-3 text-center">
             {t("home.pricing.microcopy_free", "No card needed to start. Cancel your membership anytime.")}
-          </p>
+          </Text>
         </div>
       </div>
     </Section>

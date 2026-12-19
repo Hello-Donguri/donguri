@@ -8,6 +8,7 @@ import { PublicLesson } from "@/components/vocab/public-lesson";
 import { AddToReviewButton } from "@/components/vocab/add-to-review-button";
 import { getLessonQueueStatus, getPublicLesson } from "@/lib/dal";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 type PageProps = {
   params: Promise<{ slug: string; lesson: string }>;
@@ -80,9 +81,9 @@ export default async function PublicLessonPage({ params }: PageProps) {
       </header>
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
-        <p className="text-sm font-semibold uppercase tracking-[0.1em] text-sumi-soft">
+        <Text variant="section" as="p" className="tracking-[0.1em]">
           {lesson.course.title}
-        </p>
+        </Text>
 
         <div className="flex justify-center">
           <AddToReviewButton courseSlug={slug} wordId={wordId} lessonPath={lessonPath} status={status} />

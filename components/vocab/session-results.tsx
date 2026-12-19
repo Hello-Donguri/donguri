@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { XpEarned } from "@/components/xp/xp-earned";
 import { XpCounter } from "@/components/xp/xp-counter";
+import { Text } from "@/components/ui/text";
+import { cn } from "@/lib/utils";
 
 export type ResultTile = {
   image: string;
@@ -116,7 +118,7 @@ export function SessionResults({
         {/* What this session earned, spun up — then the running total. */}
         <div className="mt-6 flex flex-col items-center gap-2">
           <XpEarned value={Math.max(0, earned)} />
-          <p className="text-sm font-medium text-sumi-soft">{earnedLabel}</p>
+          <Text variant="small" className="font-medium">{earnedLabel}</Text>
           <XpCounter value={xp} className="mt-2" />
 
           {/* The bonuses, slapped on like stickers once the XP has spun up. */}
@@ -166,8 +168,8 @@ export function SessionResults({
                 className={`h-20 w-auto object-contain drop-shadow-sm ${reduceMotion ? "" : "profile-bob"}`}
                 style={{ animationDelay: `${index * -1.4}s` }}
               />
-              <p className={`mt-2 font-nunito text-3xl font-extrabold ${item.text}`}>{item.count}</p>
-              <p className={`mt-0.5 text-sm font-medium ${item.text} opacity-80`}>{item.label}</p>
+              <Text variant="h1" as="p" className={cn("mt-2 text-3xl", item.text)}>{item.count}</Text>
+              <Text variant="small" className={cn("mt-0.5 font-medium opacity-80", item.text)}>{item.label}</Text>
             </motion.div>
           ))}
         </div>

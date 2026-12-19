@@ -17,6 +17,7 @@ import { FollowCountPills, FollowCounts } from "@/components/social/follow-count
 import { getTranslator } from "@/lib/i18n/server";
 import type { TFunction } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/config";
+import { Text } from "@/components/ui/text";
 
 type PageProps = {
   params: Promise<{ username: string }>;
@@ -100,10 +101,10 @@ export default async function UserProfilePage({ params }: PageProps) {
     <div className="mx-auto flex max-w-5xl flex-col gap-6 sm:gap-8">
       {profile.hidden && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-card-border bg-washi-soft px-4 py-3">
-          <p className="flex items-center gap-2 text-sm text-sumi-soft">
+          <Text variant="small" className="flex items-center gap-2">
             <EyeOff aria-hidden className="h-4 w-4 shrink-0" />
             {t("user_profile.hidden_notice", "Your profile is hidden — only you can see this page.")}
-          </p>
+          </Text>
           <Button href="/dashboard/settings" variant="outline" size="sm">
             {t("user_profile.change_in_settings", "Change in settings")}
           </Button>
@@ -130,10 +131,10 @@ export default async function UserProfilePage({ params }: PageProps) {
           </div>
 
           <div className="flex min-w-0 flex-col items-center gap-4 sm:items-start">
-            <h1 className="max-w-full font-nunito text-4xl font-extrabold leading-tight text-sumi wrap-anywhere sm:text-5xl">
+            <Text variant="display" as="h1" className="max-w-full font-extrabold leading-tight wrap-anywhere tracking-normal">
               <span className="text-acorn">@</span>
               {profile.username}
-            </h1>
+            </Text>
 
             {/* Followers and following — your own open the lists; on
                 someone else's, Follow / Follow back / Following. */}
@@ -250,14 +251,14 @@ export default async function UserProfilePage({ params }: PageProps) {
       </div>
 
       <section className="rounded-3xl border border-card-border bg-washi-soft p-5 shadow-sm sm:p-6">
-        <h2 className="mb-4 flex items-center gap-2 font-nunito text-xl font-extrabold text-sumi">
+        <Text variant="h2" className="mb-4 flex items-center gap-2 font-extrabold">
           <Award aria-hidden className="h-5 w-5 text-acorn" />
           {t("user_profile.badges", "Badges")}
-        </h2>
+        </Text>
         {badges.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-card-border py-8 text-center text-sm text-sumi-soft">
+          <Text variant="small" className="rounded-2xl border border-dashed border-card-border py-8 text-center">
             {t("user_profile.no_badges", "No badges yet — the first one is just around the corner!")}
-          </p>
+          </Text>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {badges.map((badge, index) => (

@@ -14,6 +14,7 @@ import { VisibilityToggle } from "@/components/ui/visibility-toggle";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { PageTitle, PageSubtitle, SectionHeading } from "@/components/ui/page-heading";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 type PageProps = {
   params: Promise<{ countryId: string }>;
@@ -70,16 +71,16 @@ export default async function AdminWorldCountryPage({ params }: PageProps) {
         <div className="flex flex-col gap-3">
           <SectionHeading>{t("admin_world.slides", "Slides")}</SectionHeading>
           {country.slides.length === 0 && (
-            <p className="rounded-2xl border border-dashed border-card-border p-6 text-center text-sumi-soft">
+            <Text variant="body" tone="muted" className="rounded-2xl border border-dashed border-card-border p-6 text-center">
               {t("admin_world.no_slides", "No slides yet — learners go straight to picking an item.")}
-            </p>
+            </Text>
           )}
           {country.slides.map((slide, index) => (
             <EditWorldSlideForm key={slide.id} slide={slide} index={index} count={country.slides.length} />
           ))}
         </div>
         <div className="rounded-2xl border border-card-border bg-washi-soft p-6 lg:sticky lg:top-6">
-          <h2 className="mb-4 font-semibold text-sumi">{t("admin_world.new_slide", "New slide")}</h2>
+          <Text variant="title" as="h2" className="mb-4">{t("admin_world.new_slide", "New slide")}</Text>
           <CreateWorldSlideForm countryId={country.id} />
         </div>
       </section>
@@ -88,16 +89,16 @@ export default async function AdminWorldCountryPage({ params }: PageProps) {
         <div className="flex flex-col gap-3">
           <SectionHeading>{t("admin_world.items", "Items")}</SectionHeading>
           {country.items.length === 0 && (
-            <p className="rounded-2xl border border-dashed border-card-border p-6 text-center text-sumi-soft">
+            <Text variant="body" tone="muted" className="rounded-2xl border border-dashed border-card-border p-6 text-center">
               {t("admin_world.no_items", "No items yet — add some for learners to pick.")}
-            </p>
+            </Text>
           )}
           {country.items.map((item) => (
             <EditWorldItemForm key={item.id} item={item} />
           ))}
         </div>
         <div className="rounded-2xl border border-card-border bg-washi-soft p-6 lg:sticky lg:top-6">
-          <h2 className="mb-4 font-semibold text-sumi">{t("admin_world.new_item", "New item")}</h2>
+          <Text variant="title" as="h2" className="mb-4">{t("admin_world.new_item", "New item")}</Text>
           <CreateWorldItemForm countryId={country.id} />
         </div>
       </section>

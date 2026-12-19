@@ -4,7 +4,7 @@ import { getTranslator } from "@/lib/i18n/server";
 import { StreakChart } from "@/components/vocab/streak-chart";
 import type { BadgeView } from "@/lib/badges";
 import { BadgeTooltip } from "@/components/badges/badge-tooltip";
-import { sectionHeadingClass } from "@/components/ui/page-heading";
+import { Text } from "@/components/ui/text";
 
 // The course home page's activity card: "Your progress this week" (words
 // learnt, accuracy, XP earned, streak — a 2x2 grid — then the badges earned
@@ -37,9 +37,9 @@ export async function ActivityOverviewCard({
     <div data-tour="activity" className="overflow-hidden rounded-3xl border border-card-border bg-washi-soft">
       <div className="grid min-w-0 grid-cols-1 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div className="flex flex-col border-b border-card-border p-4 sm:p-5 lg:border-b-0 lg:border-r">
-          <h2 className={sectionHeadingClass}>
+          <Text variant="section">
             {t("weekly_stats.title", "Your progress this week")}
-          </h2>
+          </Text>
           <div className="@container mt-4 grid flex-1 auto-rows-fr grid-cols-2 gap-3">
             <StatTile
               icon={<BookOpen className="h-5 w-5 fill-ai/20 text-ai" />}
@@ -86,10 +86,10 @@ export async function ActivityOverviewCard({
           the badge images, named on hover and for screen readers. */}
       {hasBadges && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-card-border bg-acorn-soft/50 px-6 py-3 dark:bg-kin/10">
-          <p className="flex shrink-0 items-center gap-2 text-xs font-semibold uppercase tracking-wide text-acorn dark:text-sumi-soft">
+          <Text variant="eyebrow" className="flex shrink-0 items-center gap-2 text-acorn dark:text-sumi-soft">
             <Award aria-hidden className="h-4 w-4" />
             {t("weekly_stats.badges", "Badges this week")}
-          </p>
+          </Text>
           {weeklyBadges.length > 0 ? (
             <ul className="flex flex-wrap items-center gap-2">
               {weeklyBadges.map((badge) => (
@@ -106,12 +106,12 @@ export async function ActivityOverviewCard({
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-sumi-soft">
+            <Text variant="small">
               {t(
                 "weekly_stats.no_badges",
                 "None yet this week — keep going and you'll earn one.",
               )}
-            </p>
+            </Text>
           )}
         </div>
       )}
@@ -145,12 +145,12 @@ function StatTile({
       >
         {icon}
       </span>
-      <p className="min-w-0 self-center text-2xl @md:self-end font-bold leading-none text-sumi tabular-nums">
+      <Text variant="lead" tone="default" className="min-w-0 self-center text-2xl @md:self-end font-bold leading-none tabular-nums">
         {value}
-      </p>
-      <p className="min-w-0 self-start text-xs text-sumi-soft @min-[16.5rem]:col-span-2 @min-[16.5rem]:mt-1 @md:col-span-1 @md:col-start-2 @md:mt-0">
+      </Text>
+      <Text variant="caption" className="min-w-0 self-start @min-[16.5rem]:col-span-2 @min-[16.5rem]:mt-1 @md:col-span-1 @md:col-start-2 @md:mt-0">
         {label}
-      </p>
+      </Text>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { setLocale } from "@/lib/actions/locale";
 import { useLocale, useTranslations } from "@/components/i18n/locale-provider";
 import { LOCALES, LOCALE_LABELS, type Locale } from "@/lib/i18n/config";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // Each language's name in English, under its own name in the list, so
 // either reader can find theirs.
@@ -99,12 +100,12 @@ export function LanguageSelector({ className }: { className?: string }) {
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
 
-                  <h2
+                  <Text variant="h2"
                     id="language-selector-title"
-                    className="font-nunito text-xl font-extrabold tracking-tight text-sumi"
+                    className="font-extrabold tracking-tight"
                   >
                     {t("language_selector.title", "Choose a language")}
-                  </h2>
+                  </Text>
 
                   <ul className="mt-5 flex flex-col gap-2">
                     {LOCALES.map((code) => {

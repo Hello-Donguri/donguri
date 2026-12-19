@@ -6,6 +6,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { WordImage } from "@/components/ui/word-image";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import type { AdminWordSummary } from "@/lib/definitions";
+import { Text } from "@/components/ui/text";
 
 type ImportWordsFormProps = {
   targetLanguageDeckId: string;
@@ -43,11 +44,11 @@ export function ImportWordsForm({ targetLanguageDeckId, words }: ImportWordsForm
       </div>
 
       {state?.errors?.wordIds?.map((error) => (
-        <p key={error} className="text-sm text-shu">
+        <Text variant="small" tone="danger" key={error}>
           {error}
-        </p>
+        </Text>
       ))}
-      {state?.message && <p className="text-sm text-shu">{state.message}</p>}
+      {state?.message && <Text variant="small" tone="danger">{state.message}</Text>}
 
       <SubmitButton pending={pending} pendingText={t("admin_import_form.importing", "Importing…")}>
         {t("admin_import_form.submit", "Import selected words")}

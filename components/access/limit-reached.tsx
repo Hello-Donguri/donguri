@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FREE_GRAMMAR_LIMIT, FREE_VOCAB_LIMIT, GUEST_ITEM_LIMIT, type Allowance } from "@/lib/access";
 import type { TFunction } from "@/lib/i18n/translate";
+import { Text } from "@/components/ui/text";
 
 // Shown in place of the learn session when someone's free allowance has
 // run out but there's more to learn (see getLearnQueueForCourse). A guest
@@ -43,12 +44,12 @@ export function LimitReached({
     <div className="mx-auto flex w-full max-w-xl flex-col items-center rounded-4xl border border-card-border bg-raised px-6 pt-10 pb-8 text-center shadow-sm sm:px-10">
       <Image src="/images/mascot.png" alt="" width={1224} height={1285} className="profile-bob h-28 w-auto" />
 
-      <h1 className="mt-5 font-nunito text-2xl font-extrabold text-sumi text-balance sm:text-3xl">
+      <Text variant="h1" className="mt-5 text-balance sm:text-3xl">
         {isGuest
           ? t("limit.guest_title", "You've learnt your first {{count}} words!", { count: GUEST_ITEM_LIMIT })
           : t("limit.free_title", "You've used your free words")}
-      </h1>
-      <p className="mt-3 max-w-md text-sumi-soft text-pretty">
+      </Text>
+      <Text variant="body" tone="muted" className="mt-3 max-w-md text-pretty">
         {isGuest
           ? t(
               "limit.guest_body",
@@ -59,7 +60,7 @@ export function LimitReached({
               "You've learnt {{count}} words and grammar points for free. Become a member for {{price}} to keep learning new ones.",
               { count: learnt, price: priceLabel },
             )}
-      </p>
+      </Text>
 
       <ul className="mt-6 flex flex-col gap-2 text-left text-sm text-sumi">
         {perks.map((perk) => (
@@ -92,12 +93,12 @@ export function LimitReached({
       </div>
 
       {isGuest && (
-        <p className="mt-5 text-sm text-sumi-soft">
+        <Text variant="small" className="mt-5">
           {t("limit.have_account", "Already have an account?")}{" "}
           <Link href="/login" className="font-semibold text-ai-dark underline-offset-2 hover:underline">
             {t("nav.log_in", "Log in")}
           </Link>
-        </p>
+        </Text>
       )}
     </div>
   );

@@ -5,6 +5,7 @@ import { TriangleAlert } from "lucide-react";
 import { resetCourseProgress } from "@/lib/actions/vocab";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 export function ResetProgressButton({ courseId }: { courseId: string }) {
   const t = useTranslations();
@@ -55,24 +56,24 @@ export function ResetProgressButton({ courseId }: { courseId: string }) {
         <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-shu/10 text-shu">
           <TriangleAlert className="h-6 w-6" aria-hidden="true" />
         </div>
-        <h2 id={titleId} className="text-xl font-bold">
+        <Text variant="h2" tone="inherit" id={titleId}>
           {t("reset_progress.title", "Reset your progress?")}
-        </h2>
+        </Text>
         <div id={descriptionId} className="mt-3 space-y-4 text-sm leading-relaxed text-sumi-soft">
-          <p>
+          <Text variant="body" tone="inherit">
             {t(
               "reset_progress.description",
               "This will permanently delete your progress, streaks and review history for this course. It will also reset your account XP and remove all your Donguri's clothes.",
             )}
-          </p>
-          <p className="rounded-xl border border-shu/20 bg-shu/5 px-4 py-3 font-semibold text-shu">
+          </Text>
+          <Text variant="body" tone="danger" className="rounded-xl border border-shu/20 bg-shu/5 px-4 py-3 font-semibold">
             {t("reset_progress.warning", "This action cannot be undone.")}
-          </p>
+          </Text>
         </div>
         {error && (
-          <p role="alert" className="mt-4 text-sm text-shu">
+          <Text variant="small" tone="danger" role="alert" className="mt-4">
             {t("reset_progress.error", "Couldn't reset your progress. Please try again.")}
-          </p>
+          </Text>
         )}
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
           <Button

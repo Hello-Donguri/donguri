@@ -5,6 +5,7 @@ import { createWordCategory } from "@/lib/actions/admin-content";
 import { TextField } from "@/components/ui/text-field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 export function CreateWordCategoryForm() {
   const t = useTranslations();
@@ -33,9 +34,9 @@ export function CreateWordCategoryForm() {
         errors={state?.errors?.color}
       />
       {state?.message && (
-        <p className={`text-sm ${state.success ? "text-matcha-dark" : "text-shu"}`}>
+        <Text variant="small" tone={state.success ? "success" : "danger"}>
           {state.message}
-        </p>
+        </Text>
       )}
       <SubmitButton pending={pending} pendingText={t("admin_create_category.creating", "Creating…")}>
         {t("admin_word_category_form.submit", "Create category")}

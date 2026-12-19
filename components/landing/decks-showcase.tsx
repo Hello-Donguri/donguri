@@ -13,6 +13,7 @@ import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { DonguriAvatar } from "@/components/icons/DonguriAvatar";
 import type { Outfit } from "@/lib/levels";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 export type DeckLevelKey = "beginner" | "intermediate" | "advanced" | "expert";
 
@@ -188,11 +189,30 @@ const LEVEL_STARTS = [0, 0.04, 0.42, 0.82];
 
 // Each level's colour: its step on the staircase, and the big disc behind
 // the cards. Written out in full so Tailwind finds them.
-const LEVEL_COLOUR: Record<DeckLevelKey, { soft: string; solid: string; disc: string }> = {
-  beginner: { soft: "bg-matcha-soft text-matcha-dark", solid: "bg-matcha text-washi", disc: "bg-matcha-soft" },
-  intermediate: { soft: "bg-ai-soft text-ai-dark", solid: "bg-ai text-washi", disc: "bg-ai-soft" },
-  advanced: { soft: "bg-sakura-soft text-sakura-dark", solid: "bg-sakura text-washi", disc: "bg-sakura-soft" },
-  expert: { soft: "bg-kin/25 text-acorn", solid: "bg-kin text-ink-on-light", disc: "bg-kin/25" },
+const LEVEL_COLOUR: Record<
+  DeckLevelKey,
+  { soft: string; solid: string; disc: string }
+> = {
+  beginner: {
+    soft: "bg-matcha-soft text-matcha-dark",
+    solid: "bg-matcha text-washi",
+    disc: "bg-matcha-soft",
+  },
+  intermediate: {
+    soft: "bg-ai-soft text-ai-dark",
+    solid: "bg-ai text-washi",
+    disc: "bg-ai-soft",
+  },
+  advanced: {
+    soft: "bg-sakura-soft text-sakura-dark",
+    solid: "bg-sakura text-washi",
+    disc: "bg-sakura-soft",
+  },
+  expert: {
+    soft: "bg-kin/25 text-acorn",
+    solid: "bg-kin text-ink-on-light",
+    disc: "bg-kin/25",
+  },
 };
 
 // Where each level's label sits around the hand of cards, clockwise from
@@ -286,24 +306,29 @@ export function DecksShowcase({ labels }: { labels: DecksLabels }) {
         <div
           className={cn(
             "overflow-hidden px-6",
-            reduceMotion ? "py-20 sm:py-24" : "sticky top-0 flex h-svh items-center",
+            reduceMotion
+              ? "py-20 sm:py-24"
+              : "sticky top-0 flex h-svh items-center",
           )}
         >
           <div className="mx-auto grid w-full max-w-6xl items-center gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12">
             <div className="text-center lg:text-left">
-              <p className="font-nunito text-sm font-extrabold uppercase tracking-[0.16em] text-acorn">
+              <Text variant="section" as="p" className="font-nunito font-extrabold tracking-[0.16em] text-acorn">
                 {labels.eyebrow}
-              </p>
-              <h2 className="mt-3 font-nunito text-4xl font-black tracking-tight text-sumi text-balance sm:text-5xl">
+              </Text>
+              <Text variant="display" className="mt-3 text-balance">
                 {labels.heading}
-              </h2>
-              <p className="mx-auto mt-3 max-w-md text-lg text-sumi-soft text-pretty max-sm:hidden max-lg:[@media(max-height:820px)]:hidden lg:mx-0">
+              </Text>
+              <Text variant="lead" className="mx-auto mt-3 max-w-md text-pretty max-sm:hidden max-lg:[@media(max-height:820px)]:hidden lg:mx-0">
                 {labels.body}
-              </p>
+              </Text>
 
               {/* Donguri, dressing up a little more at every level. */}
               <div className="relative mx-auto mt-6 h-24 w-24 sm:h-32 sm:w-32 lg:mx-0">
-                <span aria-hidden className="absolute inset-x-3 bottom-0 h-4 rounded-full bg-sumi/10" />
+                <span
+                  aria-hidden
+                  className="absolute inset-x-3 bottom-0 h-4 rounded-full bg-sumi/10"
+                />
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.div
                     key={level}
@@ -313,7 +338,10 @@ export function DecksShowcase({ labels }: { labels: DecksLabels }) {
                     transition={{ type: "spring", stiffness: 300, damping: 13 }}
                     className="relative"
                   >
-                    <DonguriAvatar outfit={OUTFIT[level]} className="h-auto w-full" />
+                    <DonguriAvatar
+                      outfit={OUTFIT[level]}
+                      className="h-auto w-full"
+                    />
                   </motion.div>
                 </AnimatePresence>
               </div>
@@ -322,7 +350,11 @@ export function DecksShowcase({ labels }: { labels: DecksLabels }) {
             {/* The hand of cards, over a disc in the level's colour. */}
             <div className="relative flex h-[22rem] items-center justify-center sm:h-[28rem]">
               {/* The four levels, one at each corner — the current one pops. */}
-              <div role="tablist" aria-label={labels.eyebrow} className="contents">
+              <div
+                role="tablist"
+                aria-label={labels.eyebrow}
+                className="contents"
+              >
                 {LEVELS.map((key, index) => {
                   const active = key === level;
                   return (
@@ -332,28 +364,47 @@ export function DecksShowcase({ labels }: { labels: DecksLabels }) {
                       role="tab"
                       aria-selected={active}
                       onClick={() => pick(key)}
-                      animate={{ scale: active ? 1.12 : 0.88, rotate: active ? (index % 2 ? 4 : -4) : 0 }}
+                      animate={{
+                        scale: active ? 1.12 : 0.88,
+                        rotate: active ? (index % 2 ? 4 : -4) : 0,
+                      }}
                       whileHover={{ scale: active ? 1.16 : 0.96 }}
-                      transition={{ type: "spring", stiffness: 420, damping: 12 }}
+                      transition={{
+                        type: "spring",
+                        stiffness: 420,
+                        damping: 12,
+                      }}
                       className={cn(
                         "absolute z-20 flex cursor-pointer flex-col items-center rounded-2xl px-3.5 py-2 transition-colors duration-300 sm:px-4 sm:py-2.5",
                         CORNER[index],
-                        active ? cn(LEVEL_COLOUR[key].solid, "shadow-lg") : cn(LEVEL_COLOUR[key].soft, "opacity-70 shadow-sm"),
+                        active
+                          ? cn(LEVEL_COLOUR[key].solid, "shadow-lg")
+                          : cn(LEVEL_COLOUR[key].soft, "opacity-70 shadow-sm"),
                       )}
                     >
                       <span className="font-nunito text-sm leading-tight font-black sm:text-base">
                         {labels.levels[key].name}
                       </span>
-                      <span className="text-[10px] font-bold opacity-80 sm:text-[11px]">{labels.levels[key].cefr}</span>
+                      <span className="text-[10px] font-bold opacity-80 sm:text-[11px]">
+                        {labels.levels[key].cefr}
+                      </span>
                       {active &&
                         SPARKS.map((spark, sparkIndex) => (
                           <motion.span
                             key={`${key}-${sparkIndex}`}
                             aria-hidden
                             initial={{ x: 0, y: 0, opacity: 1, scale: 0.4 }}
-                            animate={{ x: spark.x, y: spark.y * (index >= 2 ? -1 : 1), opacity: 0, scale: 1 }}
+                            animate={{
+                              x: spark.x,
+                              y: spark.y * (index >= 2 ? -1 : 1),
+                              opacity: 0,
+                              scale: 1,
+                            }}
                             transition={{ duration: 0.7, ease: "easeOut" }}
-                            className={cn("pointer-events-none absolute top-1/2 left-1/2 h-2.5 w-2.5 rounded-full", spark.className)}
+                            className={cn(
+                              "pointer-events-none absolute top-1/2 left-1/2 h-2.5 w-2.5 rounded-full",
+                              spark.className,
+                            )}
                           />
                         ))}
                     </motion.button>
@@ -377,7 +428,13 @@ export function DecksShowcase({ labels }: { labels: DecksLabels }) {
                       key={deck.id}
                       // Dealt in from the deck (down and to the right),
                       // thrown away up and to the left.
-                      initial={{ x: "70%", y: 160, rotate: 40, scale: 0.6, opacity: 0 }}
+                      initial={{
+                        x: "70%",
+                        y: 160,
+                        rotate: 40,
+                        scale: 0.6,
+                        opacity: 0,
+                      }}
                       animate={{
                         x: `${(index - 1) * spread}%`,
                         y: fan.y,
@@ -385,9 +442,26 @@ export function DecksShowcase({ labels }: { labels: DecksLabels }) {
                         scale: 1,
                         opacity: 1,
                       }}
-                      exit={{ x: "-90%", y: -220, rotate: -35, scale: 0.7, opacity: 0, transition: { duration: 0.35 } }}
-                      transition={{ type: "spring", stiffness: 170, damping: 17, delay: 0.1 + index * 0.12 }}
-                      whileHover={{ y: fan.y - 18, rotate: 0, scale: 1.04, zIndex: 10 }}
+                      exit={{
+                        x: "-90%",
+                        y: -220,
+                        rotate: -35,
+                        scale: 0.7,
+                        opacity: 0,
+                        transition: { duration: 0.35 },
+                      }}
+                      transition={{
+                        type: "spring",
+                        stiffness: 170,
+                        damping: 17,
+                        delay: 0.1 + index * 0.12,
+                      }}
+                      whileHover={{
+                        y: fan.y - 18,
+                        rotate: 0,
+                        scale: 1.04,
+                        zIndex: 10,
+                      }}
                       style={{ zIndex: fan.z }}
                       className="absolute w-60 sm:w-72"
                     >
@@ -472,26 +546,23 @@ function MockDeckCard({
               {deck.tag}
             </span>
           </div>
-          <h3
-            className={cn(
-              "mt-1.5 font-nunito text-lg font-bold leading-snug",
-              textClass,
-            )}
+          <Text variant="h3"
+            className={cn("mt-1.5 leading-snug", textClass)}
           >
             {deck.title}
-          </h3>
-          <p
-            className={cn("mt-1 line-clamp-2 text-sm leading-snug", mutedClass)}
+          </Text>
+          <Text variant="small"
+            className={cn("mt-1 line-clamp-2 leading-snug", mutedClass)}
           >
             {labels.descriptions[deck.id]}
-          </p>
+          </Text>
         </div>
       </div>
 
       <div className="mt-auto">
-        <p className={cn("text-xs font-semibold", mutedClass)}>
+        <Text variant="caption" className={cn("font-semibold", mutedClass)}>
           {labels.wordsLabel.replace("{{count}}", String(deck.words))}
-        </p>
+        </Text>
         <div
           className={cn(
             "mt-2 h-2 w-full overflow-hidden rounded-full border",

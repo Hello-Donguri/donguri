@@ -5,6 +5,7 @@ import { updateProfile } from "@/lib/actions/profile";
 import { TextareaField } from "@/components/ui/textarea";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 type ProfileFormProps = {
   donguriConfigText: string;
@@ -26,7 +27,7 @@ export function ProfileForm({ donguriConfigText }: ProfileFormProps) {
         errors={state?.errors?.donguriConfig}
       />
       {state?.message && (
-        <p className={`text-sm ${state.success ? "text-matcha-dark" : "text-shu"}`}>{state.message}</p>
+        <Text variant="small" tone={state.success ? "success" : "danger"}>{state.message}</Text>
       )}
       <SubmitButton pending={pending} pendingText={t("profile_form.saving", "Saving…")}>
         {t("profile_form.save_changes", "Save changes")}

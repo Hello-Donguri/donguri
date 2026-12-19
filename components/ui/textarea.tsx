@@ -1,3 +1,5 @@
+import { Text } from "@/components/ui/text";
+
 type TextareaFieldProps = {
   label: string;
   name: string;
@@ -33,9 +35,9 @@ export function TextareaField({
         className="rounded-lg border border-sumi/15 bg-washi px-4 py-2.5 text-sumi placeholder:text-sumi-soft/50 outline-none transition focus:border-ai focus:ring-2 focus:ring-ai-soft"
       />
       {errors?.map((error) => (
-        <p key={error} className="text-sm text-shu">
+        <Text variant="small" tone="danger" key={error}>
           {error}
-        </p>
+        </Text>
       ))}
     </div>
   );

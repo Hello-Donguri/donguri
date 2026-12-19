@@ -7,6 +7,7 @@ import { BadgeTooltip } from "@/components/badges/badge-tooltip";
 import { useLocale, useTranslations } from "@/components/i18n/locale-provider";
 import type { EarnedBadge, LockedBadge } from "@/lib/badges";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // How many earned badges fit in the row before "See all", by default.
 const MAX_IN_ROW = 5;
@@ -84,15 +85,15 @@ export function CourseBadges({
       >
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-card-border bg-washi/95 px-6 py-4 backdrop-blur">
           <div>
-            <h2 className="font-nunito text-xl font-extrabold text-sumi">
+            <Text variant="h2" className="font-extrabold">
               {t("badges.your_badges", "Your badges")}
-            </h2>
-            <p className="text-sm text-sumi-soft">
+            </Text>
+            <Text variant="small">
               {t("badges.earned_of", "{{earned}} of {{total}} earned", {
                 earned: earned.length,
                 total: earned.length + locked.length,
               })}
-            </p>
+            </Text>
           </div>
           <button
             type="button"
@@ -107,9 +108,9 @@ export function CourseBadges({
         <div className="flex flex-col gap-6 p-6">
           {earned.length > 0 && (
             <section>
-              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-sumi-soft">
+              <Text variant="eyebrow" as="h3" className="mb-3">
                 {t("badges.earned", "Earned")}
-              </h3>
+              </Text>
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {earned.map((badge) => (
                   <li key={badge.id}>
@@ -121,9 +122,9 @@ export function CourseBadges({
           )}
           {locked.length > 0 && (
             <section>
-              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-sumi-soft">
+              <Text variant="eyebrow" as="h3" className="mb-3">
                 {t("badges.still_to_earn", "Still to earn")}
-              </h3>
+              </Text>
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {locked.map((badge) => (
                   <li key={badge.id}>

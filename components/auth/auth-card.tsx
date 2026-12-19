@@ -4,6 +4,7 @@ import { LanguageSelector } from "@/components/i18n/language-selector";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { FallingLeaf } from "@/components/landing/falling-leaf";
 import PeeringDonguriAcorn from "@/components/auth/peering-donguri";
+import { Text } from "@/components/ui/text";
 
 type AuthCardProps = {
   title: string;
@@ -43,7 +44,7 @@ export function AuthCard({ title, subtitle, children, footer }: AuthCardProps) {
         </div>
       </div>
       {footer && (
-        <p className="mt-6 text-sm text-sumi-soft">
+        <Text variant="small" className="mt-6">
           {footer.text}{" "}
           <Link
             href={footer.href}
@@ -51,7 +52,7 @@ export function AuthCard({ title, subtitle, children, footer }: AuthCardProps) {
           >
             {footer.linkText}
           </Link>
-        </p>
+        </Text>
       )}
     </div>
   );

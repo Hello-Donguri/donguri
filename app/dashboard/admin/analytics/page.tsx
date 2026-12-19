@@ -12,9 +12,10 @@ import {
 } from "@/lib/admin-analytics";
 import { AnalyticsChart, type ChartSeries } from "@/components/admin/analytics-chart";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
-import { PageTitle, PageSubtitle, sectionHeadingClass } from "@/components/ui/page-heading";
+import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { getTranslator } from "@/lib/i18n/server";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 export const metadata: Metadata = {
   title: "Analytics — Donguri",
@@ -277,13 +278,13 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
             <Mini label={t("admin_analytics.wau", "Last 7 days")} value={number.format(data.wau)} />
             <Mini label={t("admin_analytics.mau", "Last 30 days")} value={number.format(data.mau)} />
           </dl>
-          <p className="mt-2 text-xs text-sumi-soft">
+          <Text variant="caption" className="mt-2">
             {t(
               "admin_analytics.stickiness",
               "Active learners. {{value}} of this month's learners studied today.",
               { value: share(data.dau, data.mau) },
             )}
-          </p>
+          </Text>
           <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-card-border pt-4 text-center sm:grid-cols-4">
             <Mini label={t("admin_analytics.accounts", "Accounts")} value={number.format(totals.accounts)} />
             <Mini
@@ -509,7 +510,7 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className={cn(sectionHeadingClass, "mb-3")}>{title}</h2>
+      <Text variant="section" className="mb-3">{title}</Text>
       {children}
     </section>
   );
@@ -518,7 +519,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="rounded-2xl border border-card-border bg-washi-soft p-4 sm:p-5">
-      <h3 className="mb-3 font-semibold text-sumi">{title}</h3>
+      <Text variant="title" className="mb-3">{title}</Text>
       {children}
     </section>
   );
@@ -527,9 +528,9 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="rounded-2xl border border-card-border bg-washi-soft p-4">
-      <p className="text-sm text-sumi-soft">{label}</p>
-      <p className="mt-1 text-2xl font-extrabold tabular-nums text-sumi">{value}</p>
-      {note && <p className="mt-1 text-xs text-sumi-soft">{note}</p>}
+      <Text variant="small">{label}</Text>
+      <Text variant="lead" tone="default" className="mt-1 text-2xl font-extrabold tabular-nums">{value}</Text>
+      {note && <Text variant="caption" className="mt-1">{note}</Text>}
     </div>
   );
 }
@@ -539,7 +540,7 @@ function Mini({ label, value, note }: { label: string; value: string; note?: str
     <div>
       <dd className="text-xl font-bold tabular-nums text-sumi">{value}</dd>
       <dt className="text-xs text-sumi-soft">{label}</dt>
-      {note && <p className="text-[11px] text-sumi-soft">{note}</p>}
+      {note && <Text variant="micro">{note}</Text>}
     </div>
   );
 }
@@ -590,5 +591,5 @@ function Num({ children }: { children: ReactNode }) {
 }
 
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-2xl border border-dashed border-card-border p-4 text-sm text-sumi-soft">{children}</p>;
+  return <Text variant="small" className="rounded-2xl border border-dashed border-card-border p-4">{children}</Text>;
 }

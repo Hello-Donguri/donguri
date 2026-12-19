@@ -9,6 +9,7 @@ import { useTranslations } from "@/components/i18n/locale-provider";
 import type { LanguageDeckSummary } from "@/lib/definitions";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
 
 // The deck library's Explore tab: pick a level, see its core decks (the
 // main ones for that level) as a list, then the extra decks to explore
@@ -83,7 +84,7 @@ export function DeckExplore({
   const extra = shown.filter((deck) => deck.tier === "extra");
 
   if (decks.length === 0) {
-    return <p className="text-sumi-soft">{t("deck_list.no_decks", "No decks yet — check back soon.")}</p>;
+    return <Text variant="body" tone="muted">{t("deck_list.no_decks", "No decks yet — check back soon.")}</Text>;
   }
 
   return (
@@ -115,27 +116,27 @@ export function DeckExplore({
       <div className="border-t border-card-border" />
 
       {search && shown.length === 0 && (
-        <p className="text-sumi-soft">{t("deck_list.no_matches", "No decks match “{{query}}”.", { query })}</p>
+        <Text variant="body" tone="muted">{t("deck_list.no_matches", "No decks match “{{query}}”.", { query })}</Text>
       )}
 
       {(core.length > 0 || (!search && extra.length === 0)) && (
         <section>
-          <h3 className="font-nunito text-xl font-bold text-sumi">
+          <Text variant="h2" as="h3">
             {search
               ? t("deck_explore.core_heading", "Essential learning")
               : showChips
                 ? t("deck_explore.core_heading_level", "{{level}} — Essential learning", { level: levelLabel(level) })
                 : t("deck_explore.core_heading", "Essential learning")}
-          </h3>
-          <p className="mt-1 text-sm text-sumi-soft">
+          </Text>
+          <Text variant="small" className="mt-1">
             {showChips
               ? t("deck_explore.core_subtitle_level", "Core decks for this level.")
               : t("deck_explore.core_subtitle", "Core decks to build on.")}
-          </p>
+          </Text>
           {core.length === 0 ? (
-            <p className="mt-3 rounded-2xl border border-dashed border-card-border p-4 text-sm text-sumi-soft">
+            <Text variant="small" className="mt-3 rounded-2xl border border-dashed border-card-border p-4">
               {t("deck_explore.no_core", "No core decks at this level yet.")}
-            </p>
+            </Text>
           ) : (
             deckGrid(core)
           )}
@@ -144,10 +145,10 @@ export function DeckExplore({
 
       {extra.length > 0 && (
         <section>
-          <h3 className="font-nunito text-xl font-bold text-sumi">{t("deck_explore.extra_heading", "Explore more")}</h3>
-          <p className="mt-1 text-sm text-sumi-soft">
+          <Text variant="h2" as="h3">{t("deck_explore.extra_heading", "Explore more")}</Text>
+          <Text variant="small" className="mt-1">
             {t("deck_explore.extra_subtitle", "Optional decks to expand your vocabulary.")}
-          </p>
+          </Text>
           {deckGrid(extra)}
         </section>
       )}
@@ -258,7 +259,7 @@ function LibraryDeckCard({
           {deck.title}
         </span>
       </button>
-      {contents.length > 0 && <p className="mt-1 text-sm text-sumi-soft">{contents.join(" · ")}</p>}
+      {contents.length > 0 && <Text variant="small" className="mt-1">{contents.join(" · ")}</Text>}
 
       {deck.learntWords > 0 ? (
         <>
@@ -272,12 +273,12 @@ function LibraryDeckCard({
           >
             <div className="h-full rounded-full bg-matcha transition-[width]" style={{ width: `${percent}%` }} />
           </div>
-          <p className="mt-1.5 text-sm text-sumi-soft">
+          <Text variant="small" className="mt-1.5">
             {t("deck_card.percent_complete", "{{n}}% complete", { n: percent })}
-          </p>
+          </Text>
         </>
       ) : (
-        deck.subheading && <p className="mt-1 text-sm text-sumi-soft">{deck.subheading}</p>
+        deck.subheading && <Text variant="small" className="mt-1">{deck.subheading}</Text>
       )}
 
       <div className="mt-auto pt-3">

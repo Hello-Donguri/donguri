@@ -6,6 +6,7 @@ import { CourseCard } from "@/components/dashboard/course-card";
 import { UnenrollButton } from "@/components/dashboard/unenroll-button";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 export const metadata: Metadata = {
   title: "Courses — Donguri",
@@ -46,9 +47,9 @@ export default async function CoursesPage() {
 
       {enrolled.length > 0 && (
         <section className="flex flex-col gap-4">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-sumi-soft">
+          <Text variant="section">
             {t("courses_page.your_courses", "Your courses")}
-          </h2>
+          </Text>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {enrolled.map((course, index) => (
               // Outside the card, which is a link as a whole.
@@ -65,9 +66,9 @@ export default async function CoursesPage() {
 
       {available.length > 0 && (
         <section className="flex flex-col gap-4">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-sumi-soft">
+          <Text variant="section">
             {t("courses_page.more_courses", "More courses")}
-          </h2>
+          </Text>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {available.map((course, index) => (
               // Carries on the colour sequence from the enrolled cards.

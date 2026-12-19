@@ -3,6 +3,7 @@ import { badgeGoal } from "@/lib/badge-metrics";
 import type { BadgeView } from "@/lib/badges";
 import type { TFunction } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/config";
+import { Text } from "@/components/ui/text";
 
 // One badge card — earned in full colour, with a hanko-style stamp of the
 // day it was earned, or locked: greyed out with the learner's progress
@@ -32,10 +33,10 @@ export function BadgeTile({
       <div className="flex h-full flex-col items-center rounded-2xl border border-card-border bg-raised p-4 text-center shadow-sm">
         {/* eslint-disable-next-line @next/next/no-img-element -- an admin-uploaded bunny.net image. */}
         <img src={badge.imageUrl} alt="" className="h-20 w-20 object-contain drop-shadow" />
-        <p className="mt-2 font-semibold leading-snug text-sumi">{badge.name}</p>
-        <p className="mt-0.5 text-xs text-sumi-soft">{goal}</p>
+        <Text variant="body" className="mt-2 font-semibold leading-snug">{badge.name}</Text>
+        <Text variant="caption" className="mt-0.5">{goal}</Text>
         {awardedAt && (
-          <p className="mt-auto pt-3">
+          <Text variant="body" tone="inherit" className="mt-auto pt-3">
             <time
               dateTime={awardedAt.toISOString()}
               className="inline-block -rotate-3 rounded-md border-[3px] border-double border-shu/70 px-2 py-0.5 font-nunito text-[11px] font-extrabold tracking-wide text-shu"
@@ -51,7 +52,7 @@ export function BadgeTile({
                 }).format(awardedAt),
               })}
             </time>
-          </p>
+          </Text>
         )}
       </div>
     );
@@ -67,8 +68,8 @@ export function BadgeTile({
           <Lock aria-hidden className="h-3.5 w-3.5" />
         </span>
       </span>
-      <p className="mt-2 font-semibold leading-snug text-sumi-soft">{badge.name}</p>
-      <p className="mt-0.5 text-xs text-sumi-soft">{goal}</p>
+      <Text variant="body" tone="muted" className="mt-2 font-semibold leading-snug">{badge.name}</Text>
+      <Text variant="caption" className="mt-0.5">{goal}</Text>
       <div
         role="progressbar"
         aria-valuemin={0}
@@ -79,7 +80,7 @@ export function BadgeTile({
       >
         <span className="block h-full rounded-full bg-matcha" style={{ width: `${percent}%` }} />
       </div>
-      <p className="mt-3 text-[11px] tabular-nums text-sumi-soft">
+      <Text variant="micro" className="mt-3 tabular-nums">
         {badge.timescale === "day"
           ? t("badges.best_day", "Best day: {{progress}} / {{target}}", {
               progress,
@@ -91,7 +92,7 @@ export function BadgeTile({
                 target: badge.threshold,
               })
             : `${progress} / ${badge.threshold}`}
-      </p>
+      </Text>
     </div>
   );
 }

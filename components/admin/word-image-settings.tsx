@@ -36,6 +36,7 @@ import {
 } from "@/lib/word-image-models";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // What the single-word image window (GenerateWordImage) and the course
 // page's batch window (BatchWordImages) share: the settings — characters,
@@ -342,9 +343,9 @@ export function CharacterPicker({
         })}
       </div>
       {value.length === 0 && (
-        <p className="text-xs text-sumi-soft">
+        <Text variant="caption">
           {t("admin_category_words.no_characters", "No characters — just the word, drawn in the style of the cheese picture.")}
-        </p>
+        </Text>
       )}
     </fieldset>
   );
@@ -432,12 +433,12 @@ export function RecommendedModelsNote({ settings, disabled }: { settings: WordIm
     <div className="flex items-start gap-2 rounded-xl border border-ai/30 bg-ai-soft px-3 py-2 text-xs text-sumi">
       <Lightbulb aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ai-dark" />
       <div className="flex min-w-0 flex-col gap-1.5">
-        <p>
+        <Text variant="body" tone="inherit">
           {t(
             "admin_category_words.models_recommendation",
             "Use GPT Image 2 on Low quality and GPT-6.2 Sol for the ChatGPT SVG — good enough for tracing, for a fraction of the cost.",
           )}
-        </p>
+        </Text>
         <button
           type="button"
           onClick={settings.useRecommended}

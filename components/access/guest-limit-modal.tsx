@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getTranslator } from "@/lib/i18n/server";
 import { FREE_GRAMMAR_LIMIT, FREE_VOCAB_LIMIT } from "@/lib/access";
+import { Text } from "@/components/ui/text";
 
 // Over the course page once a guest has learnt the starter words (see
 // lib/access.ts): to carry on they have to sign up, or log in — there's
@@ -30,15 +31,15 @@ export async function GuestLimitModal() {
       <div className="relative flex w-full max-w-md flex-col items-center rounded-3xl bg-raised px-6 pt-9 pb-7 text-center shadow-2xl sm:px-8">
         <Image src="/images/mascot.png" alt="" width={1224} height={1285} className="profile-bob h-24 w-auto" />
 
-        <h2 id="guest-limit-title" className="mt-4 font-nunito text-2xl font-extrabold text-sumi text-balance">
+        <Text variant="h1" as="h2" id="guest-limit-title" className="mt-4 text-balance">
           {t("guest_banner.nearly_out_title", "Sign up to get more words")}
-        </h2>
-        <p className="mt-2 text-sm text-sumi-soft text-pretty">
+        </Text>
+        <Text variant="small" className="mt-2 text-pretty">
           {t(
             "guest_limit_modal.starter_body",
             "Nice work on your first three words! Create a free account to keep them and carry on learning.",
           )}
-        </p>
+        </Text>
 
         <ul className="mt-5 flex flex-col gap-2 text-left text-sm text-sumi">
           {perks.map((perk) => (
@@ -54,12 +55,12 @@ export async function GuestLimitModal() {
         <Button href="/signup" size="lg" fullWidth className="mt-7">
           {t("limit.guest_cta", "Sign up free")}
         </Button>
-        <p className="mt-4 text-xs text-sumi-soft">
+        <Text variant="caption" className="mt-4">
           {t("limit.have_account", "Already have an account?")}{" "}
           <Link href="/login" className="font-semibold text-ai-dark underline-offset-2 hover:underline">
             {t("nav.log_in", "Log in")}
           </Link>
-        </p>
+        </Text>
       </div>
     </div>
   );

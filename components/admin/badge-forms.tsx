@@ -20,6 +20,7 @@ import {
   type BadgeMetric,
   type BadgeTimescale,
 } from "@/lib/badge-metrics";
+import { Text } from "@/components/ui/text";
 
 const IMAGE_ACCEPT = "image/webp,image/png,image/jpeg,image/svg+xml";
 
@@ -179,7 +180,7 @@ export function CreateBadgeForm({ courses }: { courses: { id: string; title: str
       </label>
 
       {state?.message && (
-        <p className={`text-sm ${state.success ? "text-matcha-dark" : "text-shu"}`}>{state.message}</p>
+        <Text variant="small" tone={state.success ? "success" : "danger"}>{state.message}</Text>
       )}
       <SubmitButton pending={pending} pendingText={t("admin_create_category.creating", "Creating…")}>
         {t("admin_badges.create", "Create badge")}
@@ -239,7 +240,7 @@ export function EditBadgeForm({ badge }: EditBadgeFormProps) {
 
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-sumi-soft">
+          <Text variant="small">
             <span className="font-medium text-sumi">
               {badgeGoal(badge.metric, badge.threshold, t, badge.timescale)}
             </span>{" "}
@@ -251,7 +252,7 @@ export function EditBadgeForm({ badge }: EditBadgeFormProps) {
             {badge.awardExisting
               ? t("admin_badges.existing_on", "given to existing users")
               : t("admin_badges.existing_off", "new achievers only")}
-          </p>
+          </Text>
           <VisibilityToggle
             active={badge.active}
             toggleAction={setBadgeActive.bind(null, badge.id)}
@@ -302,14 +303,14 @@ export function EditBadgeForm({ badge }: EditBadgeFormProps) {
         />
 
         {(state?.message || state?.errors) && (
-          <p className={`text-sm ${state.success ? "text-matcha-dark" : "text-shu"}`}>
+          <Text variant="small" tone={state.success ? "success" : "danger"}>
             {state.message ??
               [
                 ...(state.errors?.name ?? []),
                 ...(state.errors?.threshold ?? []),
                 ...(state.errors?.xpReward ?? []),
               ].join(" ")}
-          </p>
+          </Text>
         )}
         <div className="flex gap-2">
           <SubmitButton pending={pending} pendingText={t("common.saving", "Saving…")}>

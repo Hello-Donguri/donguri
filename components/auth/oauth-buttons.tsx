@@ -4,6 +4,7 @@ import { useFormStatus } from "react-dom";
 import { signInWithOAuth, type OAuthProvider } from "@/lib/actions/auth";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 // "Continue with LINE" is hidden for now — flip this to bring it back.
 const SHOW_LINE = false;
@@ -32,9 +33,9 @@ export function OAuthButtons({ error }: { error?: boolean }) {
         </ProviderForm>
       )}
       {error && (
-        <p className="text-sm text-shu">
+        <Text variant="small" tone="danger">
           {t("auth.oauth_error", "Couldn't sign you in. Please try again.")}
-        </p>
+        </Text>
       )}
       <div className="my-2 flex items-center gap-3 text-xs text-sumi-soft">
         <span className="h-px flex-1 bg-card-border" />

@@ -48,6 +48,7 @@ import {
   useScoreLabels,
 } from "@/components/vocab/conversation/conversation-parts";
 import { ConversationReportCard } from "@/components/vocab/conversation/conversation-report";
+import { Text } from "@/components/ui/text";
 
 // The daily challenge's conversation (version 2, on trial): one longer
 // chat a day with Charles around a topic and a few learnt words to work in
@@ -125,15 +126,15 @@ export function ConversationChallenge({
           <StartCard courseSlug={courseSlug} plan={plan} factCount={facts.length} starting={starting} onStart={() => start()} />
         ) : (
           <div className="flex flex-col items-center gap-4 rounded-3xl border border-card-border bg-washi-soft px-6 py-16 text-center">
-            <p className="max-w-sm text-sm text-sumi-soft">
+            <Text variant="small" className="max-w-sm">
               {t("daily_challenge.nothing_learnt", "Learn some words first to unlock the daily challenge.")}
-            </p>
+            </Text>
             <Button href={`/dashboard/courses/${courseSlug}/learn`}>
               {t("daily_challenge.start_learning", "Start learning")}
             </Button>
           </div>
         )}
-        {error && <p role="alert" className="text-sm text-shu">{error}</p>}
+        {error && <Text variant="small" tone="danger" role="alert">{error}</Text>}
       </div>
     );
   }
@@ -171,7 +172,7 @@ export function ConversationChallenge({
           </>
         }
       />
-      {error && <p role="alert" className="text-sm text-shu">{error}</p>}
+      {error && <Text variant="small" tone="danger" role="alert">{error}</Text>}
     </div>
   );
 }
@@ -200,25 +201,25 @@ function StartCard({
       <div className="flex items-start gap-4">
         <CharlesAvatar className="h-14 w-14" />
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-xs font-semibold uppercase tracking-wide text-matcha-dark">
+          <Text variant="eyebrow" tone="success">
             {plan.topic
               ? t("conversation.topic", "Today's topic: {{topic}}", { topic: plan.topic })
               : t("conversation.topic_mixed", "Today: a bit of everything")}
-          </p>
-          <h2 className="font-nunito text-2xl font-bold text-sumi">
+          </Text>
+          <Text variant="h1" as="h2" className="font-bold">
             {t("conversation.start_title", "Charles wants to catch up")}
-          </h2>
-          <p className="text-sumi-soft">
+          </Text>
+          <Text variant="body" tone="muted">
             {t(
               "conversation.start_body",
               "A quick five-message chat, like texting a friend. Try to use these words when they fit — they don't all have to come up.",
             )}
-          </p>
+          </Text>
         </div>
       </div>
 
       <div>
-        <h3 className="text-sm font-semibold text-sumi">{t("conversation.words_today", "Words to try using")}</h3>
+        <Text variant="title" className="text-sm">{t("conversation.words_today", "Words to try using")}</Text>
         <ul className="mt-2 grid gap-2 sm:grid-cols-2">
           {plan.targets.map((target) => (
             <li
@@ -437,12 +438,12 @@ function ConversationChat({
         <header className="flex items-center gap-3 border-b border-card-border bg-washi px-4 py-3">
           <CharlesAvatar className="h-11 w-11" />
           <div className="flex min-w-0 flex-1 flex-col">
-            <p translate="no" className="font-semibold leading-tight text-sumi">
+            <Text variant="body" translate="no" className="font-semibold leading-tight">
               Charles Duck
-            </p>
-            <p className={cn("text-xs", replying ? "text-ai" : "text-sumi-soft")}>
+            </Text>
+            <Text variant="caption" className={cn(replying ? "text-ai" : "text-sumi-soft")}>
               {replying ? t("daily_challenge.typing", "Typing…") : plan.topic ?? t("daily_challenge.online", "Online now")}
-            </p>
+            </Text>
           </div>
           {!finished && (
             <span
@@ -505,13 +506,10 @@ function ConversationChat({
                   <div className={cn("flex items-end gap-2", isUser && "justify-end")}>
                   {!isUser && <CharlesAvatar />}
                   <div className={cn("flex max-w-[80%] flex-col gap-1", isUser ? "items-end" : "items-start")}>
-                    <p
-                      className={cn(
-                        "rounded-[1.25rem] px-4 py-2.5 text-[0.95rem] leading-snug shadow-sm",
-                        isUser
+                    <Text variant="micro"
+                      className={cn("rounded-[1.25rem] px-4 py-2.5 text-[0.95rem] leading-snug shadow-sm", isUser
                           ? "rounded-br-md whitespace-pre-line bg-ai text-washi"
-                          : "rounded-bl-md bg-washi text-sumi ring-1 ring-card-border",
-                      )}
+                          : "rounded-bl-md bg-washi text-sumi ring-1 ring-card-border")}
                     >
                       {isUser ? turn.text : <GlossedText text={turn.text} glosses={turn.glosses} />}
                       {!isUser && turn.romanization && (
@@ -524,7 +522,7 @@ function ConversationChat({
                           {turn.translation}
                         </span>
                       )}
-                    </p>
+                    </Text>
                     <div className={cn("flex items-center gap-2 px-1.5 text-[11px] text-sumi-soft", isUser && "flex-row-reverse")}>
                       <time dateTime={turn.at}>{timeFormat.format(new Date(turn.at))}</time>
                       {!isUser && turn.translation && (
@@ -588,7 +586,7 @@ function ConversationChat({
                   className="flex items-end gap-2"
                 >
                   <CharlesAvatar />
-                  <p
+                  <Text variant="body" tone="inherit"
                     className="flex items-center gap-1 rounded-[1.25rem] rounded-bl-md bg-washi px-4 py-3.5 shadow-sm ring-1 ring-card-border"
                     aria-label={t("daily_challenge.typing", "Typing…")}
                   >
@@ -599,7 +597,7 @@ function ConversationChat({
                         style={{ animationDelay: `${delay}ms` }}
                       />
                     ))}
-                  </p>
+                  </Text>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -607,9 +605,9 @@ function ConversationChat({
         </MotionConfig>
 
         {error && (
-          <p role="alert" className="border-t border-shu/20 bg-shu/10 px-4 py-2 text-sm text-shu">
+          <Text variant="small" tone="danger" role="alert" className="border-t border-shu/20 bg-shu/10 px-4 py-2">
             {error}
-          </p>
+          </Text>
         )}
 
         {!finished && reachedEnd && (
@@ -782,11 +780,8 @@ function FeedbackBubble({
           tone,
         )}
       />
-      <p
-        className={cn(
-          "flex items-center gap-1.5 text-xs font-semibold",
-          check.verdict === "great" ? "text-matcha-dark" : check.verdict === "good" ? "text-sumi" : "text-acorn",
-        )}
+      <Text variant="caption"
+        className={cn("flex items-center gap-1.5 font-semibold", check.verdict === "great" ? "text-matcha-dark" : check.verdict === "good" ? "text-sumi" : "text-acorn")}
       >
         {check.verdict === "great" ? <Check aria-hidden className="h-3.5 w-3.5" /> : <Sparkles aria-hidden className="h-3.5 w-3.5" />}
         {label}
@@ -797,18 +792,18 @@ function FeedbackBubble({
               : t("conversation.words_used", "+{{n}} words", { n: check.uses.length })}
           </span>
         )}
-      </p>
+      </Text>
       {check.note && <BilingualText en={check.note} ja={check.noteJa} className="mt-1.5 text-sumi" />}
       {check.better && (
         <div className="mt-2 rounded-xl bg-matcha-soft px-3 py-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-matcha-dark">
+          <Text variant="eyebrow" tone="success" className="text-[11px]">
             {t("conversation.more_natural", "More natural")}
-          </p>
-          <p lang={targetLanguage} className="font-medium text-sumi">
+          </Text>
+          <Text variant="body" lang={targetLanguage} className="font-medium">
             {check.better}
-          </p>
-          {check.betterRomanization && <p className="text-xs text-sumi-soft">{check.betterRomanization}</p>}
-          {check.betterTranslation && <p className="text-xs text-sumi-soft">{check.betterTranslation}</p>}
+          </Text>
+          {check.betterRomanization && <Text variant="caption">{check.betterRomanization}</Text>}
+          {check.betterTranslation && <Text variant="caption">{check.betterTranslation}</Text>}
           <SaveSentenceButton
             className="mt-1 -ml-2"
             courseSlug={courseSlug}
@@ -934,14 +929,14 @@ function TargetsCard({
   return (
     <section className="rounded-3xl border border-card-border bg-washi p-5 shadow-sm">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-semibold text-sumi">{t("conversation.todays_words", "Today's words")}</h2>
+        <Text variant="h3" as="h2" className="font-semibold">{t("conversation.todays_words", "Today's words")}</Text>
         <span className="text-sm tabular-nums text-sumi-soft">
           {t("conversation.used_count", "{{used}} of {{total}} used", { used, total: plan.targets.length })}
         </span>
       </div>
-      <p className="mt-1 text-sm text-sumi-soft">
+      <Text variant="small" className="mt-1">
         {t("conversation.targets_hint", "Use them when they fit. They don't all have to come up.")}
-      </p>
+      </Text>
       <ul className="mt-3 flex flex-col gap-2">
         {plan.targets.map((target, index) => {
           const status = statuses[index];
@@ -1008,7 +1003,7 @@ function HelpCard({
     <section className="rounded-3xl border border-kin/30 bg-kin/10 p-5">
       <div className="flex items-center gap-3">
         <LifeBuoy aria-hidden className="h-5 w-5 shrink-0 text-kin" />
-        <h2 className="flex-1 font-semibold text-sumi">{t("conversation.stuck", "Stuck?")}</h2>
+        <Text variant="title" as="h2" className="flex-1">{t("conversation.stuck", "Stuck?")}</Text>
         <span className="flex gap-1" aria-label={t("conversation.help_step", "Help step {{n}} of {{max}}", { n: step, max: HELP_STEPS })}>
           {Array.from({ length: HELP_STEPS }, (_, i) => (
             <span key={i} className={cn("h-1.5 w-4 rounded-full", i < step ? "bg-kin" : "bg-sumi/10")} />
@@ -1018,7 +1013,7 @@ function HelpCard({
 
       {help && (
         <div className="mt-3 flex flex-col gap-2">
-          {help.text && <p className="text-sm text-sumi">{help.text}</p>}
+          {help.text && <Text variant="small" tone="default">{help.text}</Text>}
           {help.options.map((option) => (
             <button
               key={option.text}
@@ -1033,7 +1028,7 @@ function HelpCard({
           ))}
         </div>
       )}
-      {failed && <p className="mt-2 text-sm text-shu">{t("conversation.help_failed", "Couldn't get help just now.")}</p>}
+      {failed && <Text variant="small" tone="danger" className="mt-2">{t("conversation.help_failed", "Couldn't get help just now.")}</Text>}
 
       {!atTop && (
         <button
@@ -1053,9 +1048,9 @@ function HelpCard({
                   : t("conversation.help_example", "Show me an example")}
         </button>
       )}
-      <p className="mt-2 text-xs text-sumi-soft">
+      <Text variant="caption" className="mt-2">
         {t("conversation.help_note", "Each step of help takes a little off your XP.")}
-      </p>
+      </Text>
     </section>
   );
 }
@@ -1089,9 +1084,9 @@ function MemoryCard({
         <ChevronDown aria-hidden className="h-4 w-4 text-sumi-soft transition-transform group-open:rotate-180" />
       </summary>
       <div className="border-t border-card-border px-5 pb-5 pt-3">
-        <p className="text-xs text-sumi-soft">
+        <Text variant="caption">
           {t("conversation.remembers_hint", "Small things from your chats, so he can ask how they went. Remove anything you'd rather he forgot.")}
-        </p>
+        </Text>
         <ul className="mt-2 flex flex-col gap-1">
           {facts.map((fact) => (
             <li key={fact.id} className="flex items-center gap-2 text-sm text-sumi">

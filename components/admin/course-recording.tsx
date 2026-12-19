@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { loadCourseRecordingItems } from "@/lib/actions/course-recording";
 import type { RecordingItem } from "@/lib/definitions";
+import { Text } from "@/components/ui/text";
 
 // Recording words and sentences from every live and upcoming deck in the
 // course at once (test decks left out), shuffled together — the same
@@ -31,17 +32,17 @@ export function CourseRecording({ courseSlug, courseTitle }: { courseSlug: strin
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-card-border bg-washi-soft p-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h2 className="flex items-center gap-1.5 font-semibold text-sumi">
+        <Text variant="title" as="h2" className="flex items-center gap-1.5">
           <Mic aria-hidden className="h-4 w-4 text-sumi-soft" />
           {t("course_recording.heading", "Record across the course")}
-        </h2>
-        <p className="mt-0.5 text-sm text-sumi-soft">
+        </Text>
+        <Text variant="small" className="mt-0.5">
           {t(
             "course_recording.description",
             "Words and sentences from every live and upcoming deck, shuffled together. Test decks are left out.",
           )}
-        </p>
-        {error && <p className="mt-1 text-sm text-shu-dark">{error}</p>}
+        </Text>
+        {error && <Text variant="small" className="mt-1 text-shu-dark">{error}</Text>}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         {items === null ? (
@@ -50,7 +51,7 @@ export function CourseRecording({ courseSlug, courseTitle }: { courseSlug: strin
             {t("course_recording.load", "Start recording")}
           </Button>
         ) : items.length === 0 ? (
-          <p className="text-sm text-sumi-soft">{t("course_recording.empty", "Nothing to record yet.")}</p>
+          <Text variant="small">{t("course_recording.empty", "Nothing to record yet.")}</Text>
         ) : (
           <>
             <RecordDeckAudio items={items} voice="female" deckTitle={title} />

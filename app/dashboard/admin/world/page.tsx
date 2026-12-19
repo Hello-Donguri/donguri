@@ -10,6 +10,7 @@ import { VisibilityToggle } from "@/components/ui/visibility-toggle";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 export const metadata: Metadata = {
   title: "World map — Donguri",
@@ -51,9 +52,9 @@ export default async function AdminWorldPage() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex flex-col gap-3">
           {countries.length === 0 && (
-            <p className="rounded-2xl border border-dashed border-card-border p-6 text-center text-sumi-soft">
+            <Text variant="body" tone="muted" className="rounded-2xl border border-dashed border-card-border p-6 text-center">
               {t("admin_world.none", "No countries yet — add the first one.")}
-            </p>
+            </Text>
           )}
           {countries.map((country) => (
             <div
@@ -86,11 +87,11 @@ export default async function AdminWorldPage() {
 
         <div className="flex flex-col gap-6 lg:sticky lg:top-6">
           <div className="rounded-2xl border border-card-border bg-washi-soft p-6">
-            <h2 className="mb-4 font-semibold text-sumi">{t("admin_world.new_country", "New country")}</h2>
+            <Text variant="title" as="h2" className="mb-4">{t("admin_world.new_country", "New country")}</Text>
             <CreateWorldCountryForm options={options} />
           </div>
           <div className="rounded-2xl border border-card-border bg-washi-soft p-6">
-            <h2 className="mb-4 font-semibold text-sumi">{t("admin_world.room", "Room")}</h2>
+            <Text variant="title" as="h2" className="mb-4">{t("admin_world.room", "Room")}</Text>
             <RoomBackgroundForm currentUrl={backgroundUrl} />
           </div>
         </div>

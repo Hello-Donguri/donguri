@@ -5,6 +5,7 @@ import { updateName } from "@/lib/actions/profile";
 import { TextField } from "@/components/ui/text-field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 export function NameForm({ firstName, lastName }: { firstName: string; lastName: string }) {
   const t = useTranslations();
@@ -27,7 +28,7 @@ export function NameForm({ firstName, lastName }: { firstName: string; lastName:
         errors={state?.errors?.lastName}
       />
       {state?.message && (
-        <p className={`text-sm ${state.success ? "text-matcha-dark" : "text-shu"}`}>{state.message}</p>
+        <Text variant="small" tone={state.success ? "success" : "danger"}>{state.message}</Text>
       )}
       <SubmitButton pending={pending} pendingText={t("profile_form.saving", "Saving…")}>
         {t("profile_form.save_changes", "Save changes")}

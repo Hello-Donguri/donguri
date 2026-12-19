@@ -7,7 +7,8 @@ import { useTranslations } from "@/components/i18n/locale-provider";
 import type { LanguageDeckSummary } from "@/lib/definitions";
 import { getContrastTextClass } from "@/lib/utils";
 import { ArrowRight, X } from "lucide-react";
-import { sectionHeadingClass } from "@/components/ui/page-heading";
+import { Text } from "@/components/ui/text";
+import { cn } from "@/lib/utils";
 
 // Lets other parts of the page (e.g. the Learn card once the active decks
 // run dry) open the Find a deck dialog without lifting its state up.
@@ -110,9 +111,9 @@ export function FindDeckModal({
         className="flex flex-col gap-4 rounded-3xl border border-card-border bg-washi-soft p-4 sm:p-5"
       >
         <div className="flex w-full items-center justify-between gap-3">
-          <h2 className={sectionHeadingClass}>
+          <Text variant="section">
             {t("find_deck.your_active_decks", "Your active decks")}
-          </h2>
+          </Text>
           <button
             type="button"
             onClick={openDialog}
@@ -134,12 +135,12 @@ export function FindDeckModal({
             </div>
           ) : (
             <div className="flex min-h-28 items-center justify-center rounded-2xl border border-dashed border-card-border bg-washi px-6 text-center shadow-sm">
-              <p className="max-w-xs text-sm text-sumi-soft">
+              <Text variant="small" className="max-w-xs">
                 {t(
                   "find_deck.no_active",
                   "No decks active yet — browse decks to activate one.",
                 )}
-              </p>
+              </Text>
             </div>
           )}
         </div>
@@ -159,9 +160,9 @@ export function FindDeckModal({
             and Browse tabs doesn't resize the dialog around a shorter list. */}
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between px-6 pb-2 pt-6">
-            <h2 className="font-nunito text-2xl font-bold text-sumi">
+            <Text variant="h1" as="h2" className="font-bold">
               {t("find_deck.library_title", "Deck library")}
-            </h2>
+            </Text>
             <button
               type="button"
               onClick={closeDialog}
@@ -265,30 +266,29 @@ function DeckCard({ deck }: { deck: LanguageDeckSummary }) {
             ))}
           </div>
 
-          <h3
-            className={`mt-1.5 font-nunito text-lg font-bold leading-snug ${textClass}`}
-          >
+          <Text variant="h3" className={cn("mt-1.5 leading-snug", textClass)}>
             {deck.title}
-          </h3>
+          </Text>
 
           {deck.description && (
-            <p
-              className={`mt-1 line-clamp-2 text-sm leading-snug ${mutedTextClass}`}
+            <Text
+              variant="small"
+              className={cn("mt-1 line-clamp-2 leading-snug", mutedTextClass)}
             >
               {deck.description}
-            </p>
+            </Text>
           )}
         </div>
       </div>
 
       <div>
         <div className="flex items-center justify-between gap-3">
-          <p className={`text-xs font-semibold ${mutedTextClass}`}>
+          <Text variant="caption" className={cn("font-semibold", mutedTextClass)}>
             {t("deck_list.words_learnt", "{{learnt}} / {{total}} words learnt", {
               learnt: deck.learntWords,
               total: deck.totalWords,
             })}
-          </p>
+          </Text>
           <span className={`text-xs font-bold ${textClass}`}>
             {learntPercent}%
           </span>

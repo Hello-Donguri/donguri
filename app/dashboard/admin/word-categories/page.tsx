@@ -5,6 +5,7 @@ import { EditWordCategoryForm } from "@/components/admin/edit-word-category-form
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 export const metadata: Metadata = {
   title: "Word categories — Donguri",
@@ -35,9 +36,9 @@ export default async function WordCategoriesPage() {
 
       <div className="flex flex-col gap-3">
         {categories.length === 0 && (
-          <p className="text-sumi-soft">
+          <Text variant="body" tone="muted">
             {t("admin_word_categories.no_categories", "No categories yet.")}
-          </p>
+          </Text>
         )}
         {categories.map((category) => (
           <EditWordCategoryForm key={category.id} category={category} />
@@ -45,9 +46,9 @@ export default async function WordCategoriesPage() {
       </div>
 
       <div className="max-w-sm rounded-2xl border border-card-border bg-washi-soft p-8">
-        <h2 className="mb-4 font-semibold text-sumi">
+        <Text variant="title" as="h2" className="mb-4">
           {t("admin_word_categories.new_category", "New category")}
-        </h2>
+        </Text>
         <CreateWordCategoryForm />
       </div>
     </div>

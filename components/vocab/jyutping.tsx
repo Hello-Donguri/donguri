@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // Cantonese tones as Chao pitch contours (5 = highest, 1 = lowest): where
 // each tone starts and ends. Drives both the per-word contour chart and
@@ -547,12 +548,12 @@ export const JyutpingInput = ({
       </div>
 
       {showHint && (
-        <p className="mt-1.5 text-center text-xs text-sumi-soft">
+        <Text variant="caption" className="mt-1.5 text-center">
           {t(
             "jyutping.hint",
             "Press space after each syllable to pick its tone, or type the number.",
           )}
-        </p>
+        </Text>
       )}
 
       {picker && (
@@ -561,11 +562,11 @@ export const JyutpingInput = ({
             placement === "above" ? "bottom-full mb-2" : "top-16"
           }`}
         >
-          <p className="mb-2 text-center text-xs text-sumi-soft">
+          <Text variant="caption" className="mb-2 text-center">
             {t("jyutping.pick_tone", "Which tone is “{{syllable}}”?", {
               syllable: picker.syllable,
             })}
-          </p>
+          </Text>
           <ul
             id={listId}
             role="listbox"

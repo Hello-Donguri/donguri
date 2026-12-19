@@ -6,6 +6,7 @@ import { getCourseHome, getCourseTitle, hasDailyChallengeCap, requireMember } fr
 import { getConversationPage } from "@/lib/conversation";
 import { ConversationChallenge } from "@/components/vocab/conversation/conversation-challenge";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -63,12 +64,12 @@ export default async function DailyChallengePage({ params }: PageProps) {
               話
             </span>
             <div className="flex flex-col gap-0.5">
-              <h1 className="text-2xl font-bold text-sumi sm:text-3xl">
+              <Text variant="h1" className="font-bold sm:text-3xl">
                 {t("conversation.title", "Chat with Charles")}
-              </h1>
-              <p className="text-sm text-sumi-soft">
+              </Text>
+              <Text variant="small">
                 {t("conversation.subtitle", "Today's conversation, built from the words you've learnt.")}
-              </p>
+              </Text>
             </div>
           </div>
         }

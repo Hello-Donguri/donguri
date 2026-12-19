@@ -3,6 +3,7 @@
 import { SelectField } from "@/components/ui/select";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { DECK_LEVELS, deckLevelLabel, type DeckTier } from "@/lib/options";
+import { Text } from "@/components/ui/text";
 
 // Where a deck sits in the learners' deck library (its Explore tab): core
 // or extra, and the levels it's listed under — any number of them. Shared
@@ -52,16 +53,16 @@ export function DeckPlacementFields({
             </label>
           ))}
         </div>
-        <p className="text-xs text-sumi-soft">
+        <Text variant="caption">
           {t(
             "admin_deck_placement.levels_hint",
             "Tick every level it suits — it's listed under each. With none ticked it's listed under “Other”.",
           )}
-        </p>
+        </Text>
         {errors?.levels?.map((error) => (
-          <p key={error} className="text-sm text-shu">
+          <Text variant="small" tone="danger" key={error}>
             {error}
-          </p>
+          </Text>
         ))}
       </fieldset>
     </>

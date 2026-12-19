@@ -2,6 +2,7 @@
 
 import { TextField } from "@/components/ui/text-field";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 // Shared by the sign-up form and /onboarding — the two places a username is
 // chosen. The hint's "can't be changed" is enforced server-side (see
@@ -19,12 +20,12 @@ export function UsernameField({ errors }: { errors?: string[] }) {
         placeholder="yuki_t"
         errors={errors}
       />
-      <p className="text-xs text-sumi-soft">
+      <Text variant="caption">
         {t(
           "auth.username_hint",
           "Shown on leaderboards. 3–20 letters, numbers or underscores — you can't change it later.",
         )}
-      </p>
+      </Text>
     </div>
   );
 }

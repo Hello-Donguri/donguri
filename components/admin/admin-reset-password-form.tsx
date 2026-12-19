@@ -5,6 +5,7 @@ import { adminResetPassword } from "@/lib/actions/admin";
 import { TextField } from "@/components/ui/text-field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 export function AdminResetPasswordForm() {
   const t = useTranslations();
@@ -29,9 +30,9 @@ export function AdminResetPasswordForm() {
         errors={state?.errors?.password}
       />
       {state?.message && (
-        <p className={`text-sm ${state.success ? "text-matcha-dark" : "text-shu"}`}>
+        <Text variant="small" tone={state.success ? "success" : "danger"}>
           {state.message}
-        </p>
+        </Text>
       )}
       <SubmitButton pending={pending} pendingText={t("auth.updating", "Updating…")}>
         {t("admin_reset_password.submit", "Reset password")}

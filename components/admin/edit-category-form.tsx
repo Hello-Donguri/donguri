@@ -12,6 +12,7 @@ import { WordImage } from "@/components/ui/word-image";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import type { AdminCategoryDetail } from "@/lib/definitions";
 import { DeckPlacementFields } from "@/components/admin/deck-placement-fields";
+import { Text } from "@/components/ui/text";
 
 type EditCategoryFormProps = {
   category: AdminCategoryDetail;
@@ -101,7 +102,7 @@ export function EditCategoryForm({ category, currentCoverImageSrc, targetLanguag
         errors={state?.errors?.primaryColor}
       />
 
-      {state?.message && <p className="text-sm text-shu">{state.message}</p>}
+      {state?.message && <Text variant="small" tone="danger">{state.message}</Text>}
 
       <SubmitButton pending={pending} pendingText={t("common.saving", "Saving…")}>
         {t("admin_word_form.save_changes", "Save changes")}

@@ -4,6 +4,7 @@ import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { RecordingFlagList } from "@/components/admin/recording-flag-list";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 export const metadata: Metadata = {
   title: "Flagged for recording — Donguri",
@@ -37,9 +38,9 @@ export default async function RecordingFlagsPage() {
       </div>
 
       {flags.length === 0 ? (
-        <p className="rounded-2xl border border-card-border bg-washi-soft p-8 text-center text-sm text-sumi-soft">
+        <Text variant="small" className="rounded-2xl border border-card-border bg-washi-soft p-8 text-center">
           {t("admin_recording_flags.empty", "Nothing's flagged.")}
-        </p>
+        </Text>
       ) : (
         <RecordingFlagList flags={flags} t={t} />
       )}

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 type SectionProps = {
   id?: string;
@@ -95,9 +96,9 @@ export function SectionHeading({
         {heading}
       </Heading>
       {subtext && (
-        <p className={cn("mt-3 text-lg text-sumi-soft text-pretty", center && "max-w-2xl")}>
+        <Text variant="lead" className={cn("mt-3 text-pretty", center && "max-w-2xl")}>
           {subtext}
-        </p>
+        </Text>
       )}
     </div>
   );
@@ -124,8 +125,8 @@ export function FeatureList({ items, accent }: { items: FeatureItem[]; accent: A
             {item.icon}
           </span>
           <div>
-            <p className="font-semibold text-sumi">{item.title}</p>
-            <p className="mt-0.5 text-sm text-sumi-soft text-pretty">{item.body}</p>
+            <Text variant="body" className="font-semibold">{item.title}</Text>
+            <Text variant="small" className="mt-0.5 text-pretty">{item.body}</Text>
           </div>
         </li>
       ))}

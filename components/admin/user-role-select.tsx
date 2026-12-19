@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { setUserRole } from "@/lib/actions/admin";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import type { AssignableRole } from "@/lib/definitions";
+import { Text } from "@/components/ui/text";
 
 // One user's role on the admin users page: User or Tester, saved as soon as
 // it changes. Admins get a fixed label instead — their role is only ever
@@ -58,7 +59,7 @@ export function UserRoleSelect({
         <option value="tester">{t("admin_users.role_tester", "Tester")}</option>
       </select>
       {status && !pending && (
-        <p className={`text-xs ${status.ok ? "text-matcha-dark" : "text-shu"}`}>{status.message}</p>
+        <Text variant="caption" tone={status.ok ? "success" : "danger"}>{status.message}</Text>
       )}
     </div>
   );

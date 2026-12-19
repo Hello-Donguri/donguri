@@ -8,6 +8,7 @@ import { StreakChart } from "@/components/vocab/streak-chart";
 import { LeaderboardList } from "@/components/leaderboard/leaderboard-row";
 import type { Outfit } from "@/lib/levels";
 import type { DailyActivityCount, LeaderboardEntry } from "@/lib/definitions";
+import { Text } from "@/components/ui/text";
 
 export type ProgressLabels = {
   eyebrow: string;
@@ -112,15 +113,15 @@ export function ProgressShowcase({ labels }: { labels: ProgressLabels }) {
             variants={pop(0)}
             className="mx-auto max-w-2xl text-center"
           >
-            <p className="font-nunito text-sm font-extrabold uppercase tracking-[0.16em] text-acorn">
+            <Text variant="section" as="p" className="font-nunito font-extrabold tracking-[0.16em] text-acorn">
               {labels.eyebrow}
-            </p>
-            <h2 className="mt-3 font-nunito text-4xl font-black tracking-tight text-sumi text-balance sm:text-5xl">
+            </Text>
+            <Text variant="display" className="mt-3 text-balance">
               {labels.heading}
-            </h2>
-            <p className="mt-3 text-lg text-sumi-soft text-pretty">
+            </Text>
+            <Text variant="lead" className="mt-3 text-pretty">
               {labels.body}
-            </p>
+            </Text>
           </motion.div>
 
           <div className="mt-14 grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
@@ -235,12 +236,12 @@ export function ProgressShowcase({ labels }: { labels: ProgressLabels }) {
             />
             <div className="flex flex-col gap-6 rounded-3xl border border-card-border bg-raised p-6 shadow-lg sm:p-8 md:flex-row md:items-center">
               <div className="md:max-w-xs">
-                <h3 className="font-nunito text-2xl font-black text-sumi">
+                <Text variant="h1" as="h3" className="font-black">
                   {labels.outfitsTitle}
-                </h3>
-                <p className="mt-2 text-sm text-sumi-soft text-pretty">
+                </Text>
+                <Text variant="small" className="mt-2 text-pretty">
                   {labels.outfitsBody}
-                </p>
+                </Text>
 
                 <div className="mt-5">
                   <div className="flex justify-between text-xs font-bold text-sumi-soft">
@@ -332,10 +333,10 @@ function StatTile({
         {icon}
       </span>
       <div className="min-w-0">
-        <p className="text-2xl font-bold leading-none tabular-nums text-sumi">
+        <Text variant="lead" tone="default" className="text-2xl font-bold leading-none tabular-nums">
           {value}
-        </p>
-        <p className="mt-1 text-xs leading-tight text-sumi-soft">{label}</p>
+        </Text>
+        <Text variant="caption" className="mt-1 leading-tight">{label}</Text>
       </div>
     </div>
   );

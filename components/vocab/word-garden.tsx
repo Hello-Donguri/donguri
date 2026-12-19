@@ -2,6 +2,7 @@ import Image from "next/image";
 import type { StageLevel } from "@/lib/srs";
 import { LEVEL_STYLE } from "@/components/vocab/level-style";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 export type GardenLevel = {
   level: StageLevel;
@@ -49,12 +50,12 @@ export function WordGarden({
             className="profile-bob h-16 w-auto shrink-0 sm:h-20"
           />
           <div className="min-w-0">
-            <p className="font-nunito text-xs font-extrabold uppercase tracking-[0.16em] text-matcha-dark">{title}</p>
-            <p className="flex items-baseline gap-2">
+            <Text variant="eyebrow" tone="success" className="font-nunito font-extrabold tracking-[0.16em]">{title}</Text>
+            <Text variant="body" tone="inherit" className="flex items-baseline gap-2">
               <span className="font-nunito text-4xl leading-tight font-black tabular-nums text-sumi">{totalWords}</span>
               <span className="font-nunito text-sm font-bold text-sumi-soft">{totalLabel}</span>
-            </p>
-            <p className="text-sm text-sumi-soft text-pretty">{body}</p>
+            </Text>
+            <Text variant="small" className="text-pretty">{body}</Text>
           </div>
         </div>
 
@@ -108,7 +109,7 @@ export function WordGarden({
               );
             })}
           </ol>
-          <p className="mt-2 text-xs text-sumi-soft">{howItGrows}</p>
+          <Text variant="caption" className="mt-2">{howItGrows}</Text>
         </div>
       </div>
     </section>

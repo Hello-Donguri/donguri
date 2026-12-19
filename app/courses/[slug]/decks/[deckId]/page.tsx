@@ -7,6 +7,7 @@ import { LanguageSelector } from "@/components/i18n/language-selector";
 import { DeckPreview } from "@/components/vocab/deck-preview";
 import { getCourseLessonSlugs, getPublicDeckDetail, getSession } from "@/lib/dal";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 type PageProps = {
   params: Promise<{ slug: string; deckId: string }>;
@@ -83,20 +84,20 @@ export default async function PublicDeckPage({ params }: PageProps) {
       </header>
 
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-10 sm:px-6">
-        <p className="text-sm font-semibold uppercase tracking-[0.1em] text-sumi-soft">
+        <Text variant="section" as="p" className="tracking-[0.1em]">
           {course.title}
-        </p>
+        </Text>
 
         <DeckPreview deck={deck} t={t} titleAs="h1" lessonHrefs={lessonHrefs} />
 
         {!user && (
           <div className="flex flex-col items-start gap-3 rounded-2xl border border-card-border bg-washi-soft p-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-sumi-soft">
+            <Text variant="small">
               {t(
                 "public_deck.signup_pitch",
                 "Sign up for free to add this deck to your word list and start learning.",
               )}
-            </p>
+            </Text>
             <Button href="/signup" size="sm">
               {t("public_deck.start_learning", "Start learning")}
             </Button>

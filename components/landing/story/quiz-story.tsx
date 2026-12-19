@@ -4,6 +4,7 @@ import { motion, useTransform, type MotionValue } from "framer-motion";
 import { Check, Sparkles } from "lucide-react";
 import { ScrollStory, useStep, type StoryCopy } from "@/components/landing/story/scroll-story";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 export type QuizLabels = {
   quiz: string;
@@ -80,8 +81,8 @@ function QuizCard({ progress, labels }: { progress: MotionValue<number>; labels:
             {labels.quiz}
           </span>
           <div className="mt-4 rounded-3xl border border-card-border bg-washi-soft p-5 text-center">
-            <p className="text-xs font-medium uppercase tracking-wide text-sumi-soft">{labels.whatDoesThisMean}</p>
-            <p className="mt-2 font-nunito text-4xl font-extrabold text-sumi">noodles</p>
+            <Text variant="eyebrow" className="font-medium">{labels.whatDoesThisMean}</Text>
+            <Text variant="display" as="p" className="mt-2 font-extrabold tracking-normal sm:text-4xl">noodles</Text>
           </div>
 
           <div className="relative mt-4 grid grid-cols-2 gap-2.5">
@@ -122,11 +123,11 @@ function QuizCard({ progress, labels }: { progress: MotionValue<number>; labels:
 
           {/* As ClozeCard (components/vocab/session-ui.tsx) draws it. */}
           <div className="mt-4 rounded-3xl border border-card-border bg-washi-soft p-5 text-center shadow-sm">
-            <p className="text-xs font-medium uppercase tracking-wide text-sumi-soft">{labels.fillBlank}</p>
-            <p lang="ja" className="mt-2 text-sumi-soft">
+            <Text variant="eyebrow" className="font-medium">{labels.fillBlank}</Text>
+            <Text variant="body" tone="muted" lang="ja" className="mt-2">
               今日はお昼に<mark className="rounded-md bg-ai-soft px-1 font-semibold text-ai-dark">麺</mark>を食べました。
-            </p>
-            <p className="mt-2 text-xl font-semibold leading-relaxed text-sumi">
+            </Text>
+            <Text variant="lead" tone="default" className="mt-2 text-xl font-semibold leading-relaxed">
               I had
               <span className="relative mx-1.5 inline-block min-w-[2.5em] rounded-lg bg-ai-soft px-2 align-baseline text-ai-dark ring-2 ring-ai/50">
                 <motion.span
@@ -142,7 +143,7 @@ function QuizCard({ progress, labels }: { progress: MotionValue<number>; labels:
                 </motion.span>
               </span>
               for lunch today.
-            </p>
+            </Text>
           </div>
 
           {/* The answer box, focused — the test session's input. */}
@@ -173,7 +174,7 @@ function QuizCard({ progress, labels }: { progress: MotionValue<number>; labels:
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-matcha text-washi shadow-sm">
                 <Check aria-hidden className="h-6 w-6" strokeWidth={3} />
               </span>
-              <p className="text-lg font-bold">{labels.greatJob}</p>
+              <Text variant="lead" tone="inherit" className="font-bold">{labels.greatJob}</Text>
             </motion.div>
           </div>
         </motion.div>

@@ -7,6 +7,7 @@ import {
   type GreetingKey,
   type GreetingLine,
 } from "@/lib/course-greetings";
+import { Text } from "@/components/ui/text";
 
 // Hello, welcome, welcome back, or the time of day — at random.
 function pickGreeting(greetings: Record<GreetingKey, GreetingLine>): GreetingLine {
@@ -77,20 +78,20 @@ export const Greeting = async ({
         }
       >
         <div className="@container min-w-0">
-          <p
-            className="max-w-full font-nunito font-extrabold leading-[0.95] text-balance wrap-anywhere"
+          <Text variant="title" as="p" tone="inherit"
+            className="max-w-full font-extrabold leading-[0.95] text-balance wrap-anywhere"
             style={{ fontSize: greetingFontSize(greeting) }}
           >
             {greeting}
-          </p>
+          </Text>
 
           {romanization && (
-            <p className="mt-1.5 text-base font-semibold sm:text-lg">
+            <Text variant="body" tone="inherit" className="mt-1.5 text-base font-semibold sm:text-lg">
               <Jyutping text={romanization} />
-            </p>
+            </Text>
           )}
 
-          <p className="mt-2 text-base font-bold sm:text-lg text-sumi-soft">{motivation}</p>
+          <Text variant="body" tone="muted" className="mt-2 text-base font-bold sm:text-lg">{motivation}</Text>
 
           {children}
         </div>

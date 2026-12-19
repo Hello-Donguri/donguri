@@ -2,6 +2,7 @@ import { BadgeTile } from "@/components/badges/badge-tile";
 import type { EarnedBadge, LockedBadge } from "@/lib/badges";
 import type { TFunction } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/config";
+import { Text } from "@/components/ui/text";
 
 type BadgeShelfProps = {
   earned: EarnedBadge[];
@@ -19,15 +20,15 @@ export function BadgeShelf({ earned, locked, t, locale }: BadgeShelfProps) {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-sumi-soft">
+        <Text variant="section">
           {t("badges.your_badges", "Your badges")}
-        </h2>
-        <p className="text-sm text-sumi-soft">
+        </Text>
+        <Text variant="small">
           {t("badges.earned_of", "{{earned}} of {{total}} earned", {
             earned: earned.length,
             total: earned.length + locked.length,
           })}
-        </p>
+        </Text>
       </div>
 
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

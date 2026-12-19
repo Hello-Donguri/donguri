@@ -44,6 +44,7 @@ import { FlagButton } from "@/components/vocab/flag-button";
 import { formatXp } from "@/lib/levels";
 import { useAnswerSound } from "@/lib/use-answer-sound";
 import { useStudyTime } from "@/lib/study-time";
+import { Text } from "@/components/ui/text";
 
 type ReviewSessionProps = {
   quiz: QuizQuestion[];
@@ -418,12 +419,12 @@ const ReviewSessionQuestions = ({
           {t("review_session.review", "Review")}
         </span>
 
-        <p className="text-sm text-sumi-soft">
+        <Text variant="small">
           {t("review_session.word_progress", "Word {{current}} of {{total}}", {
             current: quizIndex + 1,
             total: quiz.length,
           })}
-        </p>
+        </Text>
 
         <ProgressDots current={quizIndex + 1} total={quiz.length} />
       </div>
@@ -498,7 +499,7 @@ const ReviewSessionQuestions = ({
                   className="mx-auto mb-6 max-h-64 w-full object-contain sm:max-h-72"
                 />
               )}
-              <p className="text-xs font-medium uppercase tracking-wide text-sumi-soft">
+              <Text variant="eyebrow" className="font-medium">
                 {question.kind === "multiple-choice"
                   ? question.direction === "translation-to-term"
                     ? t("test_session.what_does_this_mean", "What does this mean?")
@@ -508,9 +509,9 @@ const ReviewSessionQuestions = ({
                     : question.direction === "translation-to-term"
                       ? t("test_session.what_does_this_mean", "What does this mean?")
                       : t("test_session.type_the_word", "Type the word")}
-              </p>
+              </Text>
               <div className="mt-3 flex items-center justify-center gap-3">
-                <p className="font-nunito text-3xl font-black text-sumi capitalize">{question.prompt}</p>
+                <Text variant="h1" as="p" className="text-3xl font-black capitalize">{question.prompt}</Text>
 
                 {question.direction === "term-to-translation" && (
                   <SpeakButton
@@ -522,9 +523,9 @@ const ReviewSessionQuestions = ({
                 )}
               </div>
               {question.promptRomanization && (
-                <p className="mt-2 text-sm text-sumi-soft">
+                <Text variant="small" className="mt-2">
                   <Jyutping text={question.promptRomanization} />
-                </p>
+                </Text>
               )}
             </div>
           )}
@@ -622,38 +623,38 @@ const ReviewSessionQuestions = ({
                   />
                 </span>
               )}
-              <p className="font-semibold">
+              <Text variant="body" tone="inherit" className="font-semibold">
                 {feedback.correct
                   ? t("test_session.great_job", "Great job! You got it.")
                   : t("test_session.almost", "Almost! You'll get it next time.")}
-              </p>
+              </Text>
 
               {!feedback.correct && (
-                <p className="mt-1 text-sm">
+                <Text variant="small" tone="inherit" className="mt-1">
                   {t("test_session.correct_answer_is", "The correct answer is")}{" "}
                   <strong>
                     <Jyutping text={feedback.correctAnswer} />
                   </strong>
                   .
-                </p>
+                </Text>
               )}
 
               {feedback.correct && feedback.fullAnswer && (
-                <p className="mt-1 text-sm">
+                <Text variant="small" tone="inherit" className="mt-1">
                   {t("test_session.full_answer_is", "Just note the full answer:")}{" "}
                   <strong>{feedback.fullAnswer}</strong>
-                </p>
+                </Text>
               )}
 
               {feedback.correct && feedback.alternatives && feedback.alternatives.length > 1 && (
-                <p className="mt-1 text-sm">
+                <Text variant="small" tone="inherit" className="mt-1">
                   {t("test_session.either_is_fine", "Either answer is fine:")}{" "}
                   <strong>{feedback.alternatives.join(" / ")}</strong>
-                </p>
+                </Text>
               )}
 
               {feedback.retried && (
-                <p className="mt-1 text-sm">{retriedMessage(feedback.retried, t)}</p>
+                <Text variant="small" tone="inherit" className="mt-1">{retriedMessage(feedback.retried, t)}</Text>
               )}
             </div>
           )}
@@ -672,9 +673,9 @@ const ReviewSessionQuestions = ({
           )}
 
           {feedback && (
-            <p className="mt-2 hidden text-center text-xs text-sumi-soft/80 sm:block">
+            <Text variant="caption" className="mt-2 hidden text-center text-sumi-soft/80 sm:block">
               {t("learn_session.enter_hint", "or press Enter")}
-            </p>
+            </Text>
           )}
 
           {/* Wrong: the lesson, right here. Right: still a tap away. */}

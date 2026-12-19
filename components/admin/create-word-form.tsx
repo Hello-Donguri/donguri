@@ -13,6 +13,7 @@ import { WordAudioFields } from "@/components/admin/word-audio-fields";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { WORD_TYPES } from "@/lib/options";
 import type { WordCategoryOption } from "@/lib/definitions";
+import { Text } from "@/components/ui/text";
 
 type CreateWordFormProps = {
   languageDeckId: string;
@@ -30,7 +31,6 @@ const PATH_OPTIONS = [
   { value: "grammar", label: "Grammar point" },
 ];
 
-const sectionHeadingClass = "text-sm font-semibold uppercase tracking-wide text-sumi-soft";
 
 export function CreateWordForm({ languageDeckId, categories }: CreateWordFormProps) {
   const t = useTranslations();
@@ -69,7 +69,7 @@ export function CreateWordForm({ languageDeckId, categories }: CreateWordFormPro
       <input type="hidden" name="languageDeckId" value={languageDeckId} />
 
       <section className="flex flex-col gap-4">
-        <h2 className={sectionHeadingClass}>{t("admin_word_form.section_basics", "Basics")}</h2>
+        <Text variant="section">{t("admin_word_form.section_basics", "Basics")}</Text>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField label={t("admin_word_form.term", "Term")} name="term" errors={state?.errors?.term} />
           <TextField
@@ -126,7 +126,7 @@ export function CreateWordForm({ languageDeckId, categories }: CreateWordFormPro
       </section>
 
       <section className="flex flex-col gap-4 border-t border-sumi/10 pt-6">
-        <h2 className={sectionHeadingClass}>{t("admin_word_form.section_description", "Description")}</h2>
+        <Text variant="section">{t("admin_word_form.section_description", "Description")}</Text>
         <TextareaField
           label={t("admin_word_form.example_sentence", "Example sentence")}
           name="exampleSentence"
@@ -161,12 +161,12 @@ export function CreateWordForm({ languageDeckId, categories }: CreateWordFormPro
       </div>
 
       <section className="flex flex-col gap-4 border-t border-sumi/10 pt-6">
-        <h2 className={sectionHeadingClass}>{t("admin_word_form.section_audio", "Pronunciation")}</h2>
+        <Text variant="section">{t("admin_word_form.section_audio", "Pronunciation")}</Text>
         <WordAudioFields key={resetCount} errors={state?.errors} />
       </section>
 
       <section className="flex flex-col gap-4 border-t border-sumi/10 pt-6">
-        <h2 className={sectionHeadingClass}>{t("admin_word_form.section_image", "Image")}</h2>
+        <Text variant="section">{t("admin_word_form.section_image", "Image")}</Text>
         <div className="flex flex-wrap items-end gap-4">
           <div className="min-w-60 flex-1">
             <FileField
@@ -189,9 +189,9 @@ export function CreateWordForm({ languageDeckId, categories }: CreateWordFormPro
       </section>
 
       {state?.message && (
-        <p className={`text-sm ${state.success ? "text-matcha-dark" : "text-shu"}`}>
+        <Text variant="small" tone={state.success ? "success" : "danger"}>
           {state.message}
-        </p>
+        </Text>
       )}
 
       <SubmitButton pending={pending} pendingText={t("admin_word_form.adding", "Adding…")}>

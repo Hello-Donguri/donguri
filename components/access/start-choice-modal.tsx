@@ -9,6 +9,7 @@ import { openFindDeck } from "@/components/vocab/find-deck-modal";
 import { TOUR_CLOSED_EVENT, TOUR_EVENT } from "@/components/tour/app-tour";
 import { quickStart } from "@/lib/actions/courses";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // Over the course page for someone who learnt the starter words as a guest
 // and has just signed up (see getStarterStatus): how would they like to
@@ -88,12 +89,12 @@ export function StartChoiceModal({
 
             <Image src="/images/mascot.png" alt="" width={1224} height={1285} className="profile-bob h-24 w-auto" />
 
-            <h2 id="start-choice-title" className="mt-4 font-nunito text-2xl font-extrabold text-sumi text-balance">
+            <Text variant="h1" as="h2" id="start-choice-title" className="mt-4 text-balance">
               {t("start_choice.title", "You're all signed up!")}
-            </h2>
-            <p className="mt-2 text-sm text-sumi-soft text-pretty">
+            </Text>
+            <Text variant="small" className="mt-2 text-pretty">
               {t("start_choice.body", "Great work on your first three words. How would you like to carry on?")}
-            </p>
+            </Text>
 
             <div className="mt-6 flex w-full flex-col gap-2.5">
               <form

@@ -5,6 +5,7 @@ import { SelectField } from "@/components/ui/select";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { setNativeLanguage } from "@/lib/actions/profile";
 import { NATIVE_LANGUAGES, type NativeLanguage } from "@/lib/options";
+import { Text } from "@/components/ui/text";
 
 function useLanguageOptions() {
   const t = useTranslations();
@@ -78,7 +79,7 @@ export function NativeLanguageSetting({ initial }: { initial: NativeLanguage | n
         ))}
       </select>
       {saved && !pending && (
-        <p className="text-sm text-matcha-dark">{t("native_language.saved", "Saved.")}</p>
+        <Text variant="small" tone="success">{t("native_language.saved", "Saved.")}</Text>
       )}
     </div>
   );

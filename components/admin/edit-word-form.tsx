@@ -16,6 +16,7 @@ import { useTranslations } from "@/components/i18n/locale-provider";
 import type { LinkableWord } from "@/lib/dal";
 import { WORD_TYPES } from "@/lib/options";
 import type { AdminWordSummary, WordCategoryOption } from "@/lib/definitions";
+import { Text } from "@/components/ui/text";
 
 type EditWordFormProps = {
   word: AdminWordSummary;
@@ -36,7 +37,6 @@ const PATH_OPTIONS = [
   { value: "grammar", label: "Grammar point" },
 ];
 
-const sectionHeadingClass = "text-sm font-semibold uppercase tracking-wide text-sumi-soft";
 
 export function EditWordForm({ word, links, linkableWords, currentImageSrc, categories }: EditWordFormProps) {
   const t = useTranslations();
@@ -47,7 +47,7 @@ export function EditWordForm({ word, links, linkableWords, currentImageSrc, cate
       <input type="hidden" name="wordId" value={word.id} />
 
       <section className="flex flex-col gap-4">
-        <h2 className={sectionHeadingClass}>{t("admin_word_form.section_basics", "Basics")}</h2>
+        <Text variant="section">{t("admin_word_form.section_basics", "Basics")}</Text>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField
             label={t("admin_word_form.term", "Term")}
@@ -115,7 +115,7 @@ export function EditWordForm({ word, links, linkableWords, currentImageSrc, cate
       </section>
 
       <section className="flex flex-col gap-4 border-t border-sumi/10 pt-6">
-        <h2 className={sectionHeadingClass}>{t("admin_word_form.section_description", "Description")}</h2>
+        <Text variant="section">{t("admin_word_form.section_description", "Description")}</Text>
         <TextareaField
           label={t("admin_word_form.example_sentence", "Example sentence")}
           name="exampleSentence"
@@ -153,35 +153,35 @@ export function EditWordForm({ word, links, linkableWords, currentImageSrc, cate
       </div>
 
       <section className="flex flex-col gap-4 border-t border-sumi/10 pt-6">
-        <h2 className={sectionHeadingClass}>{t("admin_word_form.section_linked", "Linked words")}</h2>
+        <Text variant="section">{t("admin_word_form.section_linked", "Linked words")}</Text>
         <LinkedWordsPicker
           words={linkableWords}
           wordId={word.id}
           initialIds={links.linkedIds}
           errors={state?.errors?.linkedWords}
         />
-        <p className="-mt-2 text-sm text-sumi-soft">
+        <Text variant="small" className="-mt-2">
           {t(
             "admin_word_form.linked_words_help",
             "Words from this deck to learn around the same time. Once a learner learns one, the others come up in their next few words.",
           )}
-        </p>
+        </Text>
         {links.linkedFromTerms.length > 0 && (
-          <p className="text-sm text-sumi-soft">
+          <Text variant="small">
             {t("admin_word_form.linked_from", "Also linked from: {{terms}}", {
               terms: links.linkedFromTerms.join(", "),
             })}
-          </p>
+          </Text>
         )}
       </section>
 
       <section className="flex flex-col gap-4 border-t border-sumi/10 pt-6">
-        <h2 className={sectionHeadingClass}>{t("admin_word_form.section_audio", "Pronunciation")}</h2>
+        <Text variant="section">{t("admin_word_form.section_audio", "Pronunciation")}</Text>
         <WordAudioFields current={word.audio} errors={state?.errors} />
       </section>
 
       <section className="flex flex-col gap-4 border-t border-sumi/10 pt-6">
-        <h2 className={sectionHeadingClass}>{t("admin_word_form.section_image", "Image")}</h2>
+        <Text variant="section">{t("admin_word_form.section_image", "Image")}</Text>
         <div className="flex flex-wrap items-end gap-4">
           <div className="flex flex-col gap-1.5">
             <span className="text-sm font-medium text-sumi-soft">
@@ -204,7 +204,7 @@ export function EditWordForm({ word, links, linkableWords, currentImageSrc, cate
         </div>
       </section>
 
-      {state?.message && <p className="text-sm text-shu">{state.message}</p>}
+      {state?.message && <Text variant="small" tone="danger">{state.message}</Text>}
 
       <SubmitButton pending={pending} pendingText={t("common.saving", "Saving…")}>
         {t("admin_word_form.save_changes", "Save changes")}

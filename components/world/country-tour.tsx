@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Confetti } from "@/components/ui/confetti";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // A country's tour: its slides one at a time — an image and some text
 // each — then a last step to pick one of its items for the learner's room.
@@ -80,9 +81,9 @@ export function CountryTour({ tour, mapHref, roomHref }: { tour: Tour; mapHref: 
                 )}
                 <div className="flex flex-col gap-3 p-6 sm:p-8">
                   {slide.title && (
-                    <h2 className="font-nunito text-2xl font-black text-sumi sm:text-3xl">{slide.title}</h2>
+                    <Text variant="h1" as="h2" className="font-black sm:text-3xl">{slide.title}</Text>
                   )}
-                  {slide.body && <p className="whitespace-pre-line text-lg leading-relaxed text-sumi">{slide.body}</p>}
+                  {slide.body && <Text variant="lead" tone="default" className="whitespace-pre-line leading-relaxed">{slide.body}</Text>}
                 </div>
               </div>
             ) : (
@@ -165,10 +166,10 @@ function ItemPicker({
           {/* eslint-disable-next-line @next/next/no-img-element -- a bunny.net image. */}
           <img src={picked.imageUrl} alt="" className="h-32 w-32 object-contain" />
         </motion.div>
-        <h2 className="font-nunito text-2xl font-black text-sumi">
+        <Text variant="h1" as="h2" className="font-black">
           {t("world.picked_title", "{{name}} is yours!", { name: picked.name })}
-        </h2>
-        <p className="text-sumi-soft">{t("world.picked_body", "It's waiting for you in your room.")}</p>
+        </Text>
+        <Text variant="body" tone="muted">{t("world.picked_body", "It's waiting for you in your room.")}</Text>
         <div className="flex flex-wrap justify-center gap-3">
           <Button href={roomHref}>
             <Sofa aria-hidden className="h-4 w-4" />
@@ -190,12 +191,12 @@ function ItemPicker({
   return (
     <div className="flex flex-col gap-5 p-6 sm:p-8">
       <div className="text-center">
-        <h2 className="font-nunito text-2xl font-black text-sumi sm:text-3xl">
+        <Text variant="h1" as="h2" className="font-black sm:text-3xl">
           {left.length > 0
             ? t("world.pick_title", "Pick a souvenir")
             : t("world.all_collected_title", "You've collected everything!")}
-        </h2>
-        <p className="mt-1 text-sumi-soft">
+        </Text>
+        <Text variant="body" tone="muted" className="mt-1">
           {items.length === 0
             ? t("world.no_items", "There's nothing to pick here yet — come back soon.")
             : left.length > 0
@@ -203,7 +204,7 @@ function ItemPicker({
               : t("world.all_collected_body", "Every souvenir from {{country}} is in your room.", {
                   country,
                 })}
-        </p>
+        </Text>
       </div>
 
       {items.length > 0 && (
@@ -244,9 +245,9 @@ function ItemPicker({
       )}
 
       {failed && (
-        <p className="text-center text-sm text-shu">
+        <Text variant="small" tone="danger" className="text-center">
           {t("world.pick_failed", "That one can't be picked right now. Try another.")}
-        </p>
+        </Text>
       )}
 
       <div className="flex flex-wrap justify-center gap-3">

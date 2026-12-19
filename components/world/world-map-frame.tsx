@@ -8,6 +8,7 @@ import { Check } from "lucide-react";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import type { WorldMapCountry } from "@/lib/world";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 export type MapPin = WorldMapCountry & { x: number; y: number };
 
@@ -90,17 +91,17 @@ export function WorldMapFrame({
               className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-2xl bg-raised px-3 py-2 text-center shadow-lg"
               style={{ left: `${(hovered.x / width) * 100}%`, top: `calc(${(hovered.y / height) * 100}% - 2.25rem)` }}
             >
-              <p className="font-nunito font-black text-sumi">{hovered.name}</p>
-              <p className="text-xs text-sumi-soft">{progress(hovered)}</p>
+              <Text variant="title" as="p" className="font-black">{hovered.name}</Text>
+              <Text variant="caption">{progress(hovered)}</Text>
             </div>
           )}
         </div>
       </div>
 
       {pins.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-card-border p-6 text-center text-sumi-soft">
+        <Text variant="body" tone="muted" className="rounded-2xl border border-dashed border-card-border p-6 text-center">
           {t("world.no_countries", "No countries to visit yet — check back soon!")}
-        </p>
+        </Text>
       ) : (
         <ul className="flex flex-wrap gap-2">
           {[...pins]

@@ -27,6 +27,7 @@ import { refreshDashboardHeader } from "@/lib/actions/vocab";
 import type { AvatarItemView, Wardrobe as WardrobeData } from "@/lib/avatar";
 import { AVATAR_SLOTS, clashingSlots, sortOutfit, type AvatarLayer, type AvatarSlot, type Outfit } from "@/lib/levels";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // The wardrobe page (/dashboard/wardrobe), as a little dressing room: Donguri
 // centre stage on the left (sticky on wide screens), reacting to every
@@ -355,7 +356,7 @@ function ShareDialog({ open, version, onClose }: { open: boolean; version: strin
       className="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-3xl bg-washi p-5 text-sumi shadow-xl backdrop:bg-sumi/50"
     >
       <div className="flex items-center justify-between">
-        <h2 className="font-nunito text-lg font-bold">{t("wardrobe_studio.share_title", "Share your Donguri")}</h2>
+        <Text variant="h3" as="h2" tone="inherit">{t("wardrobe_studio.share_title", "Share your Donguri")}</Text>
         <button
           type="button"
           onClick={onClose}
@@ -365,17 +366,17 @@ function ShareDialog({ open, version, onClose }: { open: boolean; version: strin
           <X aria-hidden className="h-4 w-4" />
         </button>
       </div>
-      <p className="mt-1 text-sm text-sumi-soft">
+      <Text variant="small" className="mt-1">
         {t("wardrobe_studio.share_hint", "Story-sized, ready for Instagram.")}
-      </p>
+      </Text>
       <div className="mx-auto mt-4 flex aspect-[9/16] w-48 items-center justify-center overflow-hidden rounded-2xl border border-card-border bg-washi-soft">
         {ready ? (
           // eslint-disable-next-line @next/next/no-img-element -- a local object URL
           <img src={ready.url} alt={t("wardrobe_studio.share_preview", "Your Donguri, ready to share")} className="h-full w-full object-cover" />
         ) : failed ? (
-          <p className="px-4 text-center text-xs text-sumi-soft">
+          <Text variant="caption" className="px-4 text-center">
             {t("wardrobe_studio.share_failed", "Couldn't make the picture. Try again later.")}
-          </p>
+          </Text>
         ) : (
           <Loader2 aria-hidden className="h-6 w-6 animate-spin text-acorn" />
         )}
@@ -405,7 +406,7 @@ function ShareDialog({ open, version, onClose }: { open: boolean; version: strin
           <Download aria-hidden className="h-4 w-4" />
           {t("wardrobe_studio.share_save", "Save the picture")}
         </button>
-        {note && <p className="text-center text-xs text-sumi-soft">{note}</p>}
+        {note && <Text variant="caption" className="text-center">{note}</Text>}
       </div>
     </dialog>
   );
@@ -503,10 +504,10 @@ function DressingRoom({
           className="absolute inset-x-3 bottom-3 z-10 flex items-center gap-3 rounded-2xl border border-card-border bg-raised/95 p-3 shadow-sm"
         >
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-sumi">
+            <Text variant="small" tone="default" className="truncate font-bold">
               {t("wardrobe_studio.trying_on", "Trying on: {{name}}", { name: trial.item.name })}
-            </p>
-            <p className="text-xs text-sumi-soft">
+            </Text>
+            <Text variant="caption">
               {trial.kind === "locked"
                 ? t("wardrobe_studio.trial_locked", "Unlocks at Level {{level}}", { level: trial.item.level })
                 : picksLeft > 0
@@ -514,7 +515,7 @@ function DressingRoom({
                   : nextLevel
                     ? t("wardrobe_studio.trial_no_picks", "Your next pick comes at Level {{level}}", { level: nextLevel })
                     : t("wardrobe_studio.trial_no_picks_top", "No picks left")}
-            </p>
+            </Text>
           </div>
           {trial.kind === "reward" && (
             <button
@@ -716,13 +717,13 @@ export function WardrobeStudio({
       {/* Right: the collection. */}
       <div className="flex min-w-0 flex-col gap-6">
         <div className="flex items-end justify-between gap-3">
-          <h2 className="font-nunito text-2xl font-bold text-sumi">{t("wardrobe_studio.collection", "Your collection")}</h2>
-          <p className="text-sm text-sumi-soft">
+          <Text variant="h1" as="h2" className="font-bold">{t("wardrobe_studio.collection", "Your collection")}</Text>
+          <Text variant="small">
             {t("wardrobe_studio.collected", "{{owned}} of {{total}} collected", {
               owned: owned.length,
               total: Math.max(totalItems, owned.length),
             })}
-          </p>
+          </Text>
         </div>
 
         <div role="tablist" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
@@ -757,13 +758,13 @@ export function WardrobeStudio({
             )}
           >
             <div>
-              <h3 className="flex items-center gap-1.5 font-semibold text-sumi">
+              <Text variant="title" className="flex items-center gap-1.5">
                 <Sparkles aria-hidden className={cn("h-4 w-4", canPick ? "text-acorn" : "text-sumi-soft")} />
                 {canPick
                   ? t("wardrobe_studio.rewards", "Choose your reward")
                   : t("wardrobe_studio.unpicked", "Still to choose")}
-              </h3>
-              <p className="mt-0.5 text-xs text-sumi-soft">
+              </Text>
+              <Text variant="caption" className="mt-0.5">
                 {canPick
                   ? t(
                       "wardrobe_studio.rewards_hint",
@@ -777,7 +778,7 @@ export function WardrobeStudio({
                         { level: wardrobe.upcoming.level },
                       )
                     : t("wardrobe_studio.unpicked_hint_top", "From your levels so far, not picked yet. Tap to try them on.")}
-              </p>
+              </Text>
             </div>
             <ItemGrid>
               {visibleUnpicked.map((item) => (
@@ -793,7 +794,7 @@ export function WardrobeStudio({
         )}
 
         <section className="flex flex-col gap-3">
-          <p className="text-xs text-sumi-soft">{t("wardrobe_studio.owned_hint", "Try something on!")}</p>
+          <Text variant="caption">{t("wardrobe_studio.owned_hint", "Try something on!")}</Text>
           {visibleOwned.length > 0 ? (
             <ItemGrid>
               {visibleOwned.map((item) => (
@@ -809,7 +810,7 @@ export function WardrobeStudio({
               ))}
             </ItemGrid>
           ) : (
-            <p className="rounded-2xl border border-dashed border-card-border px-4 py-6 text-center text-sm text-sumi-soft">
+            <Text variant="small" className="rounded-2xl border border-dashed border-card-border px-4 py-6 text-center">
               {owned.length === 0
                 ? rewards.length > 0
                   ? t("wardrobe_studio.empty_choose", "Nothing here yet — choose your first item above.")
@@ -819,22 +820,22 @@ export function WardrobeStudio({
                       })
                     : t("wardrobe.empty", "No clothing yet — check back soon.")
                 : t("wardrobe_studio.empty_category", "Nothing of this kind yet.")}
-            </p>
+            </Text>
           )}
         </section>
 
         {wardrobe.upcoming && visibleUpcoming.length > 0 && (
           <section className="flex flex-col gap-3 border-t border-card-border pt-5">
             <div>
-              <h3 className="flex items-center gap-1.5 font-semibold text-sumi">
+              <Text variant="title" className="flex items-center gap-1.5">
                 <Lock aria-hidden className="h-4 w-4 text-sumi-soft" />
                 {t("wardrobe_studio.next_rewards", "Your next rewards")}
-              </h3>
-              <p className="mt-0.5 text-xs text-sumi-soft">
+              </Text>
+              <Text variant="caption" className="mt-0.5">
                 {t("wardrobe_studio.next_rewards_hint", "Reach Level {{level}} to choose one. Tap to try it on now.", {
                   level: wardrobe.upcoming.level,
                 })}
-              </p>
+              </Text>
             </div>
             <ItemGrid>
               {visibleUpcoming.map((item) => (
@@ -851,9 +852,9 @@ export function WardrobeStudio({
         )}
 
         {error && (
-          <p role="alert" className="text-center text-sm text-shu-dark">
+          <Text variant="small" role="alert" className="text-center text-shu-dark">
             {error}
-          </p>
+          </Text>
         )}
 
         {isAdmin && (
@@ -863,12 +864,12 @@ export function WardrobeStudio({
               {t("wardrobe_studio.developer", "Developer")}
             </summary>
             <div className="mt-2 flex max-w-xs flex-col gap-2 rounded-xl border border-dashed border-shu/30 p-3">
-              <p>
+              <Text variant="body" tone="inherit">
                 {t(
                   "wardrobe.reset_description",
                   "For testing: removes everything you own, gives back your picks and shows the level-up message again. Only affects your account.",
                 )}
-              </p>
+              </Text>
               <button
                 type="button"
                 onClick={reset}

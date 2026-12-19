@@ -56,6 +56,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // How many words are worked on together — a choice in the window — and how
 // many pictures or SVGs are made at once within a group.
@@ -183,7 +184,7 @@ function AutoCard({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <h3 className="truncate font-nunito text-base font-extrabold">{card.term}</h3>
+        <Text variant="title" tone="inherit" className="truncate text-base font-extrabold">{card.term}</Text>
         {card.status !== "saved" && (
           <button
             type="button"
@@ -228,12 +229,12 @@ function AutoCard({
           {(() => {
             const picked = card.ideas?.find((idea) => idea.scene === cleanCustomScene(card.scene));
             return picked?.sceneJa ? (
-              <p lang="ja" className="-mt-1 text-xs text-sumi-soft">
+              <Text variant="caption" lang="ja" className="-mt-1">
                 {picked.sceneJa}
-              </p>
+              </Text>
             ) : null;
           })()}
-          {card.ideasError && <p className="text-[11px] font-semibold text-shu-dark">{card.ideasError}</p>}
+          {card.ideasError && <Text variant="micro" className="font-semibold text-shu-dark">{card.ideasError}</Text>}
 
           <CharacterPicker
             value={card.characterIds}
@@ -332,9 +333,9 @@ function AutoCard({
                 compact
               />
             ) : (
-              <p className="flex h-full items-center justify-center p-3 text-center text-xs text-shu-dark">
+              <Text variant="caption" className="flex h-full items-center justify-center p-3 text-center text-shu-dark">
                 {card.error ?? t("admin_auto_images.no_picture", "No picture yet.")}
-              </p>
+              </Text>
             )}
             {working && shown && (
               <LoadingPicture
@@ -369,17 +370,17 @@ function AutoCard({
             )}
           </div>
 
-          {card.error && shown && !working && <p className="text-[11px] text-shu-dark">{card.error}</p>}
+          {card.error && shown && !working && <Text variant="micro" className="text-shu-dark">{card.error}</Text>}
           {tooBig && !working && (
-            <p className="text-[11px] text-shu-dark">
+            <Text variant="micro" className="text-shu-dark">
               {t("admin_auto_images.too_big", "Too big to use — redo the SVG or redraw the picture.")}
-            </p>
+            </Text>
           )}
 
-          <p className="line-clamp-2 text-[11px] text-sumi-soft" title={card.scene}>
+          <Text variant="micro" className="line-clamp-2" title={card.scene}>
             {card.scene || t("admin_auto_images.best_fit", "Best fit")}
             {characters.length > 0 && ` · ${characters.map((character) => character.name).join(", ")}`}
-          </p>
+          </Text>
 
           {card.status !== "saved" && !working && !card.skipped && (
             <div className="flex flex-wrap gap-1">
@@ -755,8 +756,8 @@ export function AutoWordImages({ words }: { words: AutoWord[] }) {
         <div className="flex flex-col gap-4 p-5">
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-col gap-0.5">
-              <h2 className="font-nunito text-lg font-extrabold">{t("admin_auto_images.title", "Auto images")}</h2>
-              <p className="text-xs text-sumi-soft">
+              <Text variant="h3" as="h2" tone="inherit" className="font-extrabold">{t("admin_auto_images.title", "Auto images")}</Text>
+              <Text variant="caption">
                 {finished
                   ? t("admin_auto_images.done_summary", "All {{total}} words done.", { total })
                   : t("admin_auto_images.progress", "Words {{from}}–{{to}} of {{total}}", {
@@ -764,7 +765,7 @@ export function AutoWordImages({ words }: { words: AutoWord[] }) {
                       to: groupEnd,
                       total,
                     })}
-              </p>
+              </Text>
             </div>
             <SpendBadge settings={settings} />
             <button
@@ -803,9 +804,9 @@ export function AutoWordImages({ words }: { words: AutoWord[] }) {
                   ))}
                 </div>
                 {!groupStillPrompting && groupSize !== cards.length && hasNext && (
-                  <p className="text-[11px] text-sumi-soft">
+                  <Text variant="micro">
                     {t("admin_auto_images.group_size_next", "From the next group.")}
-                  </p>
+                  </Text>
                 )}
               </fieldset>
               <label className="flex w-fit cursor-pointer items-center gap-2 text-xs font-semibold text-sumi has-disabled:cursor-not-allowed has-disabled:opacity-60">
@@ -824,9 +825,9 @@ export function AutoWordImages({ words }: { words: AutoWord[] }) {
                 {t("admin_auto_images.ideas_no_characters", "Ideas without characters")}
               </label>
               <FaceToggle value={face} onChange={setFace} disabled={running !== null} />
-              <p className="-mt-1.5 text-[11px] text-sumi-soft">
+              <Text variant="micro" className="-mt-1.5">
                 {t("admin_auto_images.face_note", "For pictures with no characters.")}
-              </p>
+              </Text>
               <RecommendedModelsNote settings={settings} disabled={running !== null} />
               <ImageModelPicker settings={settings} disabled={running !== null} inputImages={maxReferences} />
               <SvgModelPicker settings={settings} disabled={running !== null} />

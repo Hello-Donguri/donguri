@@ -18,6 +18,7 @@ import type { Outfit } from "@/lib/levels";
 import { useLevel } from "@/components/levels/levels-context";
 import type { UserRole } from "@/lib/definitions";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 type HeaderActionsProps = {
   profile: {
@@ -422,17 +423,17 @@ function AccountLinks({
       <div className="my-1 border-t border-card-border" />
 
       <div className="px-3 py-2">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-sumi-soft">
+        <Text variant="eyebrow" className="mb-2">
           {t("dashboard_layout.language", "Language")}
-        </p>
+        </Text>
         <LocaleSwitcher />
       </div>
 
       {showThemeToggle && (
         <div className="flex items-center justify-between px-3 py-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-sumi-soft">
+          <Text variant="eyebrow">
             {t("dashboard_layout.theme", "Theme")}
-          </p>
+          </Text>
           <ThemeToggle />
         </div>
       )}
@@ -563,8 +564,8 @@ export function HeaderActions({ profile, outfit, streaks, xp, studySeconds }: He
                 <div className="flex items-center gap-3 rounded-xl px-3 py-2.5">
                   <DonguriAvatar outfit={outfit} className="h-11 w-11 shrink-0" />
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-sumi">{displayName}</p>
-                    <p className="truncate text-xs text-sumi-soft">{subtitle}</p>
+                    <Text variant="small" tone="default" className="truncate font-semibold">{displayName}</Text>
+                    <Text variant="caption" className="truncate">{subtitle}</Text>
                   </div>
                 </div>
 
@@ -625,8 +626,8 @@ export function HeaderActions({ profile, outfit, streaks, xp, studySeconds }: He
               <div className="flex items-center gap-3 rounded-xl px-3 py-2.5">
                 <DonguriAvatar outfit={outfit} className="h-12 w-12 shrink-0" />
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-sumi">{displayName}</p>
-                  <p className="truncate text-xs text-sumi-soft">{subtitle}</p>
+                  <Text variant="small" tone="default" className="truncate font-semibold">{displayName}</Text>
+                  <Text variant="caption" className="truncate">{subtitle}</Text>
                 </div>
               </div>
 

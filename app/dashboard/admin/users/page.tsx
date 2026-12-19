@@ -9,6 +9,7 @@ import { UserRoleSelect } from "@/components/admin/user-role-select";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 export const metadata: Metadata = {
   title: "Users — Donguri",
@@ -123,28 +124,28 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
             {t("admin_users.search", "Search")}
           </button>
         </form>
-        <p className="text-sm text-sumi-soft">
+        <Text variant="small">
           {t("admin_users.count", "{{count}} users", { count: total })}
-        </p>
+        </Text>
       </div>
 
       <div className="overflow-hidden rounded-3xl border border-card-border bg-washi-soft">
         {users.length === 0 ? (
-          <p className="p-6 text-center text-sumi-soft">{t("admin_users.none", "No users match that search.")}</p>
+          <Text variant="body" tone="muted" className="p-6 text-center">{t("admin_users.none", "No users match that search.")}</Text>
         ) : (
           <ul className="divide-y divide-card-border">
             {users.map((user) => (
               <li key={user.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
                 <div className="min-w-0">
-                  <p className="truncate font-semibold text-sumi">
+                  <Text variant="body" className="truncate font-semibold">
                     {user.fullName || user.email}
                     {user.username && <span className="ml-2 font-normal text-sumi-soft">@{user.username}</span>}
-                  </p>
-                  <p className="truncate text-sm text-sumi-soft">
+                  </Text>
+                  <Text variant="small" className="truncate">
                     {user.email} ·{" "}
                     {t("admin_users.joined", "Joined {{date}}", { date: joined.format(user.createdAt) })} ·{" "}
                     {accessLabel(user)}
-                  </p>
+                  </Text>
                 </div>
                 <UserRoleSelect
                   userId={user.id}

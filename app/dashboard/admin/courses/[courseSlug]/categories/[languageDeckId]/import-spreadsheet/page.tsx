@@ -7,6 +7,7 @@ import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { buttonVariants } from "@/components/ui/button";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 type PageProps = {
   params: Promise<{ courseSlug: string; languageDeckId: string }>;
@@ -58,12 +59,12 @@ export default async function ImportSpreadsheetPage({ params }: PageProps) {
 
       <div className="max-w-lg rounded-2xl border border-card-border bg-washi-soft p-8">
         <div className="mb-6 flex flex-col gap-2 rounded-xl border border-card-border bg-washi p-4">
-          <p className="text-sm text-sumi">
+          <Text variant="small" tone="default">
             {t(
               "admin_import_spreadsheet.template_intro",
               "Download the template, fill it in (Google Sheets works too — download it as Excel when you're done), then upload it below. It has a \"Words\" sheet for vocab and a separate \"Grammar\" sheet for grammar points — fill in either or both.",
             )}
-          </p>
+          </Text>
           {/* Plain anchors, not the Link-based Button — these point at
               file-download routes (Content-Disposition: attachment), and
               Next's client-side router would otherwise try to interpret the
@@ -83,12 +84,12 @@ export default async function ImportSpreadsheetPage({ params }: PageProps) {
               {t("admin_import_spreadsheet.download_current", "Download current words (.xlsx)")}
             </a>
           </div>
-          <p className="text-sm text-shu">
+          <Text variant="small" tone="danger">
             {t(
               "admin_import_spreadsheet.sync_warning",
               "Tick \"deactivate words not in this file\" below only if this file represents the deck's complete word list — a word matched by neither Word ID nor Term is then deactivated (its data is kept, and it can be switched back on from the word list). Leave it unchecked to just add or update words without affecting anything else.",
             )}
-          </p>
+          </Text>
         </div>
 
         <ImportSpreadsheetForm languageDeckId={languageDeckId} />

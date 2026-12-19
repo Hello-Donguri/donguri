@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import type { LinkableWord } from "@/lib/dal";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 const MAX_SUGGESTIONS = 8;
 
@@ -178,9 +179,9 @@ export function LinkedWordsPicker({
         )}
       </div>
       {errors?.map((error) => (
-        <p key={error} className="text-sm text-shu">
+        <Text variant="small" tone="danger" key={error}>
           {error}
-        </p>
+        </Text>
       ))}
     </div>
   );

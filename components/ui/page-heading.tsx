@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // The page-title/subtitle pair repeated at the top of nearly every
 // dashboard, admin and auth page (usually right under <Breadcrumbs />).
@@ -16,12 +17,9 @@ export function PageTitle({
   style?: CSSProperties;
 }) {
   return (
-    <h1
-      className={cn("text-2xl font-extrabold text-sumi", className)}
-      style={style}
-    >
+    <Text variant="h1" className={className} style={style}>
       {children}
-    </h1>
+    </Text>
   );
 }
 
@@ -35,9 +33,9 @@ export function PageSubtitle({
   style?: CSSProperties;
 }) {
   return (
-    <p className={cn("mt-1 text-sumi-soft", className)} style={style}>
+    <Text variant="body" tone="muted" className={cn("mt-1", className)} style={style}>
       {children}
-    </p>
+    </Text>
   );
 }
 
@@ -45,8 +43,6 @@ export function PageSubtitle({
 // opens each card on the course page (Today, Your words, Your active decks,
 // the leaderboard, the week's progress), so they all read as one set.
 // `action` sits at the other end of the row (e.g. "Browse decks").
-export const sectionHeadingClass = "text-sm font-semibold uppercase tracking-wide text-sumi-soft";
-
 export function SectionHeading({
   children,
   action,
@@ -58,7 +54,7 @@ export function SectionHeading({
 }) {
   return (
     <div className={cn("flex items-center justify-between gap-3", className)}>
-      <h2 className={sectionHeadingClass}>{children}</h2>
+      <Text variant="section">{children}</Text>
       {action}
     </div>
   );

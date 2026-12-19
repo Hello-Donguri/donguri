@@ -31,6 +31,7 @@ import type { RecordingJob, RecordingResult } from "@/lib/recording-worker";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // How much from just before Space went down is kept, so the first sound
 // isn't clipped (the silence is trimmed off again afterwards).
@@ -604,10 +605,10 @@ export function RecordDeckAudio({
         <div className="flex flex-col gap-4 p-5">
           <div className="flex flex-wrap items-start gap-3">
             <div className="mr-auto">
-              <h2 className="font-nunito text-lg font-extrabold">
+              <Text variant="h3" as="h2" tone="inherit" className="font-extrabold">
                 {t("record_audio.title", "Record — {{voice}}", { voice: voiceName })}
-              </h2>
-              <p className="text-xs text-sumi-soft">{deckTitle}</p>
+              </Text>
+              <Text variant="caption">{deckTitle}</Text>
             </div>
             <span className="rounded-full bg-matcha/15 px-3 py-1 text-xs font-bold text-matcha-dark tabular-nums">
               {t("record_audio.progress", "{{done}} of {{total}} recorded", { done: doneCount, total: list.length })}
@@ -689,12 +690,12 @@ export function RecordDeckAudio({
               {mic === "denied" ? (
                 <div className="flex flex-col items-center gap-2 rounded-2xl border border-shu/30 bg-shu/5 p-8 text-center">
                   <MicOff aria-hidden className="h-8 w-8 text-shu" />
-                  <p className="font-semibold text-sumi">
+                  <Text variant="body" className="font-semibold">
                     {t("record_audio.mic_denied", "The microphone isn't available.")}
-                  </p>
-                  <p className="text-xs text-sumi-soft">
+                  </Text>
+                  <Text variant="caption">
                     {t("record_audio.mic_denied_help", "Allow microphone access for this site in the browser, then try again.")}
-                  </p>
+                  </Text>
                   <Button type="button" size="sm" variant="outline" onClick={() => void startMicrophone()}>
                     {t("record_audio.try_again", "Try again")}
                   </Button>
@@ -724,15 +725,12 @@ export function RecordDeckAudio({
                         · {index + 1}/{list.length}
                       </span>
                     </span>
-                    <p
-                      className={cn(
-                        "font-nunito font-extrabold text-sumi",
-                        current.target === "word" ? "text-5xl" : "text-2xl sm:text-3xl",
-                      )}
+                    <Text variant="title" as="p"
+                      className={cn("font-extrabold", current.target === "word" ? "text-5xl" : "text-2xl sm:text-3xl")}
                     >
                       {current.text}
-                    </p>
-                    <p className="text-sm text-sumi-soft">{current.context}</p>
+                    </Text>
+                    <Text variant="small">{current.context}</Text>
                   </div>
 
                   {/* The recorder. Space anywhere, or hold this. */}
@@ -791,10 +789,10 @@ export function RecordDeckAudio({
                   </button>
 
                   {notice && (
-                    <p className="flex items-center gap-1.5 rounded-xl border border-kin/40 bg-kin/15 px-3 py-2 text-xs text-sumi">
+                    <Text variant="caption" tone="default" className="flex items-center gap-1.5 rounded-xl border border-kin/40 bg-kin/15 px-3 py-2">
                       <AlertTriangle aria-hidden className="h-3.5 w-3.5 shrink-0 text-acorn" />
                       {notice}
-                    </p>
+                    </Text>
                   )}
 
                   {/* The take, or the recording it already has. */}
@@ -850,16 +848,16 @@ export function RecordDeckAudio({
               ) : (
                 <div className="flex flex-col items-center gap-3 rounded-2xl border border-matcha/40 bg-matcha/10 p-8 text-center">
                   <Check aria-hidden className="h-8 w-8 text-matcha-dark" strokeWidth={3} />
-                  <p className="font-nunito text-lg font-extrabold">
+                  <Text variant="h3" as="p" tone="inherit" className="font-extrabold">
                     {list.length
                       ? t("record_audio.finished", "That's the lot!")
                       : t("record_audio.nothing_to_record", "Nothing left to record.")}
-                  </p>
-                  <p className="text-xs text-sumi-soft">
+                  </Text>
+                  <Text variant="caption">
                     {pending
                       ? t("record_audio.finished_uploading", "The last recordings are still uploading — you can close this, they'll carry on.")
                       : t("record_audio.finished_uploaded", "Everything's uploaded.")}
-                  </p>
+                  </Text>
                   <div className="flex gap-2">
                     {list.length > 0 && (
                       <Button type="button" size="sm" variant="outline" onClick={() => go(-1)}>

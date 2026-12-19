@@ -3,6 +3,7 @@
 import { Link2 } from "lucide-react";
 import type { LinkedWordStatus } from "@/lib/definitions";
 import { useDevMode } from "@/components/dashboard/dev-mode-context";
+import { Text } from "@/components/ui/text";
 
 const STATUS_LABEL: Record<LinkedWordStatus["status"], string> = {
   learnt: "learnt",
@@ -30,10 +31,10 @@ export function LinkedWordsDebug({ linkedWords }: { linkedWords: LinkedWordStatu
       role="status"
       className="fixed bottom-36 left-4 z-40 sm:bottom-24 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-dashed border-kin bg-raised px-4 py-3 text-sm text-sumi shadow-lg"
     >
-      <p className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-acorn">
+      <Text variant="eyebrow" className="mb-2 inline-flex items-center gap-1.5 text-acorn">
         <Link2 aria-hidden className="h-3.5 w-3.5" />
         Linked words
-      </p>
+      </Text>
       {linkedWords && linkedWords.length > 0 ? (
         <ul className="flex flex-wrap gap-2">
           {linkedWords.map((linked) => (
@@ -49,7 +50,7 @@ export function LinkedWordsDebug({ linkedWords }: { linkedWords: LinkedWordStatu
           ))}
         </ul>
       ) : (
-        <p className="text-sumi-soft">None.</p>
+        <Text variant="body" tone="muted">None.</Text>
       )}
     </div>
   );

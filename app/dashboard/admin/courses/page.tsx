@@ -6,6 +6,7 @@ import { VisibilityToggle } from "@/components/ui/visibility-toggle";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 export const metadata: Metadata = {
   title: "Manage courses — Donguri",
@@ -41,7 +42,7 @@ export default async function AdminCoursesPage() {
               href={`/dashboard/admin/courses/${course.slug}`}
               className="flex-1 transition hover:text-ai"
             >
-              <h2 className="font-semibold text-sumi">{course.title}</h2>
+              <Text variant="title" as="h2">{course.title}</Text>
             </Link>
             <VisibilityToggle
               active={course.active}

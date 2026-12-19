@@ -4,6 +4,7 @@ import Image from "next/image";
 import { motion, useTransform, type MotionValue } from "framer-motion";
 import { Check, MessageSquareQuote, Volume2 } from "lucide-react";
 import { ScrollStory, useStep, type StoryCopy } from "@/components/landing/story/scroll-story";
+import { Text } from "@/components/ui/text";
 
 export type LearnLabels = {
   vocabulary: string;
@@ -101,16 +102,16 @@ function LearnCard({ progress, labels }: { progress: MotionValue<number>; labels
         style={{ opacity: exampleOpacity, y: exampleY }}
         className="mt-4 rounded-2xl bg-matcha-soft/80 px-4 py-3.5 text-left ring-1 ring-matcha/60"
       >
-        <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-matcha/20 px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-[0.14em] text-matcha-dark">
+        <Text variant="eyebrow" tone="success" className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-matcha/20 px-2.5 py-0.5 text-[11px] font-medium tracking-[0.14em]">
           <MessageSquareQuote aria-hidden className="h-3 w-3" />
           {labels.example}
-        </p>
-        <p className="text-lg leading-snug text-sumi">
+        </Text>
+        <Text variant="lead" tone="default" className="leading-snug">
           I had <Highlight sweep={sweep}>noodles</Highlight> for lunch today.
-        </p>
-        <p lang="ja" className="mt-1 text-sm text-sumi-soft">
+        </Text>
+        <Text variant="small" lang="ja" className="mt-1">
           今日はお昼に<Highlight sweep={sweep}>麺</Highlight>を食べました。
-        </p>
+        </Text>
       </motion.div>
 
       <motion.div

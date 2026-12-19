@@ -28,6 +28,7 @@ import { useTranslations } from "@/components/i18n/locale-provider";
 import type { TFunction } from "@/lib/i18n/translate";
 import { cn } from "@/lib/utils";
 import type { AdminCategorySummary } from "@/lib/definitions";
+import { Text } from "@/components/ui/text";
 
 type Media = AdminCategorySummary["media"];
 
@@ -84,15 +85,15 @@ function MediaOverview({ media }: { media: Media }) {
   return (
     <section className="grid gap-5 rounded-2xl border border-card-border bg-washi-soft p-4 sm:p-5 md:grid-cols-3 md:gap-0 md:divide-x md:divide-card-border">
       <div className="flex flex-col gap-2 md:pr-5">
-        <h3 className="flex items-center gap-2 font-nunito font-bold text-sumi">
+        <Text variant="title" className="flex items-center gap-2 font-bold">
           <ImageIcon className="h-4 w-4 text-sumi-soft" aria-hidden />
           {t("admin_course_decks.media_images", "Images")}
-        </h3>
+        </Text>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <p className="font-nunito text-2xl font-extrabold tabular-nums text-sumi">
+          <Text variant="h1" as="p" className="tabular-nums">
             {media.svgImages} / {media.total}{" "}
             <span className="text-sm font-semibold text-sumi-soft">{t("admin_course_decks.unit_words", "words")}</span>
-          </p>
+          </Text>
           <Pill complete={imagesComplete}>
             {imagesComplete
               ? t("admin_course_decks.complete", "Complete")
@@ -150,12 +151,12 @@ function AudioGroup({
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <h3 className="flex items-center gap-2 font-nunito font-bold text-sumi">
+      <Text variant="title" className="flex items-center gap-2 font-bold">
         <Icon className="h-4 w-4 text-sumi-soft" aria-hidden />
         {title}
-      </h3>
+      </Text>
       {total === 0 ? (
-        <p className="text-sm text-sumi-soft">{t("admin_course_decks.no_sentences", "No example sentences yet.")}</p>
+        <Text variant="small">{t("admin_course_decks.no_sentences", "No example sentences yet.")}</Text>
       ) : (
         <ul className="flex flex-col gap-1.5">
           {voices.map(({ key, label, count, VoiceIcon }) => (
@@ -453,12 +454,12 @@ function DeckCard({
           <DeckCover category={category} className="h-20 w-20" />
         </Link>
         <div className="min-w-0 flex-1">
-          <h3 className="font-nunito text-lg font-bold leading-snug text-sumi">
+          <Text variant="h3" className="leading-snug">
             <Link href={href} className="transition hover:text-ai hover:underline">
               {category.title}
             </Link>
-          </h3>
-          <p className="text-sm text-sumi-soft">{contentCount(category, t)}</p>
+          </Text>
+          <Text variant="small">{contentCount(category, t)}</Text>
           {(category.isTest || category.isUpcoming || category.tags.length > 0) && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {category.isUpcoming && (
@@ -528,16 +529,16 @@ function StarterDeckPanel({
           <DeckCover category={category} className="h-14 w-14" />
         </Link>
         <div className="min-w-0 flex-1">
-          <h2 className="font-nunito text-lg font-bold leading-snug text-sumi">
+          <Text variant="h3" as="h2" className="leading-snug">
             <Link href={href} className="transition hover:text-ai hover:underline">
               {category.title}
             </Link>
-          </h2>
-          <p className="text-sm text-sumi-soft">
+          </Text>
+          <Text variant="small">
             {t("admin_course_decks.starter_summary", "{{count}} words · Guest preview", {
               count: category.vocabCount + category.grammarCount,
             })}
-          </p>
+          </Text>
         </div>
         <VisibilityToggle
           active={category.active}
@@ -592,10 +593,10 @@ function DeckSection({
     <section className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="font-nunito text-xl font-bold text-sumi">
+          <Text variant="h2">
             {title} <span className="text-base font-semibold text-sumi-soft">{categories.length}</span>
-          </h2>
-          {subtitle && <p className="text-sm text-sumi-soft">{subtitle}</p>}
+          </Text>
+          {subtitle && <Text variant="small">{subtitle}</Text>}
         </div>
         {categories.length > 0 && (
           <div className="flex shrink-0 items-center gap-2">
@@ -614,9 +615,9 @@ function DeckSection({
         )}
       </div>
       {categories.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-card-border px-4 py-6 text-center text-sm text-sumi-soft">
+        <Text variant="small" className="rounded-2xl border border-dashed border-card-border px-4 py-6 text-center">
           {empty}
-        </p>
+        </Text>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((category) => (
@@ -675,9 +676,9 @@ export function AdminDeckGrid({
     <>
       {liveDecks.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="font-nunito text-xl font-bold text-sumi">
+          <Text variant="h2">
             {t("admin_course_decks.media_overview", "Media across live decks")}
-          </h2>
+          </Text>
           <MediaOverview media={sumMedia(liveDecks)} />
         </section>
       )}
@@ -692,12 +693,12 @@ export function AdminDeckGrid({
           />
         ))
       ) : categories.length > 0 ? (
-        <p className="rounded-2xl border border-dashed border-card-border px-4 py-3 text-sm text-sumi-soft">
+        <Text variant="small" className="rounded-2xl border border-dashed border-card-border px-4 py-3">
           {t(
             "admin_course_decks.starter_deck_empty",
             "No starter deck yet — use “Make starter” in a deck's ⋯ menu below. Until there is one, guests can't start this course.",
           )}
-        </p>
+        </Text>
       ) : null}
 
       <DeckSection

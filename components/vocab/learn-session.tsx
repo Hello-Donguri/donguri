@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { LearnComplete } from "@/components/vocab/learn-complete";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { useStudyTime } from "@/lib/study-time";
+import { Text } from "@/components/ui/text";
 
 type LearnSessionProps = {
   // Pooled from every active deck, vocab and grammar together (see
@@ -163,7 +164,7 @@ export const LearnSession = ({ words, courseSlug }: LearnSessionProps) => {
           <div
             className={`absolute top-0 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-3 rounded-full border-[1.5px] bg-raised-bright px-4 py-1.5 whitespace-nowrap shadow-sm dark:border ${lessonAccent(word.path).card}`}
           >
-            <p className="text-xs font-medium uppercase tracking-[0.18em] text-sumi-soft">{progressLabel}</p>
+            <Text variant="eyebrow" className="font-medium tracking-[0.18em]">{progressLabel}</Text>
             <div className="w-16 sm:w-24">
               <ProgressSegments current={index + 1} total={words.length} />
             </div>

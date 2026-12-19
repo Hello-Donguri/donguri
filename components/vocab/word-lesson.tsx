@@ -20,6 +20,8 @@ import { fillInputs, grammarSegments, hasGrammarMarks, inputAnswers, stripGramma
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { useDevMode } from "@/components/dashboard/dev-mode-context";
 import { groupFormsByType, type FormGroup, type FormKind } from "@/lib/word-form-groups";
+import { Text } from "@/components/ui/text";
+import { cn } from "@/lib/utils";
 
 // The card's accents. Light mode uses the theme's sage green for every
 // card — green border, sage example panel, green highlights — on cream.
@@ -121,7 +123,7 @@ export const WordLesson = ({
     const marked = isGrammar && raw && hasGrammarMarks(raw.en + raw.ja) ? raw : null;
 
     const english = (className: string) => (
-      <p lang="en" className={className}>
+      <Text lang="en" className={className}>
         {marked ? (
           <GrammarMarked {...withStarMark(marked.en, marked.enHighlight)} />
         ) : (
@@ -133,10 +135,10 @@ export const WordLesson = ({
           className={accent.highlight}
         />
         )}
-      </p>
+      </Text>
     );
     const other = (className: string) => (
-      <p lang={otherLang} className={className}>
+      <Text lang={otherLang} className={className}>
         {marked ? (
           <GrammarMarked {...withStarMark(marked.ja, marked.jaHighlight)} />
         ) : (
@@ -148,12 +150,12 @@ export const WordLesson = ({
           className={accent.highlight}
         />
         )}
-      </p>
+      </Text>
     );
     const romanization = example.romanization && (
-      <p className={`mt-0.5 text-sumi-soft ${featured ? "text-sm" : "text-xs"}`}>
+      <Text variant={featured ? "small" : "caption"} className="mt-0.5">
         <Jyutping text={example.romanization} highlight={syllableHighlights(example)} explain={false} />
-      </p>
+      </Text>
     );
 
     return (
@@ -218,8 +220,9 @@ export const WordLesson = ({
   const listenFromExample = isGrammar && !keyPart && formValues.length === 0 && Boolean(mainExample);
   const listenAudio = word.audio ?? (listenFromExample ? (mainExample?.audio ?? null) : null);
 
-  // A vocab word's picture sits beside the word itself, kept small.
-  const wordImage = !isGrammar && (
+  // A vocab word's picture sits beside the word itself, kept small (see
+  // VocabLesson).
+  const wordImage = (
     <WordImage
       src={word.image}
       svg={word.imageSvg}
@@ -230,12 +233,16 @@ export const WordLesson = ({
   const mainExampleCard = mainExample ? (
     <div className={`flex w-full flex-col items-center gap-4 rounded-2xl px-6 py-5 text-left sm:flex-row sm:gap-6 ${accent.panel}`}>
       <div className="w-full min-w-0 flex-1">
-        <p
-          className={`mb-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium uppercase tracking-[0.14em] ${accent.label}`}
+        <Text
+          variant="eyebrow"
+          className={cn(
+            "mb-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium tracking-[0.14em]",
+            accent.label,
+          )}
         >
           <MessageSquareQuote aria-hidden className="h-3.5 w-3.5" />
           {t("learn_session.example", "Example")}
-        </p>
+        </Text>
         {renderExample(mainExample, true)}
       </div>
     </div>
@@ -271,22 +278,22 @@ export const WordLesson = ({
           <PatternChart term={word.term} />
         </div>
       ) : (
-        <div className={`${topRow ? "mt-6" : "mt-2"} flex flex-wrap items-center justify-center gap-x-5 gap-y-2`}>
-          {wordImage}
-          <p
-            className={`font-nunito font-black tracking-tight text-sumi ${
-              isGrammar ? "text-4xl sm:text-5xl" : "text-6xl sm:text-7xl"
-            }`}
-          >
-            {word.term}
-          </p>
-        </div>
+        <Text
+          variant="display"
+          as="p"
+          className={cn(
+            topRow ? "mt-6" : "mt-2",
+            isGrammar ? "text-4xl sm:text-5xl" : "text-6xl sm:text-7xl",
+          )}
+        >
+          {word.term}
+        </Text>
       )}
 
       {word.romanization && (
-        <p className="mt-2 text-lg text-sumi-soft">
+        <Text variant="lead" className="mt-2">
           <Jyutping text={word.romanization} />
-        </p>
+        </Text>
       )}
 
       {/* Belongs to the pronunciation above, so it sits tight under it. */}
@@ -306,17 +313,17 @@ export const WordLesson = ({
       {/* The meaning, set apart from the word and its sound so it reads as the
           answer — the biggest thing on the card after the word itself. */}
       <div className="mt-7 flex w-full flex-col items-center border-t border-sumi/10 pt-6">
-        <p
+        <Text variant="h1" as="p"
           lang={englishIsTarget ? otherLang : "en"}
-          className={`font-nunito text-3xl font-black leading-tight tracking-tight text-sumi sm:text-4xl`}
+          className="text-3xl font-black leading-tight tracking-tight sm:text-4xl"
         >
           {word.translation}
-        </p>
+        </Text>
 
         {(word.explanation || word.explanationJa) && (
           <div className="mt-3 space-y-1 text-sm text-sumi-soft">
-            {word.explanation && <p>{word.explanation}</p>}
-            {word.explanationJa && <p>{word.explanationJa}</p>}
+            {word.explanation && <Text variant="body" tone="inherit">{word.explanation}</Text>}
+            {word.explanationJa && <Text variant="body" tone="inherit">{word.explanationJa}</Text>}
           </div>
         )}
       </div>
@@ -360,16 +367,20 @@ export const WordLesson = ({
 
   const formsBlock = hasForms && (
     <div>
-      <h3 className="mb-3 font-nunito text-xl font-extrabold text-sumi">{t("learn_session.forms", "Forms")}</h3>
+      <Text variant="h2" as="h3" className="mb-3 font-extrabold">{t("learn_session.forms", "Forms")}</Text>
       {splitForms ? (
         <div className="flex flex-col gap-4">
           {formGroups.map((group) => (
             <div key={group.kind ?? "other"}>
-              <p
-                className={`mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] ${FORM_TINTS[group.kind ?? "other"].label}`}
+              <Text
+                variant="eyebrow"
+                className={cn(
+                  "mb-1.5 text-[11px] tracking-[0.14em]",
+                  FORM_TINTS[group.kind ?? "other"].label,
+                )}
               >
                 {group.type ? wordTypeLabel(group.type, t) : t("learn_session.other_forms", "Other forms")}
-              </p>
+              </Text>
               {formTiles(group)}
             </div>
           ))}
@@ -382,9 +393,9 @@ export const WordLesson = ({
 
   const moreExamplesBlock = hasMoreExamples && (
     <div>
-      <p className="mb-3 text-xs font-medium uppercase tracking-[0.14em] text-sumi-soft">
+      <Text variant="eyebrow" className="mb-3 font-medium tracking-[0.14em]">
         {t("learn_session.more_examples", "More examples")}
-      </p>
+      </Text>
       <ul className="flex flex-col divide-y divide-card-border/70">
         {moreExamples.map((example) => (
           <li key={example.id} className="py-3 first:pt-0 last:pb-0">
@@ -407,15 +418,15 @@ export const WordLesson = ({
   }
 
   // A vocab word: the top row (deck, word type); the word centred — Listen,
-  // term, romanization, then its meaning; under it, one column the
-  // width of the example: the main example with the picture it
-  // illustrates, the forms, and "More examples" stacked, the first two
+  // term with its picture, romanization, then its meaning; under it, one
+  // column the width of the example: the main example, the forms, and "More examples" stacked, the first two
   // shown.
   return (
     <VocabLesson
       word={word}
       topRow={topRow}
       translationLang={englishIsTarget ? otherLang : "en"}
+      wordImage={wordImage}
       mainExampleCard={mainExampleCard}
       formsBlock={formsBlock}
       moreExamples={moreExamples.map((example) => ({ id: example.id, node: renderExample(example) }))}
@@ -463,6 +474,7 @@ function VocabLesson({
   word,
   topRow,
   translationLang,
+  wordImage,
   mainExampleCard,
   formsBlock,
   moreExamples,
@@ -470,6 +482,7 @@ function VocabLesson({
   word: RevealWord;
   topRow: ReactNode;
   translationLang: string;
+  wordImage: ReactNode;
   mainExampleCard: ReactNode;
   formsBlock: ReactNode;
   moreExamples: { id: string; node: ReactNode }[];
@@ -483,40 +496,45 @@ function VocabLesson({
     <div className="flex flex-col gap-6">
       {topRow}
 
-      {/* The word, centred: Listen above it, the word, the romanization;
+      {/* The word, centred: Listen above it, the word and its picture, the romanization;
           then, set off by a short rule, the meaning. */}
       <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-5 text-center">
         <div className="flex flex-col items-center gap-3">
           <ListenButton text={word.term} language={word.targetLanguage} audio={word.audio} wordId={word.id} />
-          <p className="font-nunito text-7xl leading-none font-black tracking-tight text-sumi sm:text-8xl">
-            {word.term}
-          </p>
+          {/* The picture beside the word, wrapping above it if the word is
+              too long to share the line. */}
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
+            {wordImage}
+            <Text variant="display" as="p" className="text-7xl leading-none sm:text-8xl">
+              {word.term}
+            </Text>
+          </div>
           {word.romanization && (
-            <p className="text-xl leading-none">
+            <Text variant="lead" tone="inherit" className="text-xl leading-none">
               <Jyutping text={word.romanization} />
-            </p>
+            </Text>
           )}
         </div>
 
         <div className="flex w-full flex-col items-center gap-2 border-t border-sumi/10 pt-5">
-          <p
+          <Text variant="display" as="p"
             lang={translationLang}
-            className="font-nunito text-4xl leading-tight font-black tracking-tight text-sumi sm:text-5xl"
+            className="leading-tight"
           >
             {word.translation}
-          </p>
-          {explanation && <p className="text-lg text-sumi-soft">{explanation.lead}</p>}
-          {word.explanationJa && <p className="text-sumi-soft">{word.explanationJa}</p>}
+          </Text>
+          {explanation && <Text variant="lead">{explanation.lead}</Text>}
+          {word.explanationJa && <Text variant="body" tone="muted">{word.explanationJa}</Text>}
           {explanation?.tip && (
-            <p className="mt-1 inline-flex items-start gap-2 rounded-xl bg-sumi/5 px-3.5 py-2.5 text-left text-sm text-sumi">
+            <Text variant="small" tone="default" className="mt-1 inline-flex items-start gap-2 rounded-xl bg-sumi/5 px-3.5 py-2.5 text-left">
               <Lightbulb aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-acorn" />
               {explanation.tip}
-            </p>
+            </Text>
           )}
         </div>
       </div>
 
-      {/* The main example with its picture, then the forms and the other
+      {/* The main example, then the forms and the other
           examples — all one width, centred under the word. */}
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
         {mainExampleCard}
@@ -525,9 +543,9 @@ function VocabLesson({
 
         {moreExamples.length > 0 && (
           <section className="border-t border-card-border pt-5">
-            <h3 className="mb-3 font-nunito text-xl font-extrabold text-sumi">
+            <Text variant="h2" as="h3" className="mb-3 font-extrabold">
               {t("learn_session.more_examples_title", "More examples")}
-            </h3>
+            </Text>
             <ul className="flex flex-col gap-3">
               {shown.map((example) => (
                 <li key={example.id} className="rounded-2xl border border-card-border bg-raised-bright p-4">
@@ -623,7 +641,7 @@ const PatternChart = ({ term }: { term: string }) => {
 
   return (
     <>
-      <p className="sr-only">{term}</p>
+      <Text variant="body" tone="inherit" className="sr-only">{term}</Text>
       <div
         aria-hidden
         className="flex flex-wrap items-center justify-center gap-x-2 gap-y-3 sm:gap-x-3"
@@ -903,11 +921,11 @@ export const LessonButton = ({
           {lesson ? (
             <WordLesson word={lesson} header={showDeck ? <DeckPill word={lesson} /> : undefined} />
           ) : (
-            <p className="py-16 text-center text-sm text-sumi-soft">
+            <Text variant="small" className="py-16 text-center">
               {failed && !loading
                 ? t("lesson_modal.failed", "Couldn't load this lesson. Please try again.")
                 : t("lesson_modal.loading", "Loading the lesson…")}
-            </p>
+            </Text>
           )}
         </div>
       </dialog>

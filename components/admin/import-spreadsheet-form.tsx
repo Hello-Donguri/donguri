@@ -5,6 +5,7 @@ import { importWordsFromSpreadsheet } from "@/lib/actions/admin-content";
 import { FileField } from "@/components/ui/file-field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 export function ImportSpreadsheetForm({ languageDeckId }: { languageDeckId: string }) {
   const t = useTranslations();
@@ -53,7 +54,7 @@ export function ImportSpreadsheetForm({ languageDeckId }: { languageDeckId: stri
       </label>
 
       {state?.message && (
-        <p className={`text-sm ${state.success ? "text-matcha-dark" : "text-shu"}`}>{state.message}</p>
+        <Text variant="small" tone={state.success ? "success" : "danger"}>{state.message}</Text>
       )}
 
       {state?.rowErrors && state.rowErrors.length > 0 && (
@@ -66,9 +67,9 @@ export function ImportSpreadsheetForm({ languageDeckId }: { languageDeckId: stri
 
       {state?.warnings && state.warnings.length > 0 && (
         <div className="flex flex-col gap-1 rounded-lg border border-kin/30 bg-kin/10 p-3 text-sm text-sumi-soft">
-          <p className="font-medium text-sumi">
+          <Text variant="body" className="font-medium">
             {t("admin_import_spreadsheet.warnings_title", "Imported, but a few rows need a look:")}
-          </p>
+          </Text>
           <ul className="flex flex-col gap-1">
             {state.warnings.map((warning) => (
               <li key={warning}>{warning}</li>

@@ -3,6 +3,8 @@ import { AuthCard } from "@/components/auth/auth-card";
 import { LoginForm } from "@/components/auth/login-form";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Log in — Donguri",
@@ -33,16 +35,17 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       }}
     >
       {noticeText && (
-        <p
+        <Text
+          variant="small"
           role="status"
-          className={
-            notice === "confirmed"
-              ? "mb-5 rounded-2xl bg-matcha-soft/60 px-4 py-3 text-sm text-matcha-dark"
-              : "mb-5 rounded-2xl bg-kin/15 px-4 py-3 text-sm text-sumi"
-          }
+          tone={notice === "confirmed" ? "success" : "default"}
+          className={cn(
+            "mb-5 rounded-2xl px-4 py-3",
+            notice === "confirmed" ? "bg-matcha-soft/60" : "bg-kin/15",
+          )}
         >
           {noticeText}
-        </p>
+        </Text>
       )}
       <OAuthButtons error={error === "oauth"} />
       <LoginForm />

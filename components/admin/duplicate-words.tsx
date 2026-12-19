@@ -6,6 +6,7 @@ import { ChevronDown, Copy, EyeOff } from "lucide-react";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import type { DuplicateWordGroup } from "@/lib/dal";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // On the admin course page: the vocab words that are in the live decks
 // more than once (see getCourseDuplicateWords), folded away until opened. Each
@@ -18,10 +19,10 @@ export function DuplicateWords({ groups, courseSlug }: { groups: DuplicateWordGr
 
   if (groups.length === 0) {
     return (
-      <p className="flex items-center gap-2 rounded-2xl border border-card-border bg-washi-soft px-4 py-3 text-sm text-sumi-soft">
+      <Text variant="small" className="flex items-center gap-2 rounded-2xl border border-card-border bg-washi-soft px-4 py-3">
         <Copy aria-hidden className="h-4 w-4 text-matcha-dark" />
         {t("admin_duplicate_words.none", "No duplicate words in the live decks.")}
-      </p>
+      </Text>
     );
   }
 
@@ -53,12 +54,12 @@ export function DuplicateWords({ groups, courseSlug }: { groups: DuplicateWordGr
 
       {expanded && (
         <div className="flex flex-col gap-3 border-t border-card-border px-4 py-3">
-          <p className="text-xs text-sumi-soft">
+          <Text variant="caption">
             {t(
               "admin_duplicate_words.hint",
               "Words that appear more than once in the live decks, ignoring case and “to”/“a”/“the” at the start. Check the translations — some may be different meanings on purpose.",
             )}
-          </p>
+          </Text>
           <ul className="flex flex-col divide-y divide-card-border">
             {groups.map((group) => (
               <li key={group.words[0].id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-start sm:gap-4">

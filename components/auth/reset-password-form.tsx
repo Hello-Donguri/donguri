@@ -5,6 +5,7 @@ import { resetPassword } from "@/lib/actions/auth";
 import { TextField } from "@/components/ui/text-field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 export function ResetPasswordForm() {
   const t = useTranslations();
@@ -20,7 +21,7 @@ export function ResetPasswordForm() {
         placeholder={t("auth.password_placeholder", "At least 8 characters")}
         errors={state?.errors?.password}
       />
-      {state?.message && <p className="text-sm text-shu">{state.message}</p>}
+      {state?.message && <Text variant="small" tone="danger">{state.message}</Text>}
       <SubmitButton pending={pending} pendingText={t("auth.updating", "Updating…")}>
         {t("auth.update_password", "Update password")}
       </SubmitButton>

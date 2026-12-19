@@ -7,6 +7,7 @@ import { ShareButton } from "@/components/ui/share-button";
 import { Button } from "@/components/ui/button";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 const CONFETTI_COLORS = ["#c0392b", "#3f8f5f", "#3d7dc4", "#e0a92e", "#b5548f"];
 
@@ -107,9 +108,9 @@ export function LevelUpModal({ newLevel, onDone }: LevelUpModalProps) {
           </>
         ) : (
           <>
-            <h1 className="text-xl font-semibold text-sumi">
+            <Text variant="h2" as="h1" className="font-semibold">
               {t("level_up.pick_a_look", "Pick a look")}
-            </h1>
+            </Text>
 
             {/* Padded (and pulled back out by the same) so the "new" tags
                 poking above each tile aren't clipped by the scroll edge. */}

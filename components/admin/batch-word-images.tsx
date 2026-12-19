@@ -54,6 +54,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 type Picture = { dataUrl: string; bytes: number };
 type Choice = Parameters<typeof chooseGeneratedWordImage>[1];
@@ -219,9 +220,9 @@ function BatchCard({
       )}
     >
       <div className="flex items-baseline justify-between gap-2 px-1">
-        <h3 className="truncate font-nunito text-sm font-extrabold">
+        <Text variant="title" tone="inherit" className="truncate text-sm font-extrabold">
           {item.term}
-        </h3>
+        </Text>
         <span className="shrink-0 truncate text-[10px] text-sumi-soft">
           {item.deckTitle}
         </span>
@@ -252,9 +253,9 @@ function BatchCard({
             )}
           </ImageLightbox>
         ) : item.status === "failed" ? (
-          <p className="flex h-full items-center justify-center p-2 text-center text-[11px] text-shu-dark">
+          <Text variant="micro" className="flex h-full items-center justify-center p-2 text-center text-shu-dark">
             {item.error}
-          </p>
+          </Text>
         ) : item.status === "drawing" ? (
           <LoadingPicture
             label={t("admin_batch_images.drawing", "Drawing…")}
@@ -298,7 +299,7 @@ function BatchCard({
       </div>
 
       {item.error && item.picture && !working && (
-        <p className="px-1 text-[11px] text-shu-dark">{item.error}</p>
+        <Text variant="micro" className="px-1 text-shu-dark">{item.error}</Text>
       )}
 
       {/* Stage 1: approve or reject the picture, or redraw it. */}
@@ -862,9 +863,9 @@ export function BatchWordImages({
       >
         <div className="flex flex-col gap-4 p-5">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="font-nunito text-lg font-extrabold">
+            <Text variant="h3" as="h2" tone="inherit" className="font-extrabold">
               {t("admin_batch_images.title", "Batch images")}
-            </h2>
+            </Text>
             <SpendBadge settings={settings} />
             <button
               type="button"
@@ -880,7 +881,7 @@ export function BatchWordImages({
             {/* The settings, the same as one word's window. */}
             <div className="flex flex-col gap-3">
               {presetWords ? (
-                <p className="text-xs text-sumi-soft">
+                <Text variant="caption">
                   {presetWords.length > BATCH_MAX
                     ? t(
                         "admin_batch_images.selected_over",
@@ -895,7 +896,7 @@ export function BatchWordImages({
                         "{{count}} selected words.",
                         { count: presetWords.length },
                       )}
-                </p>
+                </Text>
               ) : (
                 <>
                   <label className="flex flex-col gap-1.5 text-xs font-semibold text-sumi-soft">
@@ -972,7 +973,7 @@ export function BatchWordImages({
                       />
                     </label>
                   </div>
-                  <p className="-mt-1 text-xs text-sumi-soft">
+                  <Text variant="caption" className="-mt-1">
                     {loadingWords || candidates === null
                       ? t("admin_batch_images.loading_words", "Finding words…")
                       : t(
@@ -983,7 +984,7 @@ export function BatchWordImages({
                             batch: batchSize,
                           },
                         )}
-                  </p>
+                  </Text>
                 </>
               )}
 
@@ -1019,7 +1020,7 @@ export function BatchWordImages({
               />
               <SvgModelPicker settings={settings} disabled={running !== null} />
 
-              <p className="rounded-xl border border-kin/40 bg-kin/10 px-3 py-2 text-xs text-sumi">
+              <Text variant="caption" tone="default" className="rounded-xl border border-kin/40 bg-kin/10 px-3 py-2">
                 {t(
                   "admin_batch_images.estimate",
                   "Pictures for {{count}} words ≈ {{pictures}}. The SVG for every approved one adds ≈ {{svg}} each.",
@@ -1029,7 +1030,7 @@ export function BatchWordImages({
                     svg: settings.format(settings.svgCostEach.usd),
                   },
                 )}
-              </p>
+              </Text>
 
               {running ? (
                 <Button

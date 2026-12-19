@@ -22,6 +22,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { getTranslator } from "@/lib/i18n/server";
 import { cn, getContrastTextClass } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // Whether a word's uploaded picture is an SVG — flagged on its card.
 function isSvgImage(imageKey: string | null): boolean {
@@ -157,9 +158,9 @@ export default async function AdminCategoryWordsPage({ params, searchParams }: P
         )}
         <div className="flex shrink-0 flex-col gap-3">
           {languageDeck.description && (
-            <p className="max-w-xs text-sm text-sumi-soft">
+            <Text variant="small" className="max-w-xs">
               {languageDeck.description}
-            </p>
+            </Text>
           )}
           <div className="mt-auto flex flex-wrap items-center gap-2">
             <Button
@@ -218,11 +219,11 @@ export default async function AdminCategoryWordsPage({ params, searchParams }: P
           of recording until they're fixed and unflagged. */}
       {recordingFlags.length > 0 && (
         <section className="flex flex-col gap-3 rounded-2xl border border-shu/30 bg-shu/5 p-4">
-          <h2 className="text-sm font-semibold text-sumi">
+          <Text variant="title" as="h2" className="text-sm">
             {t("admin_recording_flags.deck_heading", "Flagged for recording ({{count}})", {
               count: recordingFlags.length,
             })}
-          </h2>
+          </Text>
           <RecordingFlagList flags={recordingFlags} t={t} showDeck={false} />
         </section>
       )}
@@ -271,17 +272,17 @@ export default async function AdminCategoryWordsPage({ params, searchParams }: P
       )}
 
       {filter !== "all" && shownWords.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-card-border p-6 text-center text-sumi-soft">
+        <Text variant="body" tone="muted" className="rounded-2xl border border-dashed border-card-border p-6 text-center">
           {filter === "image"
             ? t("admin_category_words.all_have_images", "Every word in this deck has an image. 🎉")
             : t("admin_category_words.all_svg", "Every image in this deck is an SVG. 🎉")}
-        </p>
+        </Text>
       )}
 
       {words.length === 0 ? (
-        <p className="text-sumi-soft">
+        <Text variant="body" tone="muted">
           {t("admin_category_words.no_words", "No words yet.")}
-        </p>
+        </Text>
       ) : (
         // A grid rather than one long single-column stack — with a deck's
         // worth of imported words (spreadsheet imports easily run to the
@@ -335,9 +336,9 @@ export default async function AdminCategoryWordsPage({ params, searchParams }: P
                   )}
                   <div className="min-w-0">
                     <div className="flex min-w-0 items-center gap-2">
-                      <h2 className="truncate font-semibold text-sumi">
+                      <Text variant="title" as="h2" className="truncate">
                         {word.term} — {word.translation}
-                      </h2>
+                      </Text>
                       {!word.imageKey && (
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-shu/10 px-2 py-0.5 text-[11px] font-bold text-shu-dark">
                           <ImageOff aria-hidden className="h-3 w-3" />
@@ -352,13 +353,13 @@ export default async function AdminCategoryWordsPage({ params, searchParams }: P
                       )}
                     </div>
                     {word.romanization && (
-                      <p className="truncate text-sm text-sumi-soft">
+                      <Text variant="small" className="truncate">
                         {word.romanization}
-                      </p>
+                      </Text>
                     )}
                     {/* How often learners have listened to it. */}
-                    <p
-                      className="flex items-center gap-1 text-xs text-sumi-soft"
+                    <Text variant="caption"
+                      className="flex items-center gap-1"
                       title={t(
                         "admin_category_words.listens_breakdown",
                         "Female recording {{female}} · Male recording {{male}} · Browser voice {{speech}}",
@@ -374,7 +375,7 @@ export default async function AdminCategoryWordsPage({ params, searchParams }: P
                           · ♀ {word.listens.female} · ♂ {word.listens.male} · 🗣 {word.listens.speech}
                         </span>
                       )}
-                    </p>
+                    </Text>
                   </div>
                 </div>
 
@@ -391,9 +392,9 @@ export default async function AdminCategoryWordsPage({ params, searchParams }: P
                 <GenerateWordImage wordId={word.id} term={word.term} />
 
                 {word.exampleSentence && (
-                  <p className="line-clamp-2 text-sm text-sumi-soft">
+                  <Text variant="small" className="line-clamp-2">
                     {word.exampleSentence}
-                  </p>
+                  </Text>
                 )}
 
                 {(word.category || word.wordType || word.secondaryWordType) && (

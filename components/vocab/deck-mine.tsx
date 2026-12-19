@@ -7,9 +7,10 @@ import { useTranslations } from "@/components/i18n/locale-provider";
 import type { LanguageDeckSummary } from "@/lib/definitions";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
 
 // The deck library's "My decks" tab: the decks in the learner's word list,
-// and any they've started or finished — core ones, then the extras they've
+// and any they've finished — core ones, then the extras they've
 // added, then the finished ones — each with how far through it they are. Filtered to all, in
 // progress or completed. A deck opens its preview, where it can be taken
 // out of the word list or restarted.
@@ -57,9 +58,9 @@ export function DeckMine({
   if (mine.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-card-border px-6 py-10 text-center">
-        <p className="max-w-xs text-sm text-sumi-soft">
+        <Text variant="small" className="max-w-xs">
           {t("deck_mine.empty", "You haven't added any decks yet. Find one to start with in Explore.")}
-        </p>
+        </Text>
         <button
           type="button"
           onClick={onExplore}
@@ -95,21 +96,21 @@ export function DeckMine({
       </div>
 
       {shown.length === 0 && (
-        <p className="text-sm text-sumi-soft">
+        <Text variant="small">
           {search
             ? t("deck_list.no_matches", "No decks match “{{query}}”.", { query })
             : filter === "completed"
               ? t("deck_mine.none_completed", "No finished decks yet — learn every word in a deck to complete it.")
               : t("deck_mine.none_in_progress", "Nothing in progress — every deck you've added is finished.")}
-        </p>
+        </Text>
       )}
 
       {core.length > 0 && (
         <section>
-          <h3 className="font-nunito text-xl font-bold text-sumi">{t("deck_explore.core_heading", "Essential learning")}</h3>
-          <p className="mt-1 text-sm text-sumi-soft">
+          <Text variant="h2" as="h3">{t("deck_explore.core_heading", "Essential learning")}</Text>
+          <Text variant="small" className="mt-1">
             {t("deck_mine.core_subtitle", "Core decks you're working through.")}
-          </p>
+          </Text>
           <ul className="mt-3 flex flex-col gap-3">
             {core.map((deck) => (
               <li key={deck.id}>
@@ -124,8 +125,8 @@ export function DeckMine({
 
       {extra.length > 0 && (
         <section>
-          <h3 className="font-nunito text-xl font-bold text-sumi">{t("deck_mine.extra_heading", "My extra decks")}</h3>
-          <p className="mt-1 text-sm text-sumi-soft">{t("deck_mine.extra_subtitle", "Optional decks you've added.")}</p>
+          <Text variant="h2" as="h3">{t("deck_mine.extra_heading", "My extra decks")}</Text>
+          <Text variant="small" className="mt-1">{t("deck_mine.extra_subtitle", "Optional decks you've added.")}</Text>
           <ul className="mt-3 flex flex-col gap-3">
             {extra.map((deck) => (
               <li key={deck.id}>
@@ -140,10 +141,10 @@ export function DeckMine({
 
       {done.length > 0 && (
         <section>
-          <h3 className="font-nunito text-xl font-bold text-sumi">{t("deck_mine.completed_heading", "Completed")}</h3>
-          <p className="mt-1 text-sm text-sumi-soft">
+          <Text variant="h2" as="h3">{t("deck_mine.completed_heading", "Completed")}</Text>
+          <Text variant="small" className="mt-1">
             {t("deck_mine.completed_subtitle", "Decks you've finished. Open one to restart it.")}
-          </p>
+          </Text>
           <ul className="mt-3 flex flex-col gap-3">
             {done.map((deck) => (
               <li key={deck.id}>
@@ -157,10 +158,12 @@ export function DeckMine({
   );
 }
 
-// The learner's decks: in their word list, or started or finished (a deck
-// taken out of the word list part-way through is still theirs).
+// The learner's decks: the ones in their word list, plus any they've
+// finished. Taking a deck out of the word list takes it out of here too,
+// even part-way through — its progress is kept, and adding it back from
+// Explore picks up where they left off.
 export function myDecks(decks: LanguageDeckSummary[], activeSet: Set<string>): LanguageDeckSummary[] {
-  return decks.filter((deck) => activeSet.has(deck.id) || deck.learntWords > 0);
+  return decks.filter((deck) => activeSet.has(deck.id) || isComplete(deck));
 }
 
 function MyDeckRow({ deck, onOpen }: { deck: LanguageDeckSummary; onOpen: () => void }) {

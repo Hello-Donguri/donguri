@@ -8,6 +8,7 @@ import { useTranslations } from "@/components/i18n/locale-provider";
 import { DevModeOnly } from "@/components/dashboard/dev-mode-only";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // How far an arrow key moves an item, as a fraction of the room.
 const KEY_STEP = 0.02;
@@ -154,17 +155,17 @@ export function Room({ room }: { room: RoomData }) {
 
         {items.length === 0 && (
           <div className="absolute inset-0 flex items-center justify-center p-6">
-            <p className="max-w-xs rounded-2xl bg-raised/90 px-5 py-4 text-center font-semibold text-sumi shadow">
+            <Text variant="body" className="max-w-xs rounded-2xl bg-raised/90 px-5 py-4 text-center font-semibold shadow">
               {t("world.room_empty", "Your room is empty. Visit a country on the world map to pick your first souvenir!")}
-            </p>
+            </Text>
           </div>
         )}
       </div>
 
       {items.length > 0 && (
-        <p className="text-center text-sm text-sumi-soft">
+        <Text variant="small" className="text-center">
           {t("world.room_hint", "Drag your souvenirs to arrange your room. They stay where you put them.")}
-        </p>
+        </Text>
       )}
 
       <DevModeOnly>

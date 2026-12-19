@@ -10,6 +10,7 @@ import { BadgeShelf } from "@/components/badges/badge-shelf";
 import { Greeting } from "@/components/dashboard/greeting";
 import { DEFAULT_MOTIVATIONS } from "@/lib/course-greetings";
 import { CourseCard } from "@/components/dashboard/course-card";
+import { Text } from "@/components/ui/text";
 
 export const metadata: Metadata = {
   title: "Dashboard — Donguri",
@@ -60,9 +61,9 @@ export default async function DashboardPage() {
 
       <section className="flex flex-col gap-4">
         {/* Finding more courses lives in the avatar menu. */}
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-sumi-soft">
+        <Text variant="section">
           {t("dashboard_home.your_courses", "Your courses")}
-        </h2>
+        </Text>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {courses.map((course, index) => (

@@ -8,6 +8,7 @@ import { SELECT_CLASS } from "@/components/admin/word-image-settings";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 export type MoveTargetDeck = {
   id: string;
@@ -111,11 +112,11 @@ export function MoveWords({
       >
         <div className="flex flex-col gap-4 p-5">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="font-nunito text-lg font-extrabold">
+            <Text variant="h3" as="h2" tone="inherit" className="font-extrabold">
               {confirming
                 ? t("admin_move_words.confirm_title", "Are you sure?")
                 : t("admin_move_words.title", "Move words")}
-            </h2>
+            </Text>
             <button
               type="button"
               onClick={close}
@@ -161,12 +162,12 @@ export function MoveWords({
           ) : (
             deck && (
               <>
-                <p>
+                <Text variant="body" tone="inherit">
                   {t("admin_move_words.confirm", "You'll move the following {{count}} words to {{deck}}:", {
                     count: words.length,
                     deck: deck.sameCourse ? deck.title : `${deck.courseTitle} — ${deck.title}`,
                   })}
-                </p>
+                </Text>
                 <ul className="flex max-h-60 flex-wrap gap-1.5 overflow-y-auto rounded-2xl border border-card-border bg-washi-soft p-3">
                   {words.map((word) => (
                     <li key={word.id} className="rounded-full bg-washi px-2.5 py-1 text-xs font-semibold text-sumi shadow-sm">
@@ -174,14 +175,14 @@ export function MoveWords({
                     </li>
                   ))}
                 </ul>
-                <p className="flex items-start gap-2 rounded-xl border border-kin/40 bg-kin/10 px-3 py-2 text-xs text-sumi">
+                <Text variant="caption" tone="default" className="flex items-start gap-2 rounded-xl border border-kin/40 bg-kin/10 px-3 py-2">
                   <AlertTriangle aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0 text-acorn" />
                   {t(
                     "admin_move_words.note",
                     "They'll leave this deck, keeping their pictures, recordings, examples and every learner's progress, and go to the end of that deck.",
                   )}
-                </p>
-                {error && <p className="text-xs font-semibold text-shu-dark">{error}</p>}
+                </Text>
+                {error && <Text variant="caption" className="font-semibold text-shu-dark">{error}</Text>}
                 <div className="flex justify-end gap-2">
                   <Button type="button" variant="outline" size="sm" onClick={() => setConfirming(false)} disabled={moving}>
                     {t("admin_move_words.back", "Back")}

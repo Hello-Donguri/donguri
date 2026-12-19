@@ -23,6 +23,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { Button } from "@/components/ui/button";
 import { VisibilityToggle } from "@/components/ui/visibility-toggle";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 // The admin forms for the world map (/dashboard/admin/world): countries,
 // each country's slides and items, and the room background. Several of
@@ -64,7 +65,7 @@ function useResetOnSuccess(state: WorldFormState, reset: () => void) {
 function FormMessage({ state }: { state: WorldFormState }) {
   if (!state?.message && !state?.errors) return null;
   const text = state.message ?? Object.values(state.errors ?? {}).flat().join(" ");
-  return <p className={`text-sm ${state.success ? "text-matcha-dark" : "text-shu"}`}>{text}</p>;
+  return <Text variant="small" tone={state.success ? "success" : "danger"}>{text}</Text>;
 }
 
 function Field({ label, id, children }: { label: string; id: string; children: React.ReactNode }) {
@@ -199,9 +200,9 @@ export function RoomBackgroundForm({ currentUrl }: { currentUrl: string | null }
         required
         onChange={setPreviewFile}
       />
-      <p className="text-xs text-sumi-soft">
+      <Text variant="caption">
         {t("admin_world.room_background_hint", "Shown at 4:3 — anything wider or taller is cropped at the edges.")}
-      </p>
+      </Text>
       <FormMessage state={state} />
       <SubmitButton pending={pending} pendingText={t("common.saving", "Saving…")}>
         {t("admin_world.save_background", "Save background")}
@@ -424,9 +425,9 @@ export function EditWorldItemForm({
       <ItemImage src={preview ?? item.imageUrl} faded={!item.active} />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-sumi-soft">
+          <Text variant="small">
             {t("admin_world.owner_count", "{{count}} learners have it", { count: item.ownerCount })}
-          </p>
+          </Text>
           <VisibilityToggle
             active={item.active}
             toggleAction={setWorldItemActive.bind(null, item.id)}

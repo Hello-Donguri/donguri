@@ -8,6 +8,7 @@ import { chooseAvatarItem, loadWardrobe, setAvatarItemWorn, wearOutfit } from "@
 import type { AvatarItemView, Wardrobe as WardrobeData } from "@/lib/avatar";
 import { clashingSlots, sortOutfit, type AvatarSlot, type Outfit } from "@/lib/levels";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // Donguri's clothing, from the learner's side (see lib/actions/donguri.ts):
 // their Donguri as it looks now; the items they can choose with the picks
@@ -244,7 +245,7 @@ export function Wardrobe({
     return (
       <div className={cn("flex justify-center py-10", className)}>
         {error ? (
-          <p className="text-sm text-sumi-soft">{error}</p>
+          <Text variant="small">{error}</Text>
         ) : (
           <Loader2 aria-hidden className="h-6 w-6 animate-spin text-ai" />
         )}
@@ -269,12 +270,12 @@ export function Wardrobe({
 
       {canChoose && (
         <section className="flex flex-col gap-2 rounded-2xl border border-kin/40 bg-kin/10 p-3">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-sumi">
+          <Text variant="title" className="flex items-center gap-1.5 text-sm">
             <Sparkles aria-hidden className="h-4 w-4 text-acorn" />
             {t("wardrobe.choose_count", "Choose {{count}} new item(s) for your wardrobe", {
               count: wardrobe.picksLeft,
             })}
-          </h3>
+          </Text>
           <div className="grid grid-cols-3 gap-2.5 pt-1 sm:grid-cols-4">
             {wardrobe.available.map((item) => (
               <ItemTile
@@ -289,22 +290,22 @@ export function Wardrobe({
       )}
 
       {wardrobe.picksLeft > 0 && wardrobe.available.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-card-border px-4 py-3 text-center text-sm text-sumi-soft">
+        <Text variant="small" className="rounded-2xl border border-dashed border-card-border px-4 py-3 text-center">
           {t("wardrobe.nothing_to_choose", "You've got picks left — new items are on their way.")}
-        </p>
+        </Text>
       )}
 
       {ownedBySlot.length > 0 ? (
         <section className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-sumi">{t("wardrobe.yours", "Your wardrobe")}</h3>
-          <p className="-mt-2 text-xs text-sumi-soft">
+          <Text variant="title" className="text-sm">{t("wardrobe.yours", "Your wardrobe")}</Text>
+          <Text variant="caption" className="-mt-2">
             {t("wardrobe.yours_hint", "Tap to put something on or take it off — one of each type at a time.")}
-          </p>
+          </Text>
           {ownedBySlot.map(({ slot, items }) => (
             <div key={slot} className="flex flex-col gap-1.5">
-              <p className="text-[11px] font-semibold tracking-[0.14em] text-sumi-soft uppercase">
+              <Text variant="eyebrow" className="text-[11px] tracking-[0.14em]">
                 {avatarSlotLabel(slot, t)}
-              </p>
+              </Text>
               <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
                 {items.map((item) => (
                   <ItemTile
@@ -320,22 +321,22 @@ export function Wardrobe({
         </section>
       ) : (
         !canChoose && (
-          <p className="text-center text-sm text-sumi-soft">
+          <Text variant="small" className="text-center">
             {wardrobe.upcoming
               ? t("wardrobe.reach_level", "Reach Level {{level}} to choose your first item.", {
                   level: wardrobe.upcoming.level,
                 })
               : t("wardrobe.empty", "No clothing yet — check back soon.")}
-          </p>
+          </Text>
         )
       )}
 
       {wardrobe.upcoming && wardrobe.upcoming.items.length > 0 && (
         <section className="flex flex-col gap-1.5">
-          <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-sumi-soft uppercase">
+          <Text variant="eyebrow" className="flex items-center gap-1.5 text-[11px] tracking-[0.14em]">
             <Lock aria-hidden className="h-3 w-3" />
             {t("wardrobe.upcoming", "Coming at Level {{level}}", { level: wardrobe.upcoming.level })}
-          </p>
+          </Text>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
             {wardrobe.upcoming.items.map((item) => (
               <ItemTile key={item.id} item={item} dimmed />
@@ -345,9 +346,9 @@ export function Wardrobe({
       )}
 
       {error && (
-        <p role="alert" className="text-center text-sm text-shu-dark">
+        <Text variant="small" role="alert" className="text-center text-shu-dark">
           {error}
-        </p>
+        </Text>
       )}
     </div>
   );

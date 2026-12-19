@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 // Repeatable "custom quiz questions" section for the admin word-quiz page.
 // Submitted as indexed FormData fields (`questions.0.prompt`,
@@ -111,12 +112,12 @@ export function WordQuizQuestionsFields({
       </div>
 
       {questions.length === 0 && (
-        <p className="text-sm text-sumi-soft">
+        <Text variant="small">
           {t(
             "admin_quiz_fields.no_questions",
             "No custom questions yet — they'll be mixed in with the auto-generated ones once added.",
           )}
-        </p>
+        </Text>
       )}
 
       {questions.map((question, index) => (

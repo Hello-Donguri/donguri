@@ -4,6 +4,7 @@ import { enrollInCourse } from "@/lib/actions/courses";
 import { COURSE_LEVELS, type AvailableCourse, type EnrolledCourseSummary } from "@/lib/definitions";
 import type { TFunction } from "@/lib/i18n/translate";
 import { FakeButton } from "@/components/ui/fake-button";
+import { Text } from "@/components/ui/text";
 
 // Each course card's look, in turn — the same card backgrounds and icon
 // chips as the course page's learn, daily challenge and review cards.
@@ -70,11 +71,11 @@ export function CourseCard(props: CourseCardProps) {
         )}
       </div>
 
-      <h3 className="mt-4 text-2xl font-extrabold leading-tight text-ink-on-dark sm:text-3xl">
+      <Text variant="h1" as="h3" className="mt-4 leading-tight text-ink-on-dark sm:text-3xl">
         {course.title}
-      </h3>
+      </Text>
       {course.description && (
-        <p className="mt-2 text-sm leading-relaxed text-ink-on-dark/85">{course.description}</p>
+        <Text variant="small" className="mt-2 leading-relaxed text-ink-on-dark/85">{course.description}</Text>
       )}
     </>
   );
@@ -109,9 +110,9 @@ export function CourseCard(props: CourseCardProps) {
             </div>
           </fieldset>
           {props.course.previouslyEnrolled && (
-            <p className="mb-3 text-xs font-semibold text-ink-on-dark/90">
+            <Text variant="caption" className="mb-3 font-semibold text-ink-on-dark/90">
               {t("courses_page.progress_saved", "Your progress is saved.")}
-            </p>
+            </Text>
           )}
           <button
             type="submit"

@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { wordImagePath } from "@/lib/images";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 type PageProps = {
   params: Promise<{ courseSlug: string; languageDeckId: string }>;
@@ -119,7 +120,7 @@ export default async function ImportWordsPage({ params, searchParams }: PageProp
       {heading}
       <div className="max-w-sm rounded-2xl border border-card-border bg-washi-soft p-8">
         {words.length === 0 ? (
-          <p className="text-sumi-soft">{t("admin_import.empty_deck", "That deck has no words.")}</p>
+          <Text variant="body" tone="muted">{t("admin_import.empty_deck", "That deck has no words.")}</Text>
         ) : (
           <ImportWordsForm
             targetLanguageDeckId={languageDeckId}

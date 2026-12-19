@@ -8,6 +8,7 @@ import type { FollowUser } from "@/lib/definitions";
 import { DonguriAvatar } from "@/components/icons/DonguriAvatar";
 import { FollowButton } from "@/components/social/follow-button";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 const DEBOUNCE_MS = 250;
 
@@ -86,9 +87,9 @@ export function UserSearch() {
       {results && (
         <div className="mt-2 rounded-2xl border border-card-border bg-washi p-1.5">
           {results.length === 0 ? (
-            <p className="px-3 py-4 text-center text-sm text-sumi-soft">
+            <Text variant="small" className="px-3 py-4 text-center">
               {t("user_search.none", "No one found — check the spelling, or try their email.")}
-            </p>
+            </Text>
           ) : (
             <ul aria-live="polite">
               {results.map((person) => (

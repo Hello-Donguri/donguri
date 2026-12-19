@@ -20,6 +20,7 @@ import { BillingActionButton } from "@/components/billing/billing-action-button"
 import DonguriMascot from "@/components/icons/DonguriMascot";
 import { Eyebrow } from "@/components/landing/section";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 export const metadata: Metadata = {
   title: "Membership — Donguri",
@@ -146,12 +147,12 @@ export default async function BillingPage({ searchParams }: PageProps) {
                   />
                 </span>
                 <div>
-                  <h2 className="text-xl font-extrabold text-sumi">
+                  <Text variant="h2" className="font-extrabold">
                     {t("billing.plan_name", "Donguri Membership")}
-                  </h2>
-                  <p className="font-nunito text-sm font-bold text-matcha-dark">
+                  </Text>
+                  <Text variant="title" as="p" tone="success" className="text-sm font-bold">
                     {priceLabel}
-                  </p>
+                  </Text>
                 </div>
               </div>
               <StatusBadge
@@ -175,7 +176,7 @@ export default async function BillingPage({ searchParams }: PageProps) {
                 )}
                 strokeWidth={2.25}
               />
-              <p>
+              <Text variant="body" tone="inherit">
                 {status === "trialing"
                   ? subscription.cancelAtPeriodEnd
                     ? t(
@@ -213,16 +214,16 @@ export default async function BillingPage({ searchParams }: PageProps) {
                             date: formatDate(subscription.currentPeriodEnd),
                           },
                         )}
-              </p>
+              </Text>
             </div>
 
             <div className="flex flex-col gap-3 border-t border-dashed border-card-border pt-5 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-sumi-soft">
+              <Text variant="small">
                 {t(
                   "billing.portal_hint",
                   "Update your card, download invoices or cancel on Stripe's secure page.",
                 )}
-              </p>
+              </Text>
               <BillingActionButton
                 action={openBillingPortal}
                 variant={status === "past_due" ? "primary" : "outline"}
@@ -236,14 +237,14 @@ export default async function BillingPage({ searchParams }: PageProps) {
           </div>
         </section>
       ) : profile.hasAccess ? (
-        <p className="flex max-w-2xl items-center gap-3 rounded-2xl border border-card-border bg-acorn-soft px-5 py-4 text-sm text-sumi">
+        <Text variant="small" tone="default" className="flex max-w-2xl items-center gap-3 rounded-2xl border border-card-border bg-acorn-soft px-5 py-4">
           <span className="text-2xl" aria-hidden>
             🌰
           </span>
           {profile.role === "tester"
             ? t("billing.tester_access", "You have full access as a tester — no membership needed.")
             : t("billing.admin_access", "You have full access as an admin — no membership needed.")}
-        </p>
+        </Text>
       ) : (
         <section className="relative mx-auto w-full max-w-4xl">
           <div
@@ -261,16 +262,16 @@ export default async function BillingPage({ searchParams }: PageProps) {
                   {t("billing.plan_name", "Donguri Membership")}
                 </Eyebrow>
 
-                <h2 className="mt-4 font-nunito text-4xl font-black leading-[1.06] tracking-tight text-sumi text-balance sm:text-5xl">
+                <Text variant="display" className="mt-4 leading-[1.06] text-balance">
                   {returning
                     ? t(
                         "billing.resubscribe_title",
                         "Pick up where you left off",
                       )
                     : t("billing.join_title", "Get Donguri Pro")}
-                </h2>
+                </Text>
 
-                <p className="mt-4 max-w-xl text-lg text-sumi-soft text-pretty">
+                <Text variant="lead" className="mt-4 max-w-xl text-pretty">
                   {returning
                     ? t(
                         "billing.resubscribe_body",
@@ -283,7 +284,7 @@ export default async function BillingPage({ searchParams }: PageProps) {
                           price: priceLabel,
                         },
                       )}
-                </p>
+                </Text>
               </div>
 
               {/* Charles peeks up from the bottom corner of the band. */}
@@ -430,17 +431,17 @@ async function CheckoutNotice({
             aria-hidden
           />
           <div className="flex-1">
-            <p className="font-nunito text-lg font-extrabold text-sumi">
+            <Text variant="h3" as="p" className="font-extrabold">
               {isTrial
                 ? t("billing.welcome_trial", "Your free trial has started 🎉")
                 : t("billing.welcome_member", "Welcome to Donguri 🎉")}
-            </p>
-            <p className="text-sm text-sumi-soft">
+            </Text>
+            <Text variant="small">
               {t(
                 "billing.welcome_body",
                 "Everything is unlocked — let's get learning.",
               )}
-            </p>
+            </Text>
           </div>
           <Button href="/dashboard">
             {t("billing.start_learning", "Start learning")}
@@ -449,12 +450,12 @@ async function CheckoutNotice({
       )}
 
       {checkout === "cancelled" && !hasAccess && (
-        <p className="max-w-2xl rounded-2xl bg-washi-soft px-5 py-3 text-sm text-sumi-soft">
+        <Text variant="small" className="max-w-2xl rounded-2xl bg-washi-soft px-5 py-3">
           {t(
             "billing.checkout_cancelled",
             "Checkout was cancelled — nothing was charged.",
           )}
-        </p>
+        </Text>
       )}
     </>
   );

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { CheckCircle2, CircleAlert, RotateCcw, X, type LucideIcon } from "lucide-react";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 // The app's toasts — one card style for all of them, the one the "words
 // ready to review" alert introduced: an icon tile, a title, an optional
@@ -87,8 +88,8 @@ export function Toaster() {
                 <Icon aria-hidden className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1 self-center">
-                <p className="font-semibold text-sumi">{item.title}</p>
-                {item.body && <p className="mt-0.5 truncate text-sm text-sumi-soft">{item.body}</p>}
+                <Text variant="body" className="font-semibold">{item.title}</Text>
+                {item.body && <Text variant="small" className="mt-0.5 truncate">{item.body}</Text>}
                 {item.action && (
                   <Link
                     href={item.action.href}

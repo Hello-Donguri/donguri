@@ -5,6 +5,7 @@ import { SelectField } from "@/components/ui/select";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { setLearningReason } from "@/lib/actions/profile";
 import { LEARNING_REASONS, type LearningReason } from "@/lib/options";
+import { Text } from "@/components/ui/text";
 
 function useReasonOptions() {
   const t = useTranslations();
@@ -83,7 +84,7 @@ export function LearningReasonSetting({ initial }: { initial: LearningReason | n
           </option>
         ))}
       </select>
-      {saved && !pending && <p className="text-sm text-matcha-dark">{t("learning_reason.saved", "Saved.")}</p>}
+      {saved && !pending && <Text variant="small" tone="success">{t("learning_reason.saved", "Saved.")}</Text>}
     </div>
   );
 }

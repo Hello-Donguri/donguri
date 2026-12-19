@@ -8,6 +8,7 @@ import {
 } from "@/components/admin/word-quiz-questions-fields";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 type QuizQuestionsFormProps = {
   wordId: string;
@@ -23,7 +24,7 @@ export function QuizQuestionsForm({ wordId, initialQuestions }: QuizQuestionsFor
       <input type="hidden" name="wordId" value={wordId} />
       <WordQuizQuestionsFields initialQuestions={initialQuestions} />
       {state?.message && (
-        <p className={`text-sm ${state.success ? "text-matcha-dark" : "text-shu"}`}>{state.message}</p>
+        <Text variant="small" tone={state.success ? "success" : "danger"}>{state.message}</Text>
       )}
       <SubmitButton pending={pending} pendingText={t("common.saving", "Saving…")}>
         {t("admin_quiz_form.submit", "Save quiz questions")}

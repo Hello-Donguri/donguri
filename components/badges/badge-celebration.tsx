@@ -10,6 +10,7 @@ import { useTranslations } from "@/components/i18n/locale-provider";
 import { XpGainPill } from "@/components/xp/xp-gain-toast";
 import { badgeGoal } from "@/lib/badge-metrics";
 import type { UnseenBadge } from "@/lib/badges";
+import { Text } from "@/components/ui/text";
 
 // `xpFrom`/`xpTo`: the learner's XP total before and after this badge's XP,
 // for the count-up in its modal.
@@ -158,9 +159,9 @@ function BadgeModal({
         </div>
 
         {total > 1 && (
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sumi-soft">
+          <Text variant="eyebrow" className="tracking-[0.16em]">
             {t("badges.progress", "Badge {{current}} of {{total}}", { current: position, total })}
-          </p>
+          </Text>
         )}
 
         <div className="relative mx-auto mt-2 flex h-44 w-44 items-center justify-center">
@@ -210,7 +211,7 @@ function BadgeModal({
           <PageTitle className="mt-4">
             {t("badges.unlocked", "Badge unlocked!")}
           </PageTitle>
-          <p className="mt-2 font-nunito text-2xl font-extrabold text-matcha-dark">{badge.name}</p>
+          <Text variant="h1" as="p" tone="success" className="mt-2">{badge.name}</Text>
           <PageSubtitle className="mt-1">{badgeGoal(badge.metric, badge.threshold, t, badge.timescale)}</PageSubtitle>
         </motion.div>
 

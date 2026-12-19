@@ -58,6 +58,7 @@ import { DevModeOnly } from "@/components/dashboard/dev-mode-only";
 import { getRoomItemCount } from "@/lib/world";
 import { SectionHeading } from "@/components/ui/page-heading";
 import DuckOnThePhone from "@/components/icons/DuckOnPhone";
+import { Text } from "@/components/ui/text";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -298,15 +299,15 @@ export default async function CourseHomePage({ params }: PageProps) {
           </span>
         </div>
 
-        <h2 className="mt-4 text-2xl font-extrabold leading-tight sm:text-3xl text-ink-on-dark">
+        <Text variant="h1" as="h2" className="mt-4 leading-tight sm:text-3xl text-ink-on-dark">
           {hasNewWords
             ? t("course_home.learn_title", "Learn new words")
             : noActiveDecks
               ? t("course_home.learn_no_decks_title", "Pick a deck to start")
               : t("course_home.learn_empty_title", "Ready for more?")}
-        </h2>
+        </Text>
 
-        <p className="mt-2 max-w-[65%] text-sm leading-relaxed sm:max-w-[60%] text-ink-on-dark/85">
+        <Text variant="small" className="mt-2 max-w-[65%] leading-relaxed sm:max-w-[60%] text-ink-on-dark/85">
           {hasNewWords
             ? t(
                 "course_home.learn_subtitle_three",
@@ -321,7 +322,7 @@ export default async function CourseHomePage({ params }: PageProps) {
                   "course_home.learn_empty_subtitle",
                   "You've learnt every word in your active decks. Browse decks to find something new.",
                 )}
-        </p>
+        </Text>
       </div>
 
       <div className="relative z-10 mt-auto pt-5">
@@ -367,7 +368,7 @@ export default async function CourseHomePage({ params }: PageProps) {
             {t("course_home.challenge_label", "Daily Challenge")}
           </span>
 
-          <h2 className="mt-0.5 text-lg font-bold leading-tight text-ink-on-dark">
+          <Text variant="h3" as="h2" className="mt-0.5 leading-tight text-ink-on-dark">
             {challengeLocked
               ? t(
                   "course_home.challenge_locked_title",
@@ -376,23 +377,23 @@ export default async function CourseHomePage({ params }: PageProps) {
               : challengesDone
                 ? t("course_home.challenge_done_title", "All done for today")
                 : t("course_home.challenge_chat_title", "Today's chat with Charles")}
-          </h2>
+          </Text>
 
           {challengesDone && (
-            <p className="mt-0.5 text-sm leading-snug text-ink-on-dark/85">
+            <Text variant="small" className="mt-0.5 leading-snug text-ink-on-dark/85">
               {t(
                 "course_home.challenge_done_chat_subtitle",
                 "Charles will be back with a new chat tomorrow.",
               )}
-            </p>
+            </Text>
           )}
           {challengeLocked && (
-            <p className="mt-0.5 text-sm leading-snug text-ink-on-dark/85">
+            <Text variant="small" className="mt-0.5 leading-snug text-ink-on-dark/85">
               {t(
                 "course_home.challenge_locked_subtitle",
                 "For members — use what you've learnt in a real chat.",
               )}
-            </p>
+            </Text>
           )}
         </div>
       </div>
@@ -607,15 +608,15 @@ export default async function CourseHomePage({ params }: PageProps) {
                           strokeWidth={2.25}
                         />
                       </span>
-                      <h2 className="mt-3 font-nunito text-xl font-extrabold leading-tight text-sumi">
+                      <Text variant="h2" className="mt-3 font-extrabold leading-tight">
                         {t("course_home.pro_title", "Get Donguri Pro")}
-                      </h2>
-                      <p className="mt-1.5 text-sm leading-snug text-sumi-soft">
+                      </Text>
+                      <Text variant="small" className="mt-1.5 leading-snug">
                         {t(
                           "course_home.pro_body",
                           "Unlock thousands of words and decks with a Donguri Pro membership.",
                         )}
-                      </p>
+                      </Text>
                       <span className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-matcha px-5 py-2 text-sm font-semibold text-washi transition group-hover:bg-matcha-dark">
                         {t("course_home.pro_cta", "See membership")}
                         <ArrowRight
@@ -647,18 +648,18 @@ export default async function CourseHomePage({ params }: PageProps) {
                           {t("course_home.learn_label", "Learn")}
                         </span>
                       </div>
-                      <h2 className="mt-4 text-2xl font-extrabold leading-tight sm:text-3xl text-ink-on-dark">
+                      <Text variant="h1" as="h2" className="mt-4 leading-tight sm:text-3xl text-ink-on-dark">
                         {t(
                           "course_home.learn_locked_guest_title",
                           "Sign up to learn more",
                         )}
-                      </h2>
-                      <p className="mt-2 max-w-[65%] text-sm leading-relaxed sm:max-w-[60%] text-ink-on-dark/85">
+                      </Text>
+                      <Text variant="small" className="mt-2 max-w-[65%] leading-relaxed sm:max-w-[60%] text-ink-on-dark/85">
                         {t(
                           "course_home.learn_locked_guest_subtitle",
                           "You've used your free words. Create a free account to keep them and unlock 40 words and 20 grammar points.",
                         )}
-                      </p>
+                      </Text>
                     </div>
                     <ReadingRabbit className="pointer-events-none absolute bottom-3 -right-95 z-0 h-28 select-none object-contain" />
                   </Link>
@@ -787,16 +788,16 @@ export default async function CourseHomePage({ params }: PageProps) {
       {/* Out of the way at the very bottom, and quiet: it wipes progress. */}
       <div className="flex flex-col gap-4 rounded-3xl border border-dashed border-card-border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
-          <h2 className="font-semibold text-sumi">
+          <Text variant="title" as="h2">
             {t("course_home.start_over", "Start over")}
-          </h2>
+          </Text>
 
-          <p className="mt-1 text-sm text-sumi-soft">
+          <Text variant="small" className="mt-1">
             {t(
               "course_home.start_over_subtitle",
               "Clears course progress and streaks, plus your account XP and your Donguri's clothes.",
             )}
-          </p>
+          </Text>
         </div>
 
         <ResetProgressButton courseId={course.id} />

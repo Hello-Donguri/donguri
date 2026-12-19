@@ -4,6 +4,7 @@ import { requireAdminProfile } from "@/lib/dal";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 export const metadata: Metadata = {
   title: "Admin — Donguri",
@@ -31,111 +32,111 @@ export default async function AdminHubPage() {
           href="/dashboard/admin/analytics"
           className="rounded-2xl border border-card-border bg-washi-soft p-6 transition hover:border-ai/40"
         >
-          <h2 className="font-semibold text-sumi">{t("admin_analytics.title", "Analytics")}</h2>
-          <p className="mt-1 text-sm text-sumi-soft">
+          <Text variant="title" as="h2">{t("admin_analytics.title", "Analytics")}</Text>
+          <Text variant="small" className="mt-1">
             {t(
               "admin_hub.analytics_subtitle",
               "Who's active, time studied, sign-ups, live decks and the hardest words.",
             )}
-          </p>
+          </Text>
         </Link>
         <Link
           href="/dashboard/admin/users"
           className="rounded-2xl border border-card-border bg-washi-soft p-6 transition hover:border-ai/40"
         >
-          <h2 className="font-semibold text-sumi">{t("admin_hub.users_title", "Users")}</h2>
-          <p className="mt-1 text-sm text-sumi-soft">
+          <Text variant="title" as="h2">{t("admin_hub.users_title", "Users")}</Text>
+          <Text variant="small" className="mt-1">
             {t("admin_hub.users_subtitle", "See everyone with an account, and make someone a tester.")}
-          </p>
+          </Text>
         </Link>
         <Link
           href="/dashboard/admin/reset-password"
           className="rounded-2xl border border-card-border bg-washi-soft p-6 transition hover:border-ai/40"
         >
-          <h2 className="font-semibold text-sumi">
+          <Text variant="title" as="h2">
             {t("admin_hub.reset_password_title", "Reset a user's password")}
-          </h2>
-          <p className="mt-1 text-sm text-sumi-soft">
+          </Text>
+          <Text variant="small" className="mt-1">
             {t("admin_hub.reset_password_subtitle", "Set a new password for any account by email.")}
-          </p>
+          </Text>
         </Link>
         <Link
           href="/dashboard/admin/courses"
           className="rounded-2xl border border-card-border bg-washi-soft p-6 transition hover:border-ai/40"
         >
-          <h2 className="font-semibold text-sumi">
+          <Text variant="title" as="h2">
             {t("admin_hub.manage_content_title", "Manage course content")}
-          </h2>
-          <p className="mt-1 text-sm text-sumi-soft">
+          </Text>
+          <Text variant="small" className="mt-1">
             {t(
               "admin_hub.manage_content_subtitle",
               "Create categories, add words, and copy categories between courses.",
             )}
-          </p>
+          </Text>
         </Link>
         <Link
           href="/dashboard/admin/word-categories"
           className="rounded-2xl border border-card-border bg-washi-soft p-6 transition hover:border-ai/40"
         >
-          <h2 className="font-semibold text-sumi">
+          <Text variant="title" as="h2">
             {t("admin_hub.manage_categories_title", "Manage word categories")}
-          </h2>
-          <p className="mt-1 text-sm text-sumi-soft">
+          </Text>
+          <Text variant="small" className="mt-1">
             {t(
               "admin_hub.manage_categories_subtitle",
               "Create and colour the topic tags words can be assigned, independent of deck.",
             )}
-          </p>
+          </Text>
         </Link>
         <Link
           href="/dashboard/admin/badges"
           className="rounded-2xl border border-card-border bg-washi-soft p-6 transition hover:border-ai/40"
         >
-          <h2 className="font-semibold text-sumi">{t("admin_hub.badges_title", "Manage badges")}</h2>
-          <p className="mt-1 text-sm text-sumi-soft">
+          <Text variant="title" as="h2">{t("admin_hub.badges_title", "Manage badges")}</Text>
+          <Text variant="small" className="mt-1">
             {t(
               "admin_hub.badges_subtitle",
               "Create badges learners earn for milestones like words learnt or a long streak.",
             )}
-          </p>
+          </Text>
         </Link>
         <Link
           href="/dashboard/admin/recording-flags"
           className="rounded-2xl border border-card-border bg-washi-soft p-6 transition hover:border-ai/40"
         >
-          <h2 className="font-semibold text-sumi">
+          <Text variant="title" as="h2">
             {t("admin_recording_flags.title", "Flagged for recording")}
-          </h2>
-          <p className="mt-1 text-sm text-sumi-soft">
+          </Text>
+          <Text variant="small" className="mt-1">
             {t(
               "admin_hub.recording_flags_subtitle",
               "Words and sentences flagged as reading oddly while recording audio, to fix or remove.",
             )}
-          </p>
+          </Text>
         </Link>
         <Link
           href="/dashboard/admin/avatar"
           className="rounded-2xl border border-card-border bg-washi-soft p-6 transition hover:border-ai/40"
         >
-          <h2 className="font-semibold text-sumi">{t("admin_hub.avatar_title", "Avatar and levels")}</h2>
-          <p className="mt-1 text-sm text-sumi-soft">
+          <Text variant="title" as="h2">{t("admin_hub.avatar_title", "Avatar and levels")}</Text>
+          <Text variant="small" className="mt-1">
             {t(
               "admin_hub.avatar_subtitle",
               "Set the XP for each level, and add the clothing learners dress their Donguri in.",
             )}
-          </p>
+          </Text>
         </Link>
         <Link
           href="/dashboard/admin/world"
           className="rounded-2xl border border-card-border bg-washi-soft p-6 transition hover:border-ai/40"
         >
-          <h2 className="font-semibold text-sumi">{t("admin_hub.world_title", "Manage the world map")}</h2>
-          <p className="mt-1 text-sm text-sumi-soft">
+          <Text variant="title" as="h2">{t("admin_hub.world_title", "Manage the world map")}</Text>
+          <Text variant="small" className="mt-1">
             {t(
               "admin_hub.world_subtitle",
               "Set up countries, their slides and the items learners pick for their room.",
             )}
-          </p>
+          </Text>
         </Link>
       </div>
     </div>

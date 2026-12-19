@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 // A beat after the results appear before the reels start.
 const START_DELAY_SECONDS = 0.6;
@@ -30,7 +31,7 @@ export function XpEarned({ value }: { value: number }) {
   const lastReelStops = START_DELAY_SECONDS + SPIN_SECONDS + (digits.length - 1) * STAGGER_SECONDS;
 
   return (
-    <p className="flex items-baseline justify-center font-nunito text-5xl font-extrabold text-matcha-dark">
+    <Text variant="display" as="p" tone="success" className="flex items-baseline justify-center text-5xl font-extrabold tracking-normal sm:text-5xl">
       <span className="sr-only">{t("xp_counter.earned_aria", "+{{xp}} XP", { xp: value })}</span>
       <span aria-hidden className="flex items-baseline">
         <span>+</span>
@@ -62,7 +63,7 @@ export function XpEarned({ value }: { value: number }) {
         )}
         <span className="ml-2 text-2xl">{t("xp_counter.xp", "XP")}</span>
       </span>
-    </p>
+    </Text>
   );
 }
 

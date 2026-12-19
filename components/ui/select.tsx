@@ -1,3 +1,5 @@
+import { Text } from "@/components/ui/text";
+
 type SelectFieldProps = {
   label: string;
   name: string;
@@ -45,11 +47,11 @@ export function SelectField({
           </option>
         ))}
       </select>
-      {hint && <p className="text-xs text-sumi-soft">{hint}</p>}
+      {hint && <Text variant="caption">{hint}</Text>}
       {errors?.map((error) => (
-        <p key={error} className="text-sm text-shu">
+        <Text variant="small" tone="danger" key={error}>
           {error}
-        </p>
+        </Text>
       ))}
     </div>
   );

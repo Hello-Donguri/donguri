@@ -11,6 +11,7 @@ import {
 } from "framer-motion";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 export type StoryAccent = "ai" | "sakura" | "kin" | "matcha";
 
@@ -103,11 +104,8 @@ export function ScrollStory({
 
         <div className="relative mx-auto grid w-full max-w-6xl items-center gap-8 px-6 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-14">
           <motion.div style={{ opacity: textOpacity, y: textY }} className="text-center md:text-left">
-            <p
-              className={cn(
-                "inline-flex items-center gap-2.5 font-nunito text-sm font-extrabold uppercase tracking-[0.16em]",
-                colours.eyebrow,
-              )}
+            <Text variant="section" as="p"
+              className={cn("inline-flex items-center gap-2.5 font-nunito font-extrabold tracking-[0.16em]", colours.eyebrow)}
             >
               <span
                 className={cn(
@@ -118,14 +116,14 @@ export function ScrollStory({
                 {copy.step}
               </span>
               {copy.eyebrow}
-            </p>
-            <h2 className="mt-4 font-nunito text-4xl font-black leading-[1.05] tracking-tight text-sumi text-balance sm:text-5xl lg:text-6xl">
+            </Text>
+            <Text variant="display" className="mt-4 leading-[1.05] text-balance lg:text-6xl">
               {copy.heading}
-            </h2>
+            </Text>
             {/* Dropped on short phone screens, so the pinned scene still fits. */}
-            <p className="mx-auto mt-4 max-w-md text-base text-sumi-soft text-pretty max-md:[@media(max-height:760px)]:hidden sm:text-lg md:mx-0">
+            <Text variant="body" tone="muted" className="mx-auto mt-4 max-w-md text-base text-pretty max-md:[@media(max-height:760px)]:hidden sm:text-lg md:mx-0">
               {copy.body}
-            </p>
+            </Text>
           </motion.div>
 
           <div className="relative flex justify-center">

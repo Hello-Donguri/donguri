@@ -15,6 +15,7 @@ import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { CharlesAvatar, SaveSentenceButton, useScoreLabels } from "@/components/vocab/conversation/conversation-parts";
+import { Text } from "@/components/ui/text";
 
 // The end-of-conversation report card: XP, how it went, which of today's
 // words came up, up to three corrections to keep, the four scores against
@@ -47,12 +48,12 @@ export function ConversationReportCard({
       <div className="flex flex-wrap items-start gap-4">
         <CharlesAvatar className="h-14 w-14" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className="text-xs font-semibold uppercase tracking-wide text-matcha-dark">
+          <Text variant="eyebrow" tone="success">
             {t("conversation.report_label", "Today's chat")}
-          </p>
-          <h2 className="font-nunito text-2xl font-bold text-sumi">
+          </Text>
+          <Text variant="h1" as="h2" className="font-bold">
             {t("conversation.report_title", "Nice chatting!")}
-          </h2>
+          </Text>
           {report.overall && <BilingualText en={report.overall} ja={report.overallJa} className="text-sumi-soft" />}
         </div>
         <div className="flex flex-col items-center rounded-2xl bg-matcha-soft px-5 py-3 text-matcha-dark">
@@ -63,12 +64,12 @@ export function ConversationReportCard({
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
-          <h3 className="font-semibold text-sumi">
+          <Text variant="title">
             {t("conversation.report_words", "Today's words · {{used}} of {{total}} used", {
               used,
               total: report.targets.length,
             })}
-          </h3>
+          </Text>
           <ul className="mt-2 flex flex-col gap-2">
             {report.targets.map((status) => {
               const target = plan.targets.find((entry) => entry.wordId === status.wordId);
@@ -101,7 +102,7 @@ export function ConversationReportCard({
         </div>
 
         <div>
-          <h3 className="font-semibold text-sumi">{t("conversation.report_scores", "How it went")}</h3>
+          <Text variant="title">{t("conversation.report_scores", "How it went")}</Text>
           <dl className="mt-2 flex flex-col gap-3">
             {SCORE_KEYS.map((key) => {
               const value = report.scores[key];
@@ -130,32 +131,32 @@ export function ConversationReportCard({
             })}
           </dl>
           {report.helpUsed > 0 && (
-            <p className="mt-3 text-xs text-sumi-soft">
+            <Text variant="caption" className="mt-3">
               {t("conversation.help_used", "You used {{n}} steps of help.", { n: report.helpUsed })}
-            </p>
+            </Text>
           )}
         </div>
       </div>
 
       {report.corrections.length > 0 && (
         <div>
-          <h3 className="font-semibold text-sumi">{t("conversation.report_corrections", "To keep")}</h3>
+          <Text variant="title">{t("conversation.report_corrections", "To keep")}</Text>
           <ul className="mt-2 grid gap-3 md:grid-cols-2">
             {report.corrections.map((correction) => (
               <li key={correction.said} className="flex flex-col gap-2 rounded-2xl border border-card-border p-4">
-                <p className="text-sm text-sumi-soft">
+                <Text variant="small">
                   <span className="text-[11px] font-semibold uppercase tracking-wide">{t("conversation.you_said", "You said")}</span>
                   <span className="block text-sumi line-through decoration-shu/50">{correction.said}</span>
-                </p>
+                </Text>
                 <div className="rounded-xl bg-matcha-soft px-3 py-2">
                   <span className="text-[11px] font-semibold uppercase tracking-wide text-matcha-dark">
                     {t("conversation.more_natural", "More natural")}
                   </span>
-                  <p lang={plan.targetLanguage} className="font-medium text-sumi">
+                  <Text variant="body" lang={plan.targetLanguage} className="font-medium">
                     {correction.better}
-                  </p>
-                  {correction.betterRomanization && <p className="text-xs text-sumi-soft">{correction.betterRomanization}</p>}
-                  {correction.betterTranslation && <p className="text-xs text-sumi-soft">{correction.betterTranslation}</p>}
+                  </Text>
+                  {correction.betterRomanization && <Text variant="caption">{correction.betterRomanization}</Text>}
+                  {correction.betterTranslation && <Text variant="caption">{correction.betterTranslation}</Text>}
                 </div>
                 <BilingualText en={correction.why} ja={correction.whyJa} className="text-sm text-sumi" />
                 <SaveSentenceButton
@@ -179,10 +180,10 @@ export function ConversationReportCard({
         <div className="flex gap-3 rounded-2xl border border-kin/30 bg-kin/10 p-4">
           <Sparkles aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-kin" />
           <div>
-            <p className="text-sm font-semibold text-sumi">
+            <Text variant="small" tone="default" className="font-semibold">
               {t("conversation.next_time", "Next time")}
               {report.focus.key && ` · ${scoreLabel(report.focus.key)}`}
-            </p>
+            </Text>
             <BilingualText en={report.focus.text} ja={report.focus.textJa} className="text-sm text-sumi" />
           </div>
         </div>
@@ -195,9 +196,9 @@ export function ConversationReportCard({
         >
           {t("daily_challenge.back_to_course", "Back to course")}
         </Link>
-        <p className="text-sm text-sumi-soft">
+        <Text variant="small">
           {t("conversation.come_back", "Charles will be back with a new chat tomorrow.")}
-        </p>
+        </Text>
         {again}
       </div>
     </motion.section>

@@ -5,6 +5,7 @@ import { TriangleAlert, Undo2 } from "lucide-react";
 import { devClearReviewQueue } from "@/lib/actions/dev";
 import { useDevMode } from "@/components/dashboard/dev-mode-context";
 import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
 
 // Dev mode only: sends every word in this course's review queue back to
 // unlearnt (see devClearReviewQueue), after the same warning dialog as
@@ -60,22 +61,22 @@ export function ClearReviewQueueButton({ courseSlug, className }: { courseSlug: 
         <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-shu/10 text-shu">
           <TriangleAlert className="h-6 w-6" aria-hidden="true" />
         </div>
-        <h2 id={titleId} className="text-xl font-bold">
+        <Text variant="h2" tone="inherit" id={titleId}>
           Remove all words from the queue?
-        </h2>
+        </Text>
         <div id={descriptionId} className="mt-3 space-y-4 text-sm leading-relaxed text-sumi-soft">
-          <p>
+          <Text variant="body" tone="inherit">
             Every word you&apos;ve learnt in this course goes back to unlearnt, and its review history is
             deleted. Your XP stays.
-          </p>
-          <p className="rounded-xl border border-shu/20 bg-shu/5 px-4 py-3 font-semibold text-shu">
+          </Text>
+          <Text variant="body" tone="danger" className="rounded-xl border border-shu/20 bg-shu/5 px-4 py-3 font-semibold">
             This action cannot be undone.
-          </p>
+          </Text>
         </div>
         {error && (
-          <p role="alert" className="mt-4 text-sm text-shu">
+          <Text variant="small" tone="danger" role="alert" className="mt-4">
             Couldn&apos;t remove the words. Please try again.
-          </p>
+          </Text>
         )}
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
           <Button variant="outline" autoFocus disabled={pending} onClick={() => dialogRef.current?.close()}>

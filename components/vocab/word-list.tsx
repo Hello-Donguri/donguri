@@ -11,6 +11,7 @@ import { useTranslations } from "@/components/i18n/locale-provider";
 import { LessonButton } from "@/components/vocab/word-lesson";
 import { Jyutping } from "@/components/vocab/jyutping";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // On the flagged list, past this many words a search box helps find one.
 // The learnt list always has its toolbar.
@@ -86,14 +87,14 @@ export function WordList(props: WordListProps) {
 
   if (empty) {
     return (
-      <p className="rounded-3xl border border-dashed border-card-border bg-washi-soft px-6 py-12 text-center text-sm text-sumi-soft">
+      <Text variant="small" className="rounded-3xl border border-dashed border-card-border bg-washi-soft px-6 py-12 text-center">
         {mode === "flagged"
           ? t(
               "word_list.flagged_empty",
               "Nothing flagged yet. During a review, tap \"Flag for later\" on any word you'd like to come back to.",
             )
           : t("word_list.learnt_empty", "You haven't learnt any words in this course yet.")}
-      </p>
+      </Text>
     );
   }
 
@@ -169,11 +170,11 @@ export function WordList(props: WordListProps) {
       )}
 
       {words.length === 0 ? (
-        <p className="py-8 text-center text-sm text-sumi-soft">
+        <Text variant="small" className="py-8 text-center">
           {needle
             ? t("word_list.no_match", "No words match \"{{query}}\".", { query: query.trim() })
             : t("word_list.none_here", "No words here yet.")}
-        </p>
+        </Text>
       ) : (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {words.map((word) => (

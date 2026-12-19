@@ -5,6 +5,7 @@ import { useTranslations } from "@/components/i18n/locale-provider";
 import { setSpellingPreference } from "@/lib/actions/profile";
 import { SPELLING_PREFERENCES, type SpellingPreference } from "@/lib/options";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // A few of the everyday words that differ — shown beside each choice so
 // the difference is plain without having to explain it.
@@ -19,18 +20,18 @@ function SpellingExplanation() {
   const t = useTranslations();
   return (
     <>
-      <p className="text-sm text-sumi-soft">
+      <Text variant="small">
         {t(
           "spelling_prompt.body",
           "Some English words are spelt differently in the UK and the US. They mean the same thing and sound the same, only the spelling changes: “colour” and “color”, “centre” and “center”, “organise” and “organize”.",
         )}
-      </p>
-      <p className="text-sm text-sumi-soft">
+      </Text>
+      <Text variant="small">
         {t(
           "spelling_prompt.body_choice",
           "Pick the one you'd like to learn. We'll show words that way, and you can type either.",
         )}
-      </p>
+      </Text>
     </>
   );
 }
@@ -58,13 +59,13 @@ export function SpellingPreferenceField({
       <div className="mt-1">
         <SpellingChoice value={value} onPick={setValue} />
       </div>
-      <p className="text-xs text-sumi-soft">
+      <Text variant="caption">
         {t("spelling_prompt.change_later", "You can change this any time in Account settings.")}
-      </p>
+      </Text>
       {errors?.map((error) => (
-        <p key={error} className="text-sm text-shu">
+        <Text variant="small" tone="danger" key={error}>
           {error}
-        </p>
+        </Text>
       ))}
     </fieldset>
   );
@@ -134,7 +135,7 @@ export function SpellingPreferenceSetting({ initial }: { initial: SpellingPrefer
         }}
       />
       {saved && !pending && (
-        <p className="text-sm text-matcha-dark">{t("spelling_preference.saved", "Saved.")}</p>
+        <Text variant="small" tone="success">{t("spelling_preference.saved", "Saved.")}</Text>
       )}
     </div>
   );
@@ -161,9 +162,9 @@ export function SpellingPreferencePrompt() {
       className="fixed inset-0 z-50 flex overflow-y-auto bg-sumi/70 p-4"
     >
       <div className="relative m-auto w-full max-w-lg rounded-3xl bg-washi-soft p-6 shadow-2xl sm:p-8">
-        <h2 id="spelling-prompt-title" className="font-nunito text-2xl font-black text-sumi text-balance">
+        <Text variant="h1" as="h2" id="spelling-prompt-title" className="font-black text-balance">
           {t("spelling_prompt.title", "UK or US spelling?")}
-        </h2>
+        </Text>
         <div className="mt-3 flex flex-col gap-2">
           <SpellingExplanation />
         </div>
@@ -180,9 +181,9 @@ export function SpellingPreferencePrompt() {
             }}
           />
         </div>
-        <p className="mt-4 text-xs text-sumi-soft">
+        <Text variant="caption" className="mt-4">
           {t("spelling_prompt.change_later", "You can change this any time in Account settings.")}
-        </p>
+        </Text>
       </div>
     </div>
   );

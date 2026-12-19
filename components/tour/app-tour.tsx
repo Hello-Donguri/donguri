@@ -24,6 +24,7 @@ import { useTranslations } from "@/components/i18n/locale-provider";
 import { markTourSeen } from "@/lib/actions/profile";
 import type { Outfit } from "@/lib/levels";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // Dispatched on window by TourButton to take the tour again.
 export const TOUR_EVENT = "donguri:start-tour";
@@ -437,14 +438,14 @@ export function AppTour({
                   <step.icon aria-hidden className="h-3.5 w-3.5" strokeWidth={2.5} />
                   {t("tour.step_of", "{{current}} of {{total}}", { current: index + 1, total: steps.length })}
                 </span>
-                <h2 id="tour-title" className="mt-2 font-nunito text-xl leading-tight font-black text-sumi">
+                <Text variant="h2" id="tour-title" className="mt-2 leading-tight font-black">
                   {isQuestion ? t("tour.ask_title", "Would you like a quick tour?") : t(step.titleKey, step.title, { name })}
-                </h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-sumi-soft">
+                </Text>
+                <Text variant="small" className="mt-1.5 leading-relaxed">
                   {isQuestion
                     ? t("tour.ask_body", "I can show you everything else Donguri can do. It only takes a minute.")
                     : t(step.bodyKey, step.body)}
-                </p>
+                </Text>
 
                 {step.id === "finish" && <TourStats stats={stats} reduceMotion={!!reduceMotion} />}
               </motion.div>

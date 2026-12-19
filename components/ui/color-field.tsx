@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { Text } from "@/components/ui/text";
 
 type ColorFieldProps = {
   label: string;
@@ -53,9 +54,9 @@ export function ColorField({ label, name, defaultValue = "", clearLabel, errors 
         )}
       </div>
       {errors?.map((error) => (
-        <p key={error} className="text-sm text-shu">
+        <Text variant="small" tone="danger" key={error}>
           {error}
-        </p>
+        </Text>
       ))}
     </div>
   );

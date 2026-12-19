@@ -6,7 +6,7 @@ import { BookOpen, Clock, Flame, MessageCircle, Puzzle, type LucideIcon } from "
 import type { DailyActivityCount } from "@/lib/definitions";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
-import { sectionHeadingClass } from "@/components/ui/page-heading";
+import { Text } from "@/components/ui/text";
 
 function formatDayShort(dateStr: string): string {
   return new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" }).format(
@@ -227,9 +227,9 @@ export function StreakChart({
   return (
     <div className="min-w-0 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className={sectionHeadingClass}>
+        <Text variant="section">
           {t("streak_chart.title", "Learning activity")}
-        </h2>
+        </Text>
 
         {currentStreak > 0 && (
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
@@ -259,14 +259,14 @@ export function StreakChart({
       {/* Gold text is too faint on cream (1.5:1), so light mode writes it
           in acorn brown (5.4:1) and keeps just the flame gold. */}
       {currentStreak > 0 && activeToday === false && (
-        <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-acorn dark:font-medium dark:text-kin">
+        <Text variant="caption" className="mt-2 flex items-center gap-1.5 font-semibold text-acorn dark:font-medium dark:text-kin">
           <Flame className="h-3.5 w-3.5 shrink-0 fill-kin text-kin" />
           {t(
             "streak_chart.at_risk",
             "Learn or review today so you don't lose your {{count}}-day streak!",
             { count: currentStreak },
           )}
-        </p>
+        </Text>
       )}
 
 
@@ -423,9 +423,9 @@ export function StreakChart({
                 )}
                 style={{ left: tooltipPos?.left ?? 0, top: tooltipPos?.top ?? 0 }}
               >
-                <p className="px-0.5 font-nunito text-xs font-extrabold uppercase tracking-[0.16em] text-sumi-soft">
+                <Text variant="eyebrow" className="px-0.5 font-nunito font-extrabold tracking-[0.16em]">
                   {formatDayFull(day.date)}
-                </p>
+                </Text>
                 <ul className="mt-2 grid grid-cols-2 gap-1.5">
                   {TOOLTIP_ORDER.map((series) => (
                     <li

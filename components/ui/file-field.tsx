@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Text } from "@/components/ui/text";
 
 type FileFieldProps = {
   label: string;
@@ -56,11 +57,11 @@ export function FileField({
         }}
         className="rounded-lg border border-sumi/15 bg-washi px-4 py-2.5 text-sumi outline-none transition file:mr-3 file:rounded-full file:border-0 file:bg-ai/10 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ai-dark focus:border-ai focus:ring-2 focus:ring-ai-soft"
       />
-      {hint && <p className="text-xs text-sumi-soft">{hint}</p>}
+      {hint && <Text variant="caption">{hint}</Text>}
       {shownErrors?.map((error) => (
-        <p key={error} className="text-sm text-shu">
+        <Text variant="small" tone="danger" key={error}>
           {error}
-        </p>
+        </Text>
       ))}
     </div>
   );

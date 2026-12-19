@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { FREE_GRAMMAR_LIMIT, FREE_VOCAB_LIMIT, GUEST_ITEM_LIMIT } from "@/lib/access";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // The strip under the dashboard header while someone's learning as a guest
 // (see lib/access.ts): a gentle reminder to sign up and keep their
@@ -31,8 +32,8 @@ export function GuestBanner({ itemsUsed }: { itemsUsed: number }) {
         <div className="flex items-center gap-3">
           <Image src="/images/donguri-peering.webp" alt="" width={434} height={834} className="h-10 w-auto shrink-0" />
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-sumi">{title}</p>
-            <p className="text-xs text-sumi-soft">{body}</p>
+            <Text variant="small" tone="default" className="font-semibold">{title}</Text>
+            <Text variant="caption">{body}</Text>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">

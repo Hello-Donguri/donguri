@@ -7,12 +7,24 @@ import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { fallingImagesFor, type FallingImage } from "@/lib/seasonal-falling";
 import { cn } from "@/lib/utils";
 
-// How far across its area a leaf may start, in percent of the width —
-// kept in from the right edge so the leaf and its swing stay in view.
-const MIN_LEFT = 4;
-const MAX_LEFT = 82;
+// The side-to-side path every leaf follows, in px (scaled by its swing).
+const SWING_PATH = [0, 70, -10, 80, 0, 60, 10];
 
-const randomLeft = () => MIN_LEFT + Math.random() * (MAX_LEFT - MIN_LEFT);
+// Where across its area a leaf starts, as a fraction of the room it has.
+const randomLeft = () => Math.random();
+
+// The leaf's `left`, worked out so the whole fall — the leaf itself and
+// every swing either way, plus a little for its tilt — stays inside the
+// area at any width, rather than a plain percentage that lets a leaf near
+// the right edge swing out of view on a phone.
+const leftFor = (fraction: number, swing: number, maxWidthPx: number) => {
+  const offsets = SWING_PATH.map((offset) => offset * swing);
+  const leftmost = Math.min(...offsets);
+  const rightmost = Math.max(...offsets);
+  const tilt = 8;
+  const room = rightmost - leftmost + maxWidthPx + tilt * 2;
+  return `calc((100% - ${room}px) * ${fraction.toFixed(3)} + ${tilt - leftmost}px)`;
+};
 
 // One of today's pictures — leaves, or a season's (see
 // lib/seasonal-falling.ts) — picked at random for each fall. Only ever
@@ -26,9 +38,9 @@ const randomImage = (): FallingImage => {
 // appears, how long a fall takes, the pause before its next one, its size,
 // and how wide it swings (a negative swing sets off the other way).
 const LEAVES = [
-  { delayMs: 600, fallSeconds: 12, pauseMs: 3000, className: "w-10 sm:w-12", swing: 1 },
-  { delayMs: 4500, fallSeconds: 14, pauseMs: 2000, className: "w-8 sm:w-9", swing: -0.8 },
-  { delayMs: 8500, fallSeconds: 10, pauseMs: 4000, className: "w-9 sm:w-11", swing: 1.2 },
+  { delayMs: 600, fallSeconds: 12, pauseMs: 3000, className: "w-10 sm:w-12", maxWidthPx: 48, swing: 1 },
+  { delayMs: 4500, fallSeconds: 14, pauseMs: 2000, className: "w-8 sm:w-9", maxWidthPx: 36, swing: -0.8 },
+  { delayMs: 8500, fallSeconds: 10, pauseMs: 4000, className: "w-9 sm:w-11", maxWidthPx: 44, swing: 1.2 },
 ];
 
 type LeafProps = (typeof LEAVES)[number];
@@ -37,7 +49,7 @@ type LeafProps = (typeof LEAVES)[number];
 // the top, zigzags side to side, tipping into each swing, and has faded
 // away completely well before the bottom. The start position is picked in
 // the browser after load, so the server and client renders agree.
-function Leaf({ delayMs, fallSeconds, pauseMs, className, swing }: LeafProps) {
+function Leaf({ delayMs, fallSeconds, pauseMs, className, maxWidthPx, swing }: LeafProps) {
   // Each fall is its own run: a fresh key restarts the animation, at a new
   // random `left` and picture.
   const [fall, setFall] = useState<{ id: number; left: number; image: FallingImage } | null>(null);
@@ -65,11 +77,11 @@ function Leaf({ delayMs, fallSeconds, pauseMs, className, swing }: LeafProps) {
     <motion.div
       key={fall.id}
       className={`absolute ${className}`}
-      style={{ left: `${fall.left}%` }}
+      style={{ left: leftFor(fall.left, swing, maxWidthPx) }}
       initial={{ top: "-12%", x: 0, rotate: -20, opacity: 0 }}
       animate={{
         top: ["-12%", "85%"],
-        x: [0, 70, -10, 80, 0, 60, 10].map((offset) => offset * swing),
+        x: SWING_PATH.map((offset) => offset * swing),
         rotate: [-20, 25, -20, 25, -15, 20, -10].map((angle) => angle * Math.sign(swing)),
         // Gone by 80% of the way down, so it never reaches the bottom.
         opacity: [0, 1, 1, 1, 0.5, 0, 0],

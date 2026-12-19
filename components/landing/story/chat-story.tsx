@@ -4,6 +4,7 @@ import Image from "next/image";
 import { motion, useTransform, type MotionValue } from "framer-motion";
 import { Check, Sparkles } from "lucide-react";
 import { ScrollStory, useStep, type StoryCopy } from "@/components/landing/story/scroll-story";
+import { Text } from "@/components/ui/text";
 
 export type ChatLabels = {
   hello: string;
@@ -68,8 +69,8 @@ function ChatScene({ progress, labels }: { progress: MotionValue<number>; labels
             <span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full bg-matcha ring-2 ring-washi" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-semibold text-sumi">Charles Duck</p>
-            <p className="text-xs text-sumi-soft">{labels.online}</p>
+            <Text variant="body" className="font-semibold">Charles Duck</Text>
+            <Text variant="caption">{labels.online}</Text>
           </div>
           <span className="rounded-full bg-matcha-soft px-2.5 py-1 text-[11px] font-semibold text-matcha-dark">
             {labels.todaysWord} <strong>because</strong>
@@ -168,8 +169,8 @@ function Result({ progress, labels }: { progress: MotionValue<number>; labels: C
       </motion.p>
 
       <motion.div style={{ opacity: tryOpacity, y: tryY }} className="rounded-2xl bg-ai-soft/70 px-3 py-2">
-        <p className="text-[11px] font-semibold text-ai">{labels.try}</p>
-        <p className="text-sm font-semibold text-ai">I went to a café because it was raining.</p>
+        <Text variant="micro" className="font-semibold text-ai">{labels.try}</Text>
+        <Text variant="small" className="font-semibold text-ai">I went to a café because it was raining.</Text>
       </motion.div>
 
       <dl className="grid grid-cols-4 gap-1.5">

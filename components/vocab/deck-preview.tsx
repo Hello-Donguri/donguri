@@ -4,6 +4,7 @@ import { Jyutping } from "@/components/vocab/jyutping";
 import { CompletedStamp } from "@/components/vocab/completed-stamp";
 import type { TFunction } from "@/lib/i18n/translate";
 import type { LanguageDeckSummary } from "@/lib/definitions";
+import { Text } from "@/components/ui/text";
 
 type DeckPreviewProps = {
   deck: LanguageDeckSummary;
@@ -63,12 +64,12 @@ export function DeckPreview({
           {deck.title}
         </Title>
         {deck.subheading && (
-          <p className="mt-1 text-sumi-soft">{deck.subheading}</p>
+          <Text variant="body" tone="muted" className="mt-1">{deck.subheading}</Text>
         )}
         {deck.description && (
-          <p className="mt-3 text-sm text-sumi-soft">{deck.description}</p>
+          <Text variant="small" className="mt-3">{deck.description}</Text>
         )}
-        <p className="mt-2 text-xs text-sumi-soft">
+        <Text variant="caption" className="mt-2">
           {t(
             "deck_list.content_breakdown",
             "{{vocab}} vocab · {{grammar}} grammar",
@@ -77,7 +78,7 @@ export function DeckPreview({
               grammar: deck.grammarCount,
             },
           )}
-        </p>
+        </Text>
       </div>
 
       {showProgress && (
@@ -110,9 +111,9 @@ export function DeckPreview({
       )}
 
       {deck.words.length === 0 ? (
-        <p className="text-sm text-sumi-soft">
+        <Text variant="small">
           {t("deck_page.no_words", "No words yet.")}
-        </p>
+        </Text>
       ) : (
         <ul className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
           {deck.words.map((word) => (

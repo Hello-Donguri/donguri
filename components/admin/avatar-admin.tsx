@@ -17,6 +17,7 @@ import {
 import type { AvatarItemView, AvatarLevelRow } from "@/lib/avatar";
 import { MAX_STACK_ORDER, MIN_STACK_ORDER, type AvatarSlot } from "@/lib/levels";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // The admin "Avatar" page, in two tabs: the clothing, level by level — each
 // item added or edited in ItemEditor, which places it on the mascot, and
@@ -51,13 +52,13 @@ function LevelsEditor({ levels: initial }: { levels: AvatarLevelRow[] }) {
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-card-border bg-washi-soft p-5">
       <div>
-        <h2 className="font-nunito text-xl font-bold text-sumi">{t("admin_avatar.levels_title", "Levels")}</h2>
-        <p className="text-sm text-sumi-soft">
+        <Text variant="h2">{t("admin_avatar.levels_title", "Levels")}</Text>
+        <Text variant="small">
           {t(
             "admin_avatar.levels_subtitle",
             "The XP each level starts at, and how many items reaching it lets a learner choose. Each level needs more XP than the one before.",
           )}
-        </p>
+        </Text>
       </div>
       <div className="overflow-x-auto">
         <table className="text-sm">
@@ -333,21 +334,21 @@ function ItemEditor({
             }
           />
         </div>
-        <p className="text-xs text-sumi-soft">
+        <Text variant="caption">
           {image
             ? t(
                 "admin_avatar.drag_hint",
                 "Drag the item to move it; set its size below. Past the dashed frame is fine — the avatar grows to fit it.",
               )
             : t("admin_avatar.no_image_hint", "Choose a picture to place it.")}
-        </p>
+        </Text>
       </div>
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <h3 className="font-nunito text-lg font-bold text-sumi">
+          <Text variant="h3">
             {draft.id ? t("admin_avatar.edit_item", "Edit item") : t("admin_avatar.new_item", "New item")}
-          </h3>
+          </Text>
           <button
             type="button"
             onClick={onClose}
@@ -399,9 +400,9 @@ function ItemEditor({
           </label>
         </div>
         {draft.slot === "full_body" && (
-          <p className="text-xs text-sumi-soft">
+          <Text variant="caption">
             {t("admin_avatar.full_body_hint", "Worn instead of a top and bottoms.")}
-          </p>
+          </Text>
         )}
 
         <label className="flex flex-col gap-1 text-xs text-sumi-soft">
@@ -496,9 +497,9 @@ function ItemEditor({
         </label>
 
         {error && (
-          <p role="alert" className="text-sm text-shu-dark">
+          <Text variant="small" role="alert" className="text-shu-dark">
             {error}
-          </p>
+          </Text>
         )}
         <div className="flex gap-2">
           <Button type="button" onClick={save} disabled={pending}>
@@ -555,11 +556,11 @@ function ItemCard({
         <DonguriMascot still className="pointer-events-none h-auto w-full" outfit={[item]} />
       </div>
       <div className="min-w-0">
-        <p className="truncate font-semibold text-sumi">{item.name}</p>
-        <p className="text-xs text-sumi-soft">
+        <Text variant="body" className="truncate font-semibold">{item.name}</Text>
+        <Text variant="caption">
           {avatarSlotLabel(item.slot, t)}
           {!item.active && <> · {t("admin_avatar.hidden", "Hidden")}</>}
-        </p>
+        </Text>
       </div>
       <div className="mt-auto flex items-center gap-1.5">
         <Button type="button" size="sm" variant="outline" onClick={onEdit} className="flex-1">
@@ -702,12 +703,12 @@ export function AvatarAdmin({ levels, items: savedItems }: { levels: AvatarLevel
       ) : (
         <section role="tabpanel" className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-sumi-soft">
+            <Text variant="small">
               {t(
                 "admin_avatar.items_subtitle_drag_sections",
                 "Learners choose from the items at their level or below, and wear one of each type. Drag an item into another level to move it there.",
               )}
-            </p>
+            </Text>
             {!editing && (
               <Button type="button" size="sm" onClick={() => setEditing(newDraft(1))}>
                 <Plus aria-hidden className="h-4 w-4" />
@@ -726,9 +727,9 @@ export function AvatarAdmin({ levels, items: savedItems }: { levels: AvatarLevel
           )}
 
           {moveError && (
-            <p role="alert" className="text-sm text-shu-dark">
+            <Text variant="small" role="alert" className="text-shu-dark">
               {moveError}
-            </p>
+            </Text>
           )}
 
           {levelNumbers.map((level) => {
@@ -751,7 +752,7 @@ export function AvatarAdmin({ levels, items: savedItems }: { levels: AvatarLevel
                       : "border-transparent",
                 )}
               >
-                <h3 className="flex flex-wrap items-baseline gap-2 font-semibold text-sumi">
+                <Text variant="title" className="flex flex-wrap items-baseline gap-2">
                   {t("admin_avatar.level_heading", "Level {{level}}", { level })}
                   <span className="text-xs font-normal text-sumi-soft">
                     {row
@@ -762,13 +763,13 @@ export function AvatarAdmin({ levels, items: savedItems }: { levels: AvatarLevel
                         })
                       : t("admin_avatar.level_missing", "No such level any more — move these items to another level")}
                   </span>
-                </h3>
+                </Text>
                 {levelItems.length === 0 ? (
-                  <p className="rounded-2xl border border-dashed border-card-border px-4 py-3 text-sm text-sumi-soft">
+                  <Text variant="small" className="rounded-2xl border border-dashed border-card-border px-4 py-3">
                     {canDrop
                       ? t("admin_avatar.drop_here", "Drop it here to move it to level {{level}}.", { level })
                       : t("admin_avatar.no_items", "No items at this level yet.")}
-                  </p>
+                  </Text>
                 ) : (
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                     {levelItems.map((item) => (

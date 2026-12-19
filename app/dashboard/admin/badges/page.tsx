@@ -6,6 +6,7 @@ import { CreateBadgeForm, EditBadgeForm } from "@/components/admin/badge-forms";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 export const metadata: Metadata = {
   title: "Badges — Donguri",
@@ -41,9 +42,9 @@ export default async function AdminBadgesPage() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex flex-col gap-3">
           {badges.length === 0 && (
-            <p className="rounded-2xl border border-dashed border-card-border p-6 text-center text-sumi-soft">
+            <Text variant="body" tone="muted" className="rounded-2xl border border-dashed border-card-border p-6 text-center">
               {t("admin_badges.none", "No badges yet — create the first one.")}
-            </p>
+            </Text>
           )}
           {badges.map((badge) => (
             <EditBadgeForm key={badge.id} badge={badge} />
@@ -51,7 +52,7 @@ export default async function AdminBadgesPage() {
         </div>
 
         <div className="rounded-2xl border border-card-border bg-washi-soft p-6 lg:sticky lg:top-6">
-          <h2 className="mb-4 font-semibold text-sumi">{t("admin_badges.new", "New badge")}</h2>
+          <Text variant="title" as="h2" className="mb-4">{t("admin_badges.new", "New badge")}</Text>
           <CreateBadgeForm courses={courses} />
         </div>
       </div>

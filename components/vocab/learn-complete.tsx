@@ -10,6 +10,7 @@ import { countListen } from "@/lib/listens";
 import { WordImage } from "@/components/ui/word-image";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 type LearnCompleteProps = {
   words: RevealWord[];
@@ -175,9 +176,9 @@ export function LearnComplete({
           )}
 
           {canQuiz && (
-            <p className="hidden text-xs text-sumi-soft/80 sm:block">
+            <Text variant="caption" className="hidden text-sumi-soft/80 sm:block">
               {t("learn_session.enter_hint", "or press Enter")}
-            </p>
+            </Text>
           )}
         </motion.div>
       </div>

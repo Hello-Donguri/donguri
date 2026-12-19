@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { ReviewQueueDebugEntry } from "@/lib/definitions";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { useDevMode } from "@/components/dashboard/dev-mode-context";
+import { Text } from "@/components/ui/text";
 
 type ReviewQueueDevPanelProps = {
   entries: ReviewQueueDebugEntry[];
@@ -58,21 +59,21 @@ export function ReviewQueueDevPanel({ entries }: ReviewQueueDevPanelProps) {
   return (
     <div className="overflow-hidden rounded-2xl border border-card-border bg-washi-soft">
       <div className="border-b border-sumi/10 px-4 py-3">
-        <p className="text-sm font-semibold text-sumi">
+        <Text variant="small" tone="default" className="font-semibold">
           {t("review_queue_dev.title", "Review queue (admin only)")}
-        </p>
-        <p className="text-xs text-sumi-soft">
+        </Text>
+        <Text variant="caption">
           {t(
             "review_queue_dev.subtitle",
             "Every word tracked for this deck — vocabulary and grammar together — and when each one is next due.",
           )}
-        </p>
+        </Text>
       </div>
 
       {entries.length === 0 ? (
-        <p className="px-4 py-4 text-sm text-sumi-soft">
+        <Text variant="small" className="px-4 py-4">
           {t("review_queue_dev.empty", "Nothing learned in this deck yet.")}
-        </p>
+        </Text>
       ) : (
         <div className="max-h-96 overflow-y-auto">
           <table className="w-full text-left text-sm">

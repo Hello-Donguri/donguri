@@ -9,6 +9,7 @@ import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 type PageProps = {
   params: Promise<{ courseSlug: string }>;
@@ -56,7 +57,7 @@ export default async function AdminCourseCategoriesPage({ params }: PageProps) {
       </div>
 
       {categories.length === 0 && (
-        <p className="text-sumi-soft">{t("admin_course_decks.no_decks", "No decks yet.")}</p>
+        <Text variant="body" tone="muted">{t("admin_course_decks.no_decks", "No decks yet.")}</Text>
       )}
 
       {categories.length > 0 && <AdminWordSearch courseSlug={courseSlug} />}

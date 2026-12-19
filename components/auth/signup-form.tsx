@@ -9,13 +9,14 @@ import { NativeLanguageField } from "@/components/settings/native-language-field
 import { SpellingPreferenceField } from "@/components/settings/spelling-preference-field";
 import { LearningReasonField } from "@/components/settings/learning-reason-field";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 export function SignupForm() {
   const t = useTranslations();
   const [state, action, pending] = useActionState(signup, undefined);
 
   if (state?.message && !state.errors) {
-    return <p className="text-sm text-sumi">{state.message}</p>;
+    return <Text variant="small" tone="default">{state.message}</Text>;
   }
 
   return (

@@ -44,6 +44,8 @@ import { LessonButton, lessonAccent } from "@/components/vocab/word-lesson";
 import { formatXp } from "@/lib/levels";
 import { useAnswerSound } from "@/lib/use-answer-sound";
 import { useStudyTime } from "@/lib/study-time";
+import { Text } from "@/components/ui/text";
+import { cn } from "@/lib/utils";
 
 // The typed-answer form lives in the card, its Check button below it (like
 // the learn card's "Got it") — tied together by this id.
@@ -454,12 +456,12 @@ export const TestSession = ({
           ? t("course_home.grammar", "Grammar")
           : t("course_home.vocabulary", "Vocabulary")}
       </span>
-      <p className="text-xs font-medium uppercase tracking-[0.18em] text-sumi-soft">
+      <Text variant="eyebrow" className="font-medium tracking-[0.18em]">
         {t("test_session.question_progress", "Question {{current}} of {{total}}", {
           current: quizIndex + 1,
           total: quiz.length,
         })}
-      </p>
+      </Text>
       <div className="mt-2 flex w-full justify-center">
         <ProgressSegments current={quizIndex + 1} total={quiz.length} />
       </div>
@@ -571,11 +573,11 @@ export const TestSession = ({
     body = (
       <>
         <div className="mt-6 flex flex-col items-center text-center">
-          <p className="text-xs font-medium uppercase tracking-[0.14em] text-sumi-soft">
+          <Text variant="eyebrow" className="font-medium tracking-[0.14em]">
             {t("test_session.quiz_question", "Quiz question")}
-          </p>
-          <p className="mt-3 text-2xl font-semibold text-sumi sm:text-3xl">{question.prompt}</p>
-          {question.promptJa && <p className="mt-2 text-sumi-soft">{question.promptJa}</p>}
+          </Text>
+          <Text variant="lead" tone="default" className="mt-3 text-2xl font-semibold sm:text-3xl">{question.prompt}</Text>
+          {question.promptJa && <Text variant="body" tone="muted" className="mt-2">{question.promptJa}</Text>}
         </div>
         {question.kind === "custom-type" ? (
           typedInput(
@@ -608,17 +610,20 @@ export const TestSession = ({
     body = (
       <>
         <div className="mt-6 flex flex-col items-center text-center">
-          <p className="text-xs font-medium uppercase tracking-[0.14em] text-sumi-soft">
+          <Text variant="eyebrow" className="font-medium tracking-[0.14em]">
             {promptLabel}
-          </p>
+          </Text>
           <div className="mt-3 flex items-center justify-center gap-3">
-            <p
-              className={`font-nunito font-black tracking-tight text-sumi capitalize ${
-                longPrompt ? "text-2xl sm:text-3xl" : "text-4xl sm:text-5xl"
-              }`}
+            <Text
+              variant="display"
+              as="p"
+              className={cn(
+                "capitalize",
+                longPrompt ? "text-2xl sm:text-3xl" : "text-4xl sm:text-5xl",
+              )}
             >
               {question.prompt}
-            </p>
+            </Text>
             {question.direction === "term-to-translation" && (
               <SpeakButton
                 text={question.prompt}
@@ -629,9 +634,9 @@ export const TestSession = ({
             )}
           </div>
           {question.promptRomanization && (
-            <p className="mt-2 text-lg text-sumi-soft">
+            <Text variant="lead" className="mt-2">
               <Jyutping text={question.promptRomanization} />
-            </p>
+            </Text>
           )}
         </div>
         {question.kind === "type-answer" ? (
@@ -696,38 +701,38 @@ export const TestSession = ({
       </span>
 
       <div className="min-w-0 flex-1">
-        <p className="text-lg font-bold">
+        <Text variant="lead" tone="inherit" className="font-bold">
           {feedback.correct
             ? t("test_session.great_job", "Great job! You got it.")
             : t("test_session.almost", "Almost! You'll get it next time.")}
-        </p>
+        </Text>
 
         {!feedback.correct && (
-          <p className="mt-1">
+          <Text variant="body" tone="inherit" className="mt-1">
             {t("test_session.correct_answer_is", "The correct answer is")}{" "}
             <strong>
               <Jyutping text={feedback.correctAnswer} />
             </strong>
             .
-          </p>
+          </Text>
         )}
 
         {feedback.correct && feedback.fullAnswer && (
-          <p className="mt-1 text-sm">
+          <Text variant="small" tone="inherit" className="mt-1">
             {t("test_session.full_answer_is", "Just note the full answer:")}{" "}
             <strong>{feedback.fullAnswer}</strong>
-          </p>
+          </Text>
         )}
 
         {feedback.correct && feedback.alternatives && feedback.alternatives.length > 1 && (
-          <p className="mt-1 text-sm">
+          <Text variant="small" tone="inherit" className="mt-1">
             {t("test_session.either_is_fine", "Either answer is fine:")}{" "}
             <strong>{feedback.alternatives.join(" / ")}</strong>
-          </p>
+          </Text>
         )}
 
         {feedback.retried && (
-          <p className="mt-1 text-sm">{retriedMessage(feedback.retried, t)}</p>
+          <Text variant="small" tone="inherit" className="mt-1">{retriedMessage(feedback.retried, t)}</Text>
         )}
       </div>
 
@@ -856,9 +861,9 @@ export const TestSession = ({
 
         {feedback && (
           <>
-            <p className="hidden text-xs text-sumi-soft/80 sm:block">
+            <Text variant="caption" className="hidden text-sumi-soft/80 sm:block">
               {t("learn_session.enter_hint", "or press Enter")}
-            </p>
+            </Text>
             <LessonButton courseSlug={courseSlug} wordId={question.wordId} />
           </>
         )}

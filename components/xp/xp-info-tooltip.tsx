@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 // A small "?" affordance that explains what XP is for — click to toggle
 // (not hover-only, so it works on touch devices too), dismissed by clicking
@@ -41,18 +42,18 @@ export function XpInfoTooltip() {
           role="tooltip"
           className="absolute top-full right-0 z-20 mt-2 w-64 rounded-xl border border-sumi/10 bg-washi p-3 text-left text-xs leading-relaxed text-sumi normal-case shadow-lg"
         >
-          <p>
+          <Text variant="body" tone="inherit">
             {t(
               "xp_tooltip.earning",
               "Earn XP by answering quiz questions correctly (+1 each, +5 for a perfect quiz), plus a growing bonus for every consecutive day you keep your streak going.",
             )}
-          </p>
-          <p className="mt-1.5">
+          </Text>
+          <Text variant="body" tone="inherit" className="mt-1.5">
             {t(
               "xp_tooltip.leveling",
               "Level up to upgrade your Donguri character — unlocking new outfits, and more content to come.",
             )}
-          </p>
+          </Text>
         </div>
       )}
     </div>

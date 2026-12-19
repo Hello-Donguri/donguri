@@ -7,7 +7,7 @@ import { FollowBurst } from "@/components/social/follow-burst";
 import { DonguriAvatar } from "@/components/icons/DonguriAvatar";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import type { LeaderboardEntry } from "@/lib/definitions";
-import { sectionHeadingClass } from "@/components/ui/page-heading";
+import { Text } from "@/components/ui/text";
 
 function Rank({ rank }: { rank: number }) {
   if (rank === 1) {
@@ -135,12 +135,12 @@ export function LeaderboardRow({
       </div>
 
       <div className="shrink-0 text-right">
-        <p className="text-sm font-bold leading-4 tabular-nums text-sumi">
+        <Text variant="small" tone="default" className="font-bold leading-4 tabular-nums">
           {t("leaderboard.xp_value", "{{xp}} XP", { xp: entry.weeklyXp })}
-        </p>
-        <p className="text-[10px] leading-4 text-sumi-soft">
+        </Text>
+        <Text variant="micro" className="text-[10px] leading-4">
           {t("leaderboard.this_week", "this week")}
-        </p>
+        </Text>
       </div>
 
       {onFollow && !entry.isSelf && (
@@ -219,12 +219,12 @@ export function LeaderboardList({
     <section className="mt-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className={sectionHeadingClass}>
+          <Text variant="section">
             {t("leaderboard.heading", "Leaderboard")}
-          </h2>
-          <p className="mt-0.5 text-xs text-sumi-soft">
+          </Text>
+          <Text variant="caption" className="mt-0.5">
             {t("leaderboard.xp_this_week", "XP this week")}
-          </p>
+          </Text>
         </div>
         {selfTotalXp !== null && (
           <span className="rounded-full bg-ai-soft/50 px-2.5 py-1 text-xs font-medium text-ai-dark">
@@ -236,9 +236,9 @@ export function LeaderboardList({
       </div>
 
       {entries.length === 0 ? (
-        <p className="rounded-2xl bg-washi-soft py-6 text-center text-sm text-sumi-soft">
+        <Text variant="small" className="rounded-2xl bg-washi-soft py-6 text-center">
           {emptyMessage}
-        </p>
+        </Text>
       ) : (
         <div className="rounded-2xl border border-card-border bg-washi-soft p-2 sm:p-3">
           <LeaderboardPodium entries={entries.slice(0, 3)} />

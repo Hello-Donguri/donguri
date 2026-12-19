@@ -12,6 +12,7 @@ import { FollowButton } from "@/components/social/follow-button";
 import { useFollowCounts } from "@/components/social/follow-events";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 type Tab = "followers" | "following";
 
@@ -123,11 +124,11 @@ export function FollowCounts({
                 <Loader2 aria-hidden className="h-5 w-5 animate-spin" />
               </div>
             ) : shown.length === 0 ? (
-              <p className="px-4 py-12 text-center text-sm text-sumi-soft">
+              <Text variant="small" className="px-4 py-12 text-center">
                 {tab === "followers"
                   ? t("follow.no_followers", "No followers yet.")
                   : t("follow.no_following", "You're not following anyone yet — find people on the leaderboard.")}
-              </p>
+              </Text>
             ) : (
               <ul key={`${version}-${tab}`} className="flex flex-col">
                 {shown.map((person) => {

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 // A day-by-day bar chart for the admin Analytics page — one series, or
 // several stacked (each day's segments sit on one another, 2px apart, the
@@ -60,8 +61,8 @@ export function AnalyticsChart({
   return (
     <section className="rounded-2xl border border-card-border bg-washi-soft p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="font-semibold text-sumi">{title}</h3>
-        <p className="text-lg font-bold tabular-nums text-sumi">{total}</p>
+        <Text variant="title">{title}</Text>
+        <Text variant="lead" tone="default" className="font-bold tabular-nums">{total}</Text>
       </div>
       {series.length > 1 && (
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-sumi-soft">
@@ -126,19 +127,19 @@ export function AnalyticsChart({
             )}
             style={{ left: `${((active + (align === "start" ? 0 : align === "end" ? 1 : 0.5)) / n) * 100}%` }}
           >
-            <p className="font-semibold text-sumi">{dayLabel(hovered.day, locale, true)}</p>
+            <Text variant="body" className="font-semibold">{dayLabel(hovered.day, locale, true)}</Text>
             {series.length > 1 &&
               series.map((s) => (
-                <p key={s.key} className="mt-0.5 flex items-center gap-1.5 text-sumi-soft">
+                <Text variant="body" tone="muted" key={s.key} className="mt-0.5 flex items-center gap-1.5">
                   <span className={cn("size-2 rounded-sm", s.className)} aria-hidden />
                   {s.label}
                   <span className="ml-auto pl-3 tabular-nums text-sumi">{withUnit(hovered.values[s.key] ?? 0)}</span>
-                </p>
+                </Text>
               ))}
-            <p className={cn("tabular-nums text-sumi", series.length > 1 && "mt-1 border-t border-card-border pt-1 font-semibold")}>
+            <Text variant="body" className={cn("tabular-nums", series.length > 1 && "mt-1 border-t border-card-border pt-1 font-semibold")}>
               {series.length > 1 ? `${t("admin_analytics.chart_total", "Total")}: ` : ""}
               {withUnit(totals[active])}
-            </p>
+            </Text>
           </div>
         )}
 

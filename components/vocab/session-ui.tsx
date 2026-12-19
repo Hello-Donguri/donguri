@@ -10,6 +10,7 @@ import { Jyutping, ToneHelp } from "@/components/vocab/jyutping";
 import { HintText } from "@/components/vocab/hint-text";
 import type { MultipleChoiceQuestion, OptionMeaning, QuizOption, WordAudio } from "@/lib/definitions";
 import type { RetryReason } from "@/lib/actions/vocab";
+import { Text } from "@/components/ui/text";
 
 // The word's uploaded recordings, one button each — female, then male —
 // in place of the read-through. "icon" is SpeakButton's round button with
@@ -318,52 +319,52 @@ export const RetryNote = ({
       // The site's usual card: soft paper and a hairline border.
       className="mt-5 w-full rounded-3xl border border-card-border bg-washi-soft px-5 py-5 text-center text-sumi shadow-sm"
     >
-      <p className="font-nunito text-xl font-extrabold">
+      <Text variant="h2" as="p" tone="inherit" className="font-extrabold">
         {isOpenRetry(retry)
           ? t("test_session.nearly_there", "You're nearly there!")
           : t("test_session.nearly", "Nearly!")}
-      </p>
+      </Text>
       {retry.reason === "synonym" ? (
-        <p className="mt-1 font-semibold">
+        <Text variant="body" tone="inherit" className="mt-1 font-semibold">
           <strong className="text-lg">{retry.answer}</strong>{" "}
           {t("test_session.synonym_miss", "is close, but we're looking for another word.")}
-        </p>
+        </Text>
       ) : retry.reason === "form" ? (
-        <p className="mt-1 font-semibold">
+        <Text variant="body" tone="inherit" className="mt-1 font-semibold">
           <strong className="text-lg">{retry.answer}</strong>{" "}
           {t("test_session.form_miss", "is close, but we're looking for another form.")}
-        </p>
+        </Text>
       ) : retry.reason === "tone" ? (
-        <p className="mt-1 font-semibold">
+        <Text variant="body" tone="inherit" className="mt-1 font-semibold">
           {t("test_session.tone_miss", "So close — just the tones! It's")}{" "}
           <strong className="text-lg">
             <Jyutping text={retry.answer} />
           </strong>
-        </p>
+        </Text>
       ) : (
-        <p className="mt-1 font-semibold">
+        <Text variant="body" tone="inherit" className="mt-1 font-semibold">
           {t("test_session.spelling_miss", "The correct spelling is")}{" "}
           <strong className="text-lg">
             {/* A Jyutping answer (tone numbers) gets its tone colours. */}
             {/[a-z][1-6]\b/i.test(retry.answer) ? <Jyutping text={retry.answer} /> : retry.answer}
           </strong>
-        </p>
+        </Text>
       )}
       {!isOpenRetry(retry) && retry.typed.trim() && (
-        <p className="mt-1 text-sm text-sumi-soft">
+        <Text variant="small" className="mt-1">
           {t("test_session.you_typed", "You typed")}{" "}
           <span className="font-semibold">
             <TypedComparison typed={retry.typed} answer={retry.answer} />
           </span>
-        </p>
+        </Text>
       )}
-      <p className="mt-2 text-sm text-sumi-soft">
+      <Text variant="small" className="mt-2">
         {isOpenRetry(retry)
           ? t("test_session.synonym_retry", "Have another go — no XP lost.")
           : retry.reason === "tone"
             ? t("test_session.tone_retry", "Type it again with the right tones for half XP.")
             : t("test_session.spelling_retry", "Type it in correctly for half XP.")}
-      </p>
+      </Text>
       {isOpenRetry(retry) && onSkip && (
         <button
           type="button"
@@ -771,12 +772,12 @@ export const ClozeCard = ({
 
   return (
     <div className="w-full rounded-3xl border border-card-border bg-washi-soft p-5 text-center shadow-sm sm:p-7">
-      <p className="text-xs font-medium uppercase tracking-wide text-sumi-soft">
+      <Text variant="eyebrow" className="font-medium">
         {blankCount > 1
           ? t("test_session.fill_in_the_blanks", "Fill in the blanks")
           : t("test_session.fill_in_the_blank", "Fill in the blank")}
-      </p>
-      <p className="mt-3 text-lg text-sumi-soft">
+      </Text>
+      <Text variant="lead" className="mt-3">
         {highlightIndex === -1 ? (
           <HintText text={translation} />
         ) : (
@@ -792,8 +793,8 @@ export const ClozeCard = ({
             <HintText text={translation.slice(highlightIndex + (highlight?.length ?? 0))} />
           </>
         )}
-      </p>
-      <p className="mt-2 text-2xl font-semibold leading-relaxed text-sumi">
+      </Text>
+      <Text variant="lead" tone="default" className="mt-2 text-2xl font-semibold leading-relaxed">
         {fill(sentence, (key) => typedInPlace ? inputSlot(key) : (
           <span key={key} className="mx-1 inline-flex gap-1.5 align-baseline">
             {boxes.map((word, index) => (
@@ -806,9 +807,9 @@ export const ClozeCard = ({
             ))}
           </span>
         ), (part, key) => <HintText key={`part-${key}`} text={part} />)}
-      </p>
+      </Text>
       {romanization && (
-        <p className="mt-2 text-sm text-sumi-soft">
+        <Text variant="small" className="mt-2">
           {fill(romanization, (key) => (
             <span
               key={key}
@@ -818,7 +819,7 @@ export const ClozeCard = ({
             </span>
           ), (part, key) => <Jyutping key={`part-${key}`} text={part} explain={false} />)}
           <ToneHelp />
-        </p>
+        </Text>
       )}
     </div>
   );

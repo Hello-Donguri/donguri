@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { StartFreeButton } from "@/components/landing/start-free-button";
 import type { TFunction } from "@/lib/i18n/translate";
+import { Text } from "@/components/ui/text";
 
 export function FinalCta({ t }: { t: TFunction }) {
   return (
@@ -15,22 +16,22 @@ export function FinalCta({ t }: { t: TFunction }) {
           className="h-auto w-full max-w-27.5 object-contain"
         />
 
-        <h2 className="mt-6 font-nunito text-3xl font-extrabold tracking-tight text-sumi text-balance sm:text-4xl">
+        <Text variant="h1" as="h2" className="mt-6 text-3xl tracking-tight text-balance sm:text-4xl">
           {t("home.final.heading", "Your first three words are five minutes away.")}
-        </h2>
-        <p className="mt-3 max-w-md text-lg text-sumi-soft text-pretty">
+        </Text>
+        <Text variant="lead" className="mt-3 max-w-md text-pretty">
           {t(
             "home.final.subtext_free",
             "Try your first words right now, no sign-up needed. Donguri will have your first lesson ready.",
           )}
-        </p>
+        </Text>
 
         <div className="mt-8">
           <StartFreeButton label={t("home.final.cta_start", "Start learning free")} className="px-10" />
         </div>
-        <p className="mt-3 text-xs text-sumi-soft">
+        <Text variant="caption" className="mt-3">
           {t("home.final.microcopy_free", "40 words and 20 grammar points free with an account.")}
-        </p>
+        </Text>
       </div>
     </section>
   );

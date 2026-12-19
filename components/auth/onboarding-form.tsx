@@ -10,6 +10,7 @@ import { SpellingPreferenceField } from "@/components/settings/spelling-preferen
 import { LearningReasonField } from "@/components/settings/learning-reason-field";
 import type { LearningReason, NativeLanguage, SpellingPreference } from "@/lib/definitions";
 import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 type OnboardingFormProps = {
   firstName: string;
@@ -51,10 +52,10 @@ export function OnboardingForm({
         errors={state?.errors?.lastName}
       />
       {username ? (
-        <p className="text-sm text-sumi-soft">
+        <Text variant="small">
           {t("auth.username_label", "Username")}:{" "}
           <span className="font-medium text-sumi">@{username}</span>
-        </p>
+        </Text>
       ) : (
         <UsernameField errors={state?.errors?.username} />
       )}
@@ -64,7 +65,7 @@ export function OnboardingForm({
         errors={state?.errors?.spellingPreference}
       />
       <LearningReasonField defaultValue={learningReason} errors={state?.errors?.learningReason} />
-      {state?.message && <p className="text-sm text-shu">{state.message}</p>}
+      {state?.message && <Text variant="small" tone="danger">{state.message}</Text>}
       <SubmitButton pending={pending} pendingText={t("onboarding.saving", "Saving…")}>
         {t("onboarding.continue", "Continue")}
       </SubmitButton>

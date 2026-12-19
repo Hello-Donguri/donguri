@@ -9,6 +9,7 @@ import { NextReviewCountdown } from "@/components/vocab/next-review-countdown";
 import { ClearReviewQueueButton } from "@/components/vocab/clear-review-queue-button";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { onReviewQueueChanged } from "@/lib/review-sync";
+import { Text } from "@/components/ui/text";
 
 type Queue = { dueCount: number; upcoming: number[] };
 
@@ -146,15 +147,15 @@ function LockedReviewCard() {
             {t("course_home.review_label", "Review")}
           </span>
         </div>
-        <h2 className="mt-4 text-2xl font-extrabold leading-tight sm:text-3xl text-ink-on-dark">
+        <Text variant="h1" as="h2" className="mt-4 leading-tight sm:text-3xl text-ink-on-dark">
           {t("course_home.review_locked_title", "Sign up to review")}
-        </h2>
-        <p className="mt-2 max-w-[65%] text-sm leading-relaxed sm:max-w-[60%] text-ink-on-dark/85">
+        </Text>
+        <Text variant="small" className="mt-2 max-w-[65%] leading-relaxed sm:max-w-[60%] text-ink-on-dark/85">
           {t(
             "course_home.review_locked_subtitle",
             "Reviews bring words back just before you'd forget them. Create a free account to unlock them.",
           )}
-        </p>
+        </Text>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element -- decorative, sized by CSS like the other course cards. */}
       <img
@@ -201,22 +202,22 @@ function LiveReviewCard({
           </span>
         </div>
 
-        <h2 className="mt-4 text-2xl font-extrabold leading-tight sm:text-3xl text-ink-on-dark" aria-live="polite">
+        <Text variant="h1" as="h2" className="mt-4 leading-tight sm:text-3xl text-ink-on-dark" aria-live="polite">
           {!hasReviews
             ? t("course_home.review_empty_title", "You're all caught up!")
             : dueCount === 1
               ? t("course_home.review_title_singular", "{{count}} word due", { count: dueCount })
               : t("course_home.review_title", "{{count}} words due", { count: dueCount })}
-        </h2>
+        </Text>
 
-        <p className="mt-2 max-w-[65%] text-sm leading-relaxed sm:max-w-[60%] text-ink-on-dark/85">
+        <Text variant="small" className="mt-2 max-w-[65%] leading-relaxed sm:max-w-[60%] text-ink-on-dark/85">
           {!hasReviews
             ? t(
                 "course_home.review_empty_subtitle",
                 "Come back soon to review what you've learned, or learn new words to add to your review queue.",
               )
             : t("course_home.review_subtitle", "Keep it fresh. Strengthen your memory with a quick review.")}
-        </p>
+        </Text>
 
         {/* Caught up: when the next word comes due, counting down. */}
         {!hasReviews && countdownTo && <NextReviewCountdown key={countdownTo.getTime()} nextDueAt={countdownTo} />}
