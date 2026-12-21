@@ -67,7 +67,7 @@ export default async function ProfilePage() {
           </Text>
         </div>
         <div className="sm:w-64 sm:shrink-0">
-          <LearningReasonSetting initial={profile.learning_reason} />
+          <LearningReasonSetting initial={profile.learning_reasons} />
         </div>
       </div>
 

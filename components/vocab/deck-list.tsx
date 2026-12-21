@@ -390,7 +390,7 @@ function DeckPreviewModal({
             ✕
           </button>
         </div>
-        <div className="overflow-y-auto p-6">
+        <div className="overflow-x-hidden overflow-y-auto p-4 sm:p-6">
           {deck && <DeckPreview deck={deck} t={t} showProgress />}
         </div>
         {deck && (

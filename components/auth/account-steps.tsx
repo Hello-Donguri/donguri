@@ -65,7 +65,7 @@ const ICON = "h-4 w-4";
 // the learner back to the step it's on.
 const STEP_FIELDS = [
   ["firstName", "lastName", "email", "username", "password"],
-  ["learningReason", "toeicLevel"],
+  ["learningReasons", "toeicLevel"],
   ["nativeLanguage", "studyTime", "spellingPreference"],
 ];
 
@@ -80,7 +80,7 @@ export type AccountStepsDefaults = {
   username?: string | null;
   nativeLanguage?: NativeLanguage | null;
   spellingPreference?: SpellingPreference | null;
-  learningReason?: LearningReason | null;
+  learningReasons?: LearningReason[];
   toeicLevel?: ToeicLevel | null;
   studyTime?: StudyTime | null;
 };
@@ -166,6 +166,7 @@ export function AccountSteps({
       if (
         element instanceof HTMLInputElement &&
         element.type !== "radio" &&
+        element.type !== "checkbox" &&
         element.type !== "hidden"
       ) {
         if (!element.reportValidity()) return false;
@@ -177,7 +178,11 @@ export function AccountSteps({
       const input = fieldset.querySelector(`[name="${field}"]`);
       if (!input || index === 0) continue;
       if (!data.get(field))
-        missing[field] = [t("signup_steps.choose_one", "Please choose one.")];
+        missing[field] = [
+          field === "learningReasons"
+            ? t("signup_steps.choose_some", "Choose at least one.")
+            : t("signup_steps.choose_one", "Please choose one."),
+        ];
     }
     setClientErrors(missing);
     return Object.keys(missing).length === 0;
@@ -331,7 +336,7 @@ export function AccountSteps({
     {
       value: "ja",
       icon: "あ",
-      label: t("native_language.ja", "Japanese (日本語)"),
+      label: t("native_language.ja", "Japanese"),
     },
     { value: "en", icon: "A", label: t("native_language.en", "English") },
     { value: "other", icon: "…", label: t("native_language.other", "Other") },
@@ -381,6 +386,17 @@ export function AccountSteps({
         ref={formRef}
         action={action}
         noValidate
+        // Picking an answer clears that question's "choose one" error.
+        onChange={(event) => {
+          const target = event.target;
+          if (!(target instanceof HTMLInputElement) || !clientErrors[target.name]) return;
+          const { name } = target;
+          setClientErrors((current) => {
+            const rest = { ...current };
+            delete rest[name];
+            return rest;
+          });
+        }}
         onSubmit={(event) => {
           // Enter on an earlier step moves on rather than submitting.
           if (!last || !checkStep(step)) {
@@ -496,11 +512,13 @@ export function AccountSteps({
             {index === 1 && (
               <>
                 <ChoiceField
-                  name="learningReason"
+                  name="learningReasons"
                   legend={t("learning_reason.label", "Why are you learning?")}
+                  legendHint={t("learning_reason.pick_any", "Pick as many as you like")}
+                  multiple
                   choices={reasons}
-                  defaultValue={defaults.learningReason}
-                  errors={errorsFor("learningReason")}
+                  defaultValue={defaults.learningReasons}
+                  errors={errorsFor("learningReasons")}
                   chips
                 />
                 <ChoiceField

@@ -168,6 +168,7 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
       nativeLanguage: true,
       spellingPreference: true,
       learningReason: true,
+      learningReasons: true,
       toeicLevel: true,
       tourSeenAt: true,
       emailOvertaken: true,
@@ -206,7 +207,11 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
     spelling_preference: isSpellingPreference(profile.spellingPreference)
       ? profile.spellingPreference
       : null,
-    learning_reason: isLearningReason(profile.learningReason) ? profile.learningReason : null,
+    // Accounts from before several could be picked have just the one.
+    learning_reasons: (profile.learningReasons.length > 0
+      ? profile.learningReasons
+      : [profile.learningReason]
+    ).filter(isLearningReason),
     toeic_level: isToeicLevel(profile.toeicLevel) ? profile.toeicLevel : null,
     tour_seen: profile.tourSeenAt !== null,
     email_overtaken: profile.emailOvertaken,

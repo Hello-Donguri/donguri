@@ -14,7 +14,7 @@ export type Choice<T extends string> = {
 };
 
 // One question on the sign-up and onboarding steps as a set of tappable
-// sticker cards — real radio buttons underneath, so the choice is
+// sticker cards — real radio buttons (or checkboxes) underneath, so the choice is
 // submitted with the form as `name` and works with the keyboard. Picked:
 // the card turns solid in the step's hue with a dark rim and hard offset
 // shadow, like the chosen level on the home page's deck picker. The hue
@@ -22,6 +22,7 @@ export type Choice<T extends string> = {
 export function ChoiceField<T extends string>({
   name,
   legend,
+  legendHint,
   description,
   choices,
   defaultValue,
@@ -29,12 +30,17 @@ export function ChoiceField<T extends string>({
   columns,
   tile = false,
   chips = false,
+  multiple = false,
 }: {
   name: string;
   legend: string;
+  // A short note beside the question, on every screen size — e.g. "Pick
+  // as many as you like" on a `multiple` one.
+  legendHint?: string;
   description?: string;
   choices: Choice<T>[];
-  defaultValue?: T | null;
+  // One value, or several when `multiple`.
+  defaultValue?: T | T[] | null;
   errors?: string[];
   columns?: 1 | 2 | 3;
   // Small square-ish tiles — the icon over a short label — three to a
@@ -44,7 +50,12 @@ export function ChoiceField<T extends string>({
   // (three across unless `columns` says otherwise), so every row lines up
   // — the most compact, for sets of short answers.
   chips?: boolean;
+  // Checkboxes rather than radios: pick as many as apply, each submitted
+  // as `name`.
+  multiple?: boolean;
 }) {
+  const picked = (value: T) =>
+    Array.isArray(defaultValue) ? defaultValue.includes(value) : defaultValue === value;
   const cols = columns ?? (chips ? 3 : 2);
   return (
     <fieldset
@@ -53,6 +64,9 @@ export function ChoiceField<T extends string>({
     >
       <legend className="mb-0.5 font-nunito text-sm font-extrabold text-sumi sm:mb-1">
         {legend}
+        {legendHint && (
+          <span className="ml-1.5 text-xs font-semibold text-sumi-soft">{legendHint}</span>
+        )}
       </legend>
       {description && (
         <Text variant="caption" className="-mt-1 max-sm:hidden">
@@ -80,10 +94,10 @@ export function ChoiceField<T extends string>({
             )}
           >
             <input
-              type="radio"
+              type={multiple ? "checkbox" : "radio"}
               name={name}
               value={choice.value}
-              defaultChecked={defaultValue === choice.value}
+              defaultChecked={picked(choice.value)}
               className="sr-only"
             />
             {choice.icon && (

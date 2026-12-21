@@ -10,7 +10,7 @@ function useLanguageOptions() {
   const t = useTranslations();
   const labels: Record<NativeLanguage, string> = {
     en: t("native_language.en", "English"),
-    ja: t("native_language.ja", "Japanese (日本語)"),
+    ja: t("native_language.ja", "Japanese"),
     other: t("native_language.other", "Other"),
   };
   return NATIVE_LANGUAGES.map((value) => ({ value, label: labels[value] }));

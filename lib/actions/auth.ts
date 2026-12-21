@@ -69,7 +69,10 @@ export async function login(
   });
 
   if (!validatedFields.success) {
-    return { errors: validatedFields.error.flatten().fieldErrors };
+    return {
+      errors: validatedFields.error.flatten().fieldErrors,
+      email: String(formData.get("email") ?? ""),
+    };
   }
 
   const { email, password } = validatedFields.data;
@@ -81,7 +84,7 @@ export async function login(
   });
 
   if (error) {
-    return { message: "Invalid email or password." };
+    return { message: "Invalid email or password.", email };
   }
 
   if (guestId) await mergeGuestInto(guestId, data.user.id);
@@ -98,7 +101,7 @@ export async function signup(
     username: formData.get("username"),
     nativeLanguage: formData.get("nativeLanguage"),
     spellingPreference: formData.get("spellingPreference"),
-    learningReason: formData.get("learningReason"),
+    learningReasons: formData.getAll("learningReasons"),
     toeicLevel: formData.get("toeicLevel"),
     studyTime: formData.get("studyTime"),
     email: formData.get("email"),
@@ -117,7 +120,7 @@ export async function signup(
     username,
     nativeLanguage,
     spellingPreference,
-    learningReason,
+    learningReasons,
     toeicLevel,
     studyTime,
     email,
@@ -182,7 +185,8 @@ export async function signup(
         username,
         nativeLanguage,
         spellingPreference,
-        learningReason,
+        learningReasons,
+        learningReason: learningReasons[0],
         toeicLevel,
         studyTime,
       },
@@ -195,7 +199,8 @@ export async function signup(
         username,
         nativeLanguage,
         spellingPreference,
-        learningReason,
+        learningReasons,
+        learningReason: learningReasons[0],
         toeicLevel,
         studyTime,
         role: "user",
@@ -354,7 +359,7 @@ export async function completeOnboarding(
     username: existing?.username ?? formData.get("username"),
     nativeLanguage: formData.get("nativeLanguage"),
     spellingPreference: formData.get("spellingPreference"),
-    learningReason: formData.get("learningReason"),
+    learningReasons: formData.getAll("learningReasons"),
     toeicLevel: formData.get("toeicLevel"),
     studyTime: formData.get("studyTime"),
   });
@@ -369,7 +374,7 @@ export async function completeOnboarding(
     username,
     nativeLanguage,
     spellingPreference,
-    learningReason,
+    learningReasons,
     toeicLevel,
     studyTime,
   } = validatedFields.data;
@@ -389,7 +394,8 @@ export async function completeOnboarding(
         username,
         nativeLanguage,
         spellingPreference,
-        learningReason,
+        learningReasons,
+        learningReason: learningReasons[0],
         toeicLevel,
         studyTime,
       },
@@ -402,7 +408,8 @@ export async function completeOnboarding(
         username,
         nativeLanguage,
         spellingPreference,
-        learningReason,
+        learningReasons,
+        learningReason: learningReasons[0],
         toeicLevel,
         studyTime,
         role: "user",

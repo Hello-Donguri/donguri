@@ -123,16 +123,18 @@ export async function setSpellingPreference(preference: SpellingPreference): Pro
 }
 
 // The profile page's "why are you learning?" picker — saved as soon as it
-// changes.
-export async function setLearningReason(reason: LearningReason): Promise<void> {
+// changes. As many as apply, but at least one; `learningReason` keeps the
+// first (see section 84 of supabase/schema.sql).
+export async function setLearningReasons(reasons: LearningReason[]): Promise<void> {
   const user = await requireUser();
-  if (!(LEARNING_REASONS as readonly string[]).includes(reason)) {
-    throw new Error("Unknown reason.");
+  const unique = [...new Set(reasons)];
+  if (unique.length === 0 || !unique.every((reason) => (LEARNING_REASONS as readonly string[]).includes(reason))) {
+    throw new Error("Choose at least one known reason.");
   }
 
   await prisma.profile.update({
     where: { id: user.id },
-    data: { learningReason: reason },
+    data: { learningReasons: unique, learningReason: unique[0] },
   });
   revalidatePath("/dashboard/profile");
 }

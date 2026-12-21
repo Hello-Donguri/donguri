@@ -122,7 +122,10 @@ export function DeckPreview({
                 href={lessonHrefs?.[word.id] ?? null}
                 className="flex items-baseline justify-between gap-3 rounded-lg bg-washi-soft px-3 py-2 text-sm"
               >
-                <span className="text-sumi">
+                {/* Both sides wrap rather than push the row wider than the
+                    screen — a long translation used to make the page
+                    scroll sideways. */}
+                <span className="min-w-0 break-words text-sumi">
                   {word.term}
                   {word.romanization && (
                     <span className="text-sumi-soft">
@@ -131,7 +134,7 @@ export function DeckPreview({
                     </span>
                   )}
                 </span>
-                <span className="shrink-0 text-sumi-soft">
+                <span className="min-w-0 max-w-[60%] text-right break-words text-sumi-soft">
                   {word.translation}
                 </span>
               </WordRow>

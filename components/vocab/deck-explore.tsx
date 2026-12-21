@@ -159,7 +159,7 @@ export function DeckExplore({
   // the page re-renders.
   function deckGrid(list: LanguageDeckSummary[]) {
     return (
-      <ul className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
         {list.map((deck) => (
           <li key={deck.id}>
             <LibraryDeckCard
@@ -255,18 +255,22 @@ function LibraryDeckCard({
     });
 
   return (
-    <article className="flex h-full flex-col rounded-3xl border border-card-border bg-washi p-4">
-      <button type="button" onClick={onOpen} className="group/card text-left">
+    // On a phone, a compact row — a small cover beside the title — so a
+    // level's decks show several to a screen rather than one.
+    <article className="flex h-full flex-col rounded-3xl border border-card-border bg-washi p-4 max-sm:rounded-2xl max-sm:p-3">
+      <button type="button" onClick={onOpen} className="group/card text-left max-sm:flex max-sm:items-center max-sm:gap-3">
         <DeckTile
           deck={deck}
-          className="h-32 w-full rounded-2xl"
-          imageClassName="h-24 w-24 object-contain transition-transform duration-300 group-hover/card:scale-105"
+          className="h-32 w-full rounded-2xl max-sm:h-16 max-sm:w-16 max-sm:rounded-xl"
+          imageClassName="h-24 w-24 object-contain transition-transform duration-300 group-hover/card:scale-105 max-sm:h-12 max-sm:w-12"
         />
-        <span className="mt-3 block text-xs font-medium uppercase tracking-wide text-sumi-soft">
-          {levels ? `${kind} · ${levels}` : kind}
-        </span>
-        <span className="mt-1 block font-nunito text-lg font-bold leading-snug text-sumi group-hover/card:underline">
-          {deck.title}
+        <span className="block min-w-0 max-sm:flex-1">
+          <span className="mt-3 block text-xs font-medium uppercase tracking-wide text-sumi-soft max-sm:mt-0 max-sm:text-[11px]">
+            {levels ? `${kind} · ${levels}` : kind}
+          </span>
+          <span className="mt-1 block font-nunito text-lg font-bold leading-snug text-sumi group-hover/card:underline max-sm:mt-0.5 max-sm:text-base">
+            {deck.title}
+          </span>
         </span>
       </button>
       {contents.length > 0 && <Text variant="small" className="mt-1">{contents.join(" · ")}</Text>}
@@ -291,7 +295,7 @@ function LibraryDeckCard({
         deck.subheading && <Text variant="small" className="mt-1">{deck.subheading}</Text>
       )}
 
-      <div className="mt-auto pt-3">
+      <div className="mt-auto pt-3 max-sm:pt-2.5">
         {complete ? (
           <button
             type="button"

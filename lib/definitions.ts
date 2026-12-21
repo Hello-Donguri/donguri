@@ -68,6 +68,12 @@ const SpellingPreferenceSchema = z.enum(SPELLING_PREFERENCES, { error: "Choose U
 
 const LearningReasonSchema = z.enum(LEARNING_REASONS, { error: "Choose your reason for learning." });
 
+// Sign-up and onboarding ask for as many reasons as apply.
+const LearningReasonsSchema = z
+  .array(LearningReasonSchema)
+  .min(1, { error: "Choose at least one reason for learning." })
+  .transform((reasons) => [...new Set(reasons)]);
+
 const ToeicLevelSchema = z.enum(TOEIC_LEVELS, { error: "Choose your level, or “Not sure”." });
 
 const StudyTimeSchema = z.enum(STUDY_TIMES, { error: "Choose when you'd like to study." });
@@ -92,7 +98,7 @@ export const SignupAccountSchema = z.object({
 // The rest of sign-up and onboarding: their goals (step 2) and about them
 // (step 3).
 const AboutYouSchema = z.object({
-  learningReason: LearningReasonSchema,
+  learningReasons: LearningReasonsSchema,
   toeicLevel: ToeicLevelSchema,
   nativeLanguage: NativeLanguageSchema,
   studyTime: StudyTimeSchema,
@@ -116,6 +122,9 @@ export type LoginFormState =
         password?: string[];
       };
       message?: string;
+      // What they typed, to put back — React resets the form after the
+      // action, and retyping an email to fix a password is a chore.
+      email?: string;
     }
   | undefined;
 
@@ -127,7 +136,7 @@ export type SignupFormState =
         username?: string[];
         nativeLanguage?: string[];
         spellingPreference?: string[];
-        learningReason?: string[];
+        learningReasons?: string[];
         toeicLevel?: string[];
         studyTime?: string[];
         email?: string[];
@@ -164,7 +173,7 @@ export type OnboardingFormState =
         username?: string[];
         nativeLanguage?: string[];
         spellingPreference?: string[];
-        learningReason?: string[];
+        learningReasons?: string[];
         toeicLevel?: string[];
         studyTime?: string[];
       };
@@ -252,7 +261,8 @@ export type Profile = {
   native_language: NativeLanguage | null;
   // Null until they've been asked — see SpellingPreferencePrompt.
   spelling_preference: SpellingPreference | null;
-  learning_reason: LearningReason | null;
+  // Every reason they picked, the first one first.
+  learning_reasons: LearningReason[];
   // Their English level from sign-up — picks their first deck (see
   // getDefaultDeck in lib/dal.ts). Null until they've been asked.
   toeic_level: ToeicLevel | null;

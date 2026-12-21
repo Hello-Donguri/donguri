@@ -2668,3 +2668,30 @@ begin
   end if;
 end;
 $$;
+
+-- 84. Several learning reasons ------------------------------------------------------------
+-- `learning_reasons`: every reason the learner picked on sign-up/onboarding
+-- or the profile page — they can choose more than one now. Empty for
+-- accounts from before it was asked. `learning_reason` (section 54) is
+-- kept, holding the first of them, for what reads a single reason (the
+-- daily challenge's setting, older deployments). Kept in step with
+-- LEARNING_REASONS in lib/options.ts.
+
+alter table public.profiles add column if not exists learning_reasons text[] not null default '{}';
+
+update public.profiles
+set learning_reasons = array[learning_reason]
+where learning_reason is not null and learning_reasons = '{}';
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'profiles_learning_reasons_check') then
+    alter table public.profiles
+      add constraint profiles_learning_reasons_check check (
+        learning_reasons <@ array[
+          'friends', 'travel', 'work', 'study', 'living_abroad', 'culture', 'family', 'fun', 'other'
+        ]::text[]
+      );
+  end if;
+end;
+$$;

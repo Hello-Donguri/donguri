@@ -353,7 +353,13 @@ export async function getAnalytics(range: AnalyticsRange, includeStaff: boolean)
       group by c.id, c.slug, c.title, c.position
       order by c.position`,
     prisma.$queryRaw<{ key: string | null; count: number }[]>`
-      select p.learning_reason as key, count(*)::int as count from public.profiles p
+      select r.reason as key, count(*)::int as count from public.profiles p
+      -- Every reason each learner picked (so the counts can add up to more
+      -- than the learners); accounts from before several could be picked
+      -- have just the one, or none.
+      left join lateral unnest(
+        case when cardinality(p.learning_reasons) > 0 then p.learning_reasons else array[p.learning_reason] end
+      ) as r(reason) on true
       where not p.is_guest and ${counted} group by 1 order by 2 desc`,
     prisma.$queryRaw<{ key: string | null; count: number }[]>`
       select p.native_language as key, count(*)::int as count from public.profiles p

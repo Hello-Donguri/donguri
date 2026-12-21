@@ -8,6 +8,7 @@ import type { TFunction } from "@/lib/i18n/translate";
 // list just shows in English.
 const AUTH_MESSAGE_KEYS: Record<string, string> = {
   "Please enter a valid email.": "auth_messages.invalid_email",
+  "Invalid email or password.": "auth_messages.invalid_login",
   "Password is required.": "auth_messages.password_required",
   "First name is required.": "auth_messages.first_name_required",
   "Last name is required.": "auth_messages.last_name_required",
@@ -18,6 +19,7 @@ const AUTH_MESSAGE_KEYS: Record<string, string> = {
   "Choose your native language.": "auth_messages.choose_native_language",
   "Choose UK or US spelling.": "auth_messages.choose_spelling",
   "Choose your reason for learning.": "auth_messages.choose_reason",
+  "Choose at least one reason for learning.": "auth_messages.choose_reasons",
   "Choose your level, or “Not sure”.": "auth_messages.choose_level",
   "Choose when you'd like to study.": "auth_messages.choose_study_time",
   "Be at least 8 characters long.": "auth_messages.password_min",
