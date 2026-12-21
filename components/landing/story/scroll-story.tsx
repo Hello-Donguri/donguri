@@ -12,18 +12,7 @@ import {
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { cn } from "@/lib/utils";
 import { Text } from "@/components/ui/text";
-
-export type StoryAccent = "ai" | "sakura" | "kin" | "matcha";
-
-// Each step's colours, written out in full so Tailwind finds them: the
-// big backdrop disc that swells behind the mock-up, the step number badge,
-// and the eyebrow text.
-const ACCENTS: Record<StoryAccent, { disc: string; badge: string; eyebrow: string }> = {
-  ai: { disc: "bg-ai-soft", badge: "bg-ai text-washi", eyebrow: "text-ai-dark" },
-  sakura: { disc: "bg-sakura-soft", badge: "bg-sakura text-washi", eyebrow: "text-sakura-dark" },
-  kin: { disc: "bg-kin/20", badge: "bg-kin text-ink-on-light", eyebrow: "text-acorn" },
-  matcha: { disc: "bg-matcha-soft", badge: "bg-matcha text-washi", eyebrow: "text-matcha-dark" },
-};
+import { hueVars } from "@/components/landing/hue";
 
 export type StoryCopy = {
   step: number;
@@ -51,7 +40,11 @@ export function ScrollStory({
 }: {
   id: string;
   copy: StoryCopy;
-  accent: StoryAccent;
+  // The step's hue, from the landing page's palette (HUES in
+  // components/landing/hue.ts) — the same one as its card in the daily
+  // routine. It colours the step number's comic-style box (the `sticker`
+  // utility), the eyebrow, and the disc behind the mock-up.
+  accent: string;
   tone?: "washi" | "washi-soft";
   // How tall the section is, in screens — more is a slower story.
   screens?: number;
@@ -59,7 +52,10 @@ export function ScrollStory({
 }) {
   const reduceMotion = usePrefersReducedMotion();
   const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start start", "end end"],
+  });
   // One value every mock-up animates from, for the life of the section:
   // it follows the scroll, or sits at 1 (finished) once reduced motion is
   // known to be on — which is only after hydration (see
@@ -71,7 +67,6 @@ export function ScrollStory({
   useEffect(() => {
     progress.set(reduceMotion ? 1 : scrollYProgress.get());
   }, [reduceMotion, progress, scrollYProgress]);
-  const colours = ACCENTS[accent];
 
   // The text arrives first, and the disc swells behind the mock-up as the
   // step gets going.
@@ -84,13 +79,23 @@ export function ScrollStory({
     <section
       id={id}
       ref={ref}
-      className={cn("relative scroll-mt-0", tone === "washi-soft" ? "bg-washi-soft" : "bg-washi")}
-      style={{ height: reduceMotion ? undefined : `${screens * 100}svh` }}
+      className={cn(
+        "relative scroll-mt-0",
+        tone === "washi-soft" ? "bg-washi-soft" : "bg-washi",
+      )}
+      style={{
+        ...hueVars(accent),
+        height: reduceMotion ? undefined : `${screens * 100}svh`,
+      }}
     >
       <div
         className={cn(
           "relative overflow-hidden",
           reduceMotion ? "py-20" : "sticky top-0 flex h-svh items-center",
+          // On phones the "Start learning free" bar (see StickyStart) is
+          // pinned over the top of the screen, so the scene is centred in
+          // the space below it rather than under it.
+          !reduceMotion && "max-sm:pt-[4.5rem]",
         )}
       >
         {/* The step's giant number, drifting up behind everything. */}
@@ -103,25 +108,32 @@ export function ScrollStory({
         </motion.span>
 
         <div className="relative mx-auto grid w-full max-w-6xl items-center gap-8 px-6 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-14">
-          <motion.div style={{ opacity: textOpacity, y: textY }} className="text-center md:text-left">
-            <Text variant="section" as="p"
-              className={cn("inline-flex items-center gap-2.5 font-nunito font-extrabold tracking-[0.16em]", colours.eyebrow)}
+          <motion.div
+            style={{ opacity: textOpacity, y: textY }}
+            className="text-center md:text-left"
+          >
+            <Text
+              variant="section"
+              as="p"
+              className="inline-flex items-center gap-2.5 font-nunito font-extrabold tracking-[0.16em] text-(--sticker-ink) dark:text-(--sticker)"
             >
-              <span
-                className={cn(
-                  "flex h-9 w-9 -rotate-6 items-center justify-center rounded-xl text-lg shadow-sm",
-                  colours.badge,
-                )}
-              >
+              <span className="sticker flex h-9 w-9 -rotate-6 items-center justify-center rounded-xl text-lg">
                 {copy.step}
               </span>
               {copy.eyebrow}
             </Text>
-            <Text variant="display" className="mt-4 leading-[1.05] text-balance lg:text-6xl">
+            <Text
+              variant="display"
+              className="mt-4 leading-[1.05] text-balance lg:text-6xl"
+            >
               {copy.heading}
             </Text>
             {/* Dropped on short phone screens, so the pinned scene still fits. */}
-            <Text variant="body" tone="muted" className="mx-auto mt-4 max-w-md text-base text-pretty max-md:[@media(max-height:760px)]:hidden sm:text-lg md:mx-0">
+            <Text
+              variant="body"
+              tone="muted"
+              className="mx-auto mt-4 max-w-md text-base text-pretty max-md:[@media(max-height:760px)]:hidden sm:text-lg md:mx-0"
+            >
               {copy.body}
             </Text>
           </motion.div>
@@ -131,10 +143,7 @@ export function ScrollStory({
             <motion.span
               aria-hidden
               style={{ scale: discScale }}
-              className={cn(
-                "absolute top-1/2 left-1/2 -z-0 aspect-square w-[115%] -translate-x-1/2 -translate-y-1/2 rounded-full",
-                colours.disc,
-              )}
+              className="absolute top-1/2 left-1/2 -z-0 aspect-square w-[115%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-(--sticker-band)"
             />
             <div className="relative w-full max-w-sm origin-top max-md:[@media(max-height:760px)]:scale-90">
               {children(progress)}

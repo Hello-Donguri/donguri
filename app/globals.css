@@ -375,3 +375,15 @@ body {
     border-color: var(--color-kin);
   }
 }
+
+
+/* A small comic-style icon box: filled with its hue, a white icon, and a
+   darker rim with a hard offset shadow. The colours come in as variables
+   (--sticker, --sticker-ink) worked out by hueVars() in
+   components/landing/hero.tsx, so they show the same in every browser. */
+@utility sticker {
+  background-color: var(--sticker);
+  color: #fff;
+  border: 2px solid var(--sticker-ink, var(--sticker));
+  box-shadow: 2px 3px 0 0 var(--sticker-ink, var(--sticker));
+}

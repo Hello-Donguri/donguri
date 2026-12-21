@@ -1,11 +1,12 @@
+import type { ReactNode } from "react";
 import Image from "next/image";
 import {
   ArrowRight,
-  AudioLines,
   BookOpen,
   ChartNoAxesColumnIncreasing,
   Clock,
   HandHeart,
+  Lightbulb,
   MessageCircle,
   MessagesSquare,
   PencilLine,
@@ -22,6 +23,8 @@ import { cn } from "@/lib/utils";
 import type { TFunction } from "@/lib/i18n/translate";
 import PeekabooAcorn from "../icons/PeekabooAcorn";
 import IdleAcorn from "../icons/IdleAcorn";
+import { HUES, hueVars } from "@/components/landing/hue";
+import DuckOnThePhone from "@/components/icons/DuckOnPhone";
 import { Text } from "@/components/ui/text";
 
 // The headline with one word picked out — "Grows" — on a slightly tilted
@@ -42,47 +45,53 @@ function Headline({ text, highlight }: { text: string; highlight: string }) {
   );
 }
 
+// How each routine picture sits in its band: filling it, keeping its
+// shape, centred.
+const FIT = "h-full w-full object-contain";
+
 type Area = {
   href: string;
   icon: LucideIcon;
   title: string;
   body: string;
-  image: { src: string; width: number; height: number; className: string };
-  // Written out in full so Tailwind finds each class.
-  card: string;
-  badge: string;
-  titleText: string;
+  // What stands in the card's picture band. Each fills the band and keeps
+  // its shape, centred (see FIT).
+  picture: ReactNode;
+  // The step's hue, from the same palette as the "Why Learn with Donguri?"
+  // chips: it colours the number's comic-style box (see the `sticker`
+  // utility) and a light wash over the card, so the steps tie in with the
+  // chips above but read as their own coloured set.
+  sticker: string;
 };
 
-// `level` borrows a word-garden stage's colours (see LEVEL_STYLE), so the
-// chips match the garden tiles learners see inside the app.
-type Feature = { icon: LucideIcon; level: StageLevel; title: string };
+// `level` borrows a word-garden stage's green tile (see LEVEL_STYLE), so the
+// chips match the garden tiles learners see inside the app; `sticker` is
+// the hue of the icon's comic-style box (see the `sticker` utility in
+// globals.css), a different one per feature so each reads apart.
+type Feature = {
+  icon: LucideIcon;
+  sticker: string;
+  level: StageLevel;
+  title: string;
+};
 
-// One feature as a small, soft pill — a quiet row under the hero's iPad, so
-// they say what's inside without pulling the eye from the button. The icon
-// sits on the chip's outer edge: left for chips in the left column, right
-// for those in the right.
-function FeatureChip({
-  feature,
-  iconSide = "left",
-}: {
-  feature: Feature;
-  iconSide?: "left" | "right";
-}) {
+// One feature as a small, soft card in the 2-column grid under the hero's
+// iPad, so they say what's inside without pulling the eye from the button.
+// Each fills its grid cell, so the cards in a row match in height. The
+// icon's box is floated into the top-left corner, so the text wraps round
+// it like a drop cap: beside it for the first lines, full width below.
+function FeatureChip({ feature }: { feature: Feature }) {
   const Icon = feature.icon;
   return (
     <span
       className={cn(
-        "flex w-full items-center gap-2.5 rounded-2xl border py-1.5 text-sm font-semibold text-sumi sm:inline-flex sm:w-auto",
-        LEVEL_STYLE[feature.level].tile,
-        iconSide === "left" ? "pr-3.5 pl-1" : "flex-row-reverse pr-1 pl-3.5",
+        "block h-full w-full rounded-2xl border px-3 py-2.5 text-sm font-semibold text-sumi",
+        LEVEL_STYLE.seed.tile,
       )}
     >
       <span
-        className={cn(
-          "flex h-8 w-8 shrink-0 -rotate-6 items-center justify-center rounded-xl shadow-sm",
-          LEVEL_STYLE[feature.level].chip,
-        )}
+        className="sticker float-left mt-0.5 mr-2.5 mb-1 flex h-8 w-8 -rotate-6 items-center justify-center rounded-xl"
+        style={hueVars(feature.sticker)}
       >
         <Icon aria-hidden className="h-4 w-4" strokeWidth={2.25} />
       </span>
@@ -92,64 +101,59 @@ function FeatureChip({
 }
 
 export function Hero({ t }: { t: TFunction }) {
-  // Where each pill sits around the iPad on wide screens: one pinned to
-  // each corner, the same distance in, with mirrored tilts — the top pair
-  // leaning in towards each other, the bottom pair leaning out.
-  const chipPlacement = [
-    "lg:left-0 lg:top-0 lg:-rotate-2",
-    "lg:right-0 lg:top-0 lg:rotate-2",
-    "lg:left-0 lg:bottom-0 lg:rotate-2",
-    "lg:right-0 lg:bottom-0 lg:-rotate-2",
-  ];
-
   const features: Feature[] = [
     {
       icon: Repeat,
+      sticker: HUES.raspberry,
       level: "sapling",
       title: t(
         "home.hero.spaced_repetition",
-        "Spaced repetition vocab and grammar English learning",
+        "Spaced repetition vocabulary and grammar English learning",
       ),
     },
     {
       icon: HandHeart,
+      sticker: HUES.tangerine,
       level: "oak",
       title: t(
         "home.hero.no_ai",
-        "Every lesson written by real people, not AI",
+        "Every lesson written and recorded by real people, not AI",
       ),
     },
-    {
-      icon: AudioLines,
-      level: "sapling",
-      title: t(
-        "home.hero.chip_pronunciation",
-        "Hear every word and sentence voiced by real, native English speakers",
-      ),
-    },
-
     {
       icon: ChartNoAxesColumnIncreasing,
-      level: "oak",
-      title: t(
-        "home.hero.chat_level",
-        "Pick a learning level that suits you. Decks that start from TOEIC 0 all the way up to TOEIC 900",
-      ),
-    },
-    {
-      icon: Trophy,
+      sticker: HUES.oceanBlue,
       level: "sapling",
       title: t(
-        "home.hero.friends",
-        "Compare your progress with friends and classmates, and see how you rank in the world",
+        "home.hero.your_level",
+        "Start at your level, visualise your progress referenced to TOEIC and CEFR system",
       ),
     },
     {
       icon: MessagesSquare,
+      sticker: HUES.lavender,
       level: "oak",
       title: t(
-        "home.hero.chat",
-        "Practice context every word to use in real conversations",
+        "home.hero.real_conversations",
+        "Reinforce your learning through real conversations",
+      ),
+    },
+    {
+      icon: Trophy,
+      sticker: HUES.goldenOchre,
+      level: "sapling",
+      title: t(
+        "home.hero.level_up",
+        "Level up your character, compare progress and see how you rank in the world",
+      ),
+    },
+    {
+      icon: Lightbulb,
+      sticker: HUES.jadeGreen,
+      level: "oak",
+      title: t(
+        "home.hero.small_lessons",
+        "Small lessons using clear explanations to learn at your pace",
       ),
     },
   ];
@@ -164,32 +168,38 @@ export function Hero({ t }: { t: TFunction }) {
       title: t("home.routine.learn_title", "Learn"),
       body: t(
         "home.routine.learn_body",
-        "Three new words, with pictures and sound.",
+        "Three new words or grammar points with pictures, recordings, examples, explanations and forms",
       ),
-      image: {
-        src: "/images/rabbit-reading.webp",
-        width: 905,
-        height: 929,
-        className: "h-24",
-      },
-      card: "border-ai/20 bg-ai-soft/50 hover:border-ai/40",
-      badge: "bg-ai text-washi",
-      titleText: "text-ai-dark",
+      picture: (
+        <Image
+          src="/images/rabbit-reading.webp"
+          alt=""
+          width={905}
+          height={929}
+          className={FIT}
+        />
+      ),
+      sticker: HUES.jadeGreen,
     },
     {
       href: "#quizzes",
       icon: PencilLine,
       title: t("home.routine.quiz_title", "Quiz"),
-      body: t("home.routine.quiz_body", "Test yourself straight away."),
-      image: {
-        src: "/images/rabbit-flash.webp",
-        width: 599,
-        height: 1019,
-        className: "h-28",
-      },
-      card: "border-sakura/20 bg-sakura-soft/50 hover:border-sakura/40",
-      badge: "bg-sakura text-washi",
-      titleText: "text-sakura-dark",
+      body: t(
+        "home.routine.quiz_body",
+        "Test yourself right away to embed the language point",
+      ),
+      picture: (
+        <Image
+          src="/images/routine/quiz-thinking.svg"
+          alt=""
+          width={802}
+          height={927}
+          unoptimized
+          className={FIT}
+        />
+      ),
+      sticker: HUES.tangerine,
     },
     {
       href: "#reviews",
@@ -197,35 +207,32 @@ export function Hero({ t }: { t: TFunction }) {
       title: t("home.routine.review_title", "Review"),
       body: t(
         "home.routine.review_body",
-        "Words come back just before you'd forget.",
+        "Work through review stages to turn new knowledge into lasting memory.",
       ),
-      image: {
-        src: "/images/donguri-peering.webp",
-        width: 434,
-        height: 834,
-        className: "h-28",
-      },
-      card: "border-kin/30 bg-kin/10 hover:border-kin/50",
-      badge: "bg-kin text-ink-on-light",
-      titleText: "text-acorn",
+      picture: (
+        <Image
+          src="/images/routine/review-growing.svg"
+          alt=""
+          width={969}
+          height={797}
+          unoptimized
+          className={FIT}
+        />
+      ),
+      sticker: HUES.raspberry,
     },
     {
       href: "#daily-challenge",
       icon: MessageCircle,
-      title: t("home.routine.chat_title", "Daily chat"),
+      title: t("home.routine.chat_title", "Daily Chat"),
       body: t(
         "home.routine.chat_body",
-        "Use it all in a quick chat with Charles Duck.",
+        "Build your confidence with a little conversation every day.",
       ),
-      image: {
-        src: "/images/charles.webp",
-        width: 1254,
-        height: 1254,
-        className: "h-24",
-      },
-      card: "border-matcha/20 bg-matcha-soft/50 hover:border-matcha/40",
-      badge: "bg-matcha text-washi",
-      titleText: "text-matcha-dark",
+      // Charles on the phone — the same bobbing, quacking duck as the
+      // daily challenge card on the dashboard.
+      picture: <DuckOnThePhone aria-hidden width="100%" height="100%" />,
+      sticker: HUES.lavender,
     },
   ];
 
@@ -257,7 +264,7 @@ export function Hero({ t }: { t: TFunction }) {
             >
               {t(
                 "home.hero.subtext",
-                "Little lessons, steady reviews, real conversations, and English that keeps growing.",
+                "Learn English at your own pace with an easy to follow curriculum covering TOEIC levels 0 to 900.",
               )}
             </Text>
 
@@ -288,11 +295,8 @@ export function Hero({ t }: { t: TFunction }) {
 
           {/* Donguri at the iPad, with one sticker slapped on its corner —
             free to start, like the button — and the features as quiet
-            pills: one at each corner of the iPad on wide screens (padded top
-            and bottom so they sit beside it; the sticker moves down its
-            right edge to make room),
-            in a 2×2 grid under it on narrower ones. */}
-          <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-6 lg:relative lg:max-w-none lg:py-14">
+            cards in a 2-column grid under it. */}
+          <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-6 lg:max-w-none">
             <div className="relative w-full">
               <Image
                 src="/images/hero2.webp"
@@ -317,20 +321,10 @@ export function Hero({ t }: { t: TFunction }) {
             <Text variant="display" className="mt-3 text-balance text-center">
               {t("home.hero.why_donguri", "Why Learn with Donguri?")}
             </Text>
-            <ul className="grid grid-cols-1 justify-items-center gap-2 sm:grid-cols-2">
-              {features.map((feature, index) => (
-                <li
-                  key={feature.title}
-                  className={cn(
-                    "w-full sm:w-auto",
-                    index % 2 === 0
-                      ? "sm:justify-self-end"
-                      : "sm:justify-self-start",
-                    "lg:absolute",
-                    chipPlacement[index],
-                  )}
-                >
-                  <FeatureChip feature={feature} iconSide={"left"} />
+            <ul className="grid w-full grid-cols-2 gap-2">
+              {features.map((feature) => (
+                <li key={feature.title}>
+                  <FeatureChip feature={feature} />
                 </li>
               ))}
             </ul>
@@ -350,14 +344,14 @@ export function Hero({ t }: { t: TFunction }) {
           priority
           className="profile-bob absolute bottom-full left-4 h-32 w-auto translate-y-[34%] sm:left-10 sm:h-40"
         /> */}
-        <Image
+        {/* <Image
           src="/images/charles.webp"
           alt=""
           width={1254}
           height={1254}
           priority
           className="absolute right-4 bottom-full h-32 w-auto translate-y-[30%] -scale-x-100 sm:right-10 sm:h-40"
-        />
+        /> */}
 
         <div className="relative rounded-4xl border border-card-border bg-raised p-4 shadow-lg sm:p-7">
           <div className="text-center">
@@ -381,60 +375,59 @@ export function Hero({ t }: { t: TFunction }) {
               const Icon = area.icon;
               return (
                 <li key={area.href} className="relative">
+                  {/* Two parts: a tinted band with the picture centred in it,
+                      and the numbered title with its
+                      text. The pictures are mostly portrait, so the band
+                      takes a portrait shape too: a tall column down the
+                      right of the wide cards on phones and tablets, and a
+                      tall band on top of the narrow four-across cards on
+                      wide screens. Each picture is fitted into the band and
+                      centred in it, whatever its shape. Everything
+                      is coloured from the step's hue: the number's
+                      comic-style box (the `sticker` utility, as on the
+                      chips above), washes over the band and body, the
+                      title, and a thick border with an offset shadow. Each
+                      wash is mixed with the page and the title with the
+                      ink, so both hold up in dark mode. */}
                   <a
                     href={area.href}
-                    className={cn(
-                      "group relative flex h-full min-h-44 flex-col overflow-hidden rounded-3xl border p-5 transition hover:-translate-y-1",
-                      area.card,
-                    )}
+                    className="group flex h-full min-h-40 flex-row-reverse overflow-hidden rounded-3xl border-2 border-(--sticker-line) bg-(--sticker-wash) shadow-[3px_4px_0_0_var(--sticker-line)] transition hover:-translate-y-1 hover:border-(--sticker-line-strong) hover:shadow-[4px_6px_0_0_var(--sticker-line-strong)] lg:flex-col"
+                    style={hueVars(area.sticker)}
                   >
-                    <div className="relative z-10 flex items-center gap-3">
-                      <span
-                        className={cn(
-                          "flex h-11 w-11 shrink-0 -rotate-6 items-center justify-center rounded-2xl font-nunito text-xl font-black shadow-sm transition-transform group-hover:rotate-0",
-                          area.badge,
-                        )}
-                      >
-                        {index + 1}
-                      </span>
-                      <span
-                        className={cn(
-                          "flex items-center gap-1.5 font-nunito text-xl font-black",
-                          area.titleText,
-                        )}
-                      >
-                        <Icon
-                          aria-hidden
-                          className="h-5 w-5"
-                          strokeWidth={2.5}
-                        />
-                        {area.title}
-                      </span>
+                    <div className="relative w-28 shrink-0 overflow-hidden bg-(--sticker-band) sm:w-32 lg:h-44 lg:w-auto">
+                      <div className="absolute inset-2 flex items-center justify-center transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105">
+                        {area.picture}
+                      </div>
                     </div>
-                    <Text
-                      variant="small"
-                      className="relative z-10 mt-3 max-w-[60%] font-medium leading-snug"
-                    >
-                      {area.body}
-                    </Text>
-
-                    <Image
-                      src={area.image.src}
-                      alt=""
-                      width={area.image.width}
-                      height={area.image.height}
-                      className={cn(
-                        "absolute right-3 -bottom-2 w-auto transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105",
-                        area.image.className,
-                      )}
-                    />
+                    <div className="flex flex-1 flex-col p-4 sm:p-5">
+                      <div className="flex items-center gap-3">
+                        <span className="sticker flex h-10 w-10 shrink-0 -rotate-6 items-center justify-center rounded-2xl font-nunito text-lg font-black transition-transform group-hover:rotate-0">
+                          {index + 1}
+                        </span>
+                        <span className="flex items-center gap-1.5 font-nunito text-xl font-black text-(--sticker-ink) dark:text-(--sticker)">
+                          <Icon
+                            aria-hidden
+                            className="h-5 w-5"
+                            strokeWidth={2.5}
+                          />
+                          {area.title}
+                        </span>
+                      </div>
+                      <Text
+                        variant="small"
+                        className="mt-2.5 font-medium leading-snug"
+                      >
+                        {area.body}
+                      </Text>
+                    </div>
                   </a>
 
-                  {/* On to the next step — between the cards on wide screens. */}
+                  {/* On to the next step — between the cards on wide
+                      screens, level with the foot of the picture band. */}
                   {index < areas.length - 1 && (
                     <span
                       aria-hidden
-                      className="absolute top-1/2 -right-4 z-20 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-card-border bg-raised text-sumi-soft shadow-sm lg:flex"
+                      className="absolute top-22 -right-4 z-20 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-card-border bg-raised text-sumi-soft shadow-sm lg:flex"
                     >
                       <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.75} />
                     </span>
