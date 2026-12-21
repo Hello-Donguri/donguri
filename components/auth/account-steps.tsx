@@ -47,6 +47,7 @@ import { useTranslations } from "@/components/i18n/locale-provider";
 import { HUES, hueVars } from "@/components/ui/hue";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
+import { translateAuthMessage } from "@/lib/i18n/auth-messages";
 import type {
   LearningReason,
   NativeLanguage,
@@ -147,14 +148,14 @@ export function AccountSteps({
           <Sparkles aria-hidden className="h-6 w-6" strokeWidth={2.5} />
         </span>
         <Text variant="small" tone="default" className="mt-3 font-medium">
-          {state.message}
+          {translateAuthMessage(t, state.message ?? "")}
         </Text>
       </div>
     );
   }
 
   const errorsFor = (field: string) =>
-    clientErrors[field] ?? serverErrors[field];
+    (clientErrors[field] ?? serverErrors[field])?.map((error) => translateAuthMessage(t, error));
 
   // The step's own checks: the browser's for typed fields (required,
   // email), and one of each set of choices picked.
@@ -544,7 +545,8 @@ export function AccountSteps({
                 <SpellingPreferenceField
                   hue={HUES.lavender}
                   compact
-                  defaultValue={defaults.spellingPreference}
+                  // UK unless they've already chosen.
+                  defaultValue={defaults.spellingPreference ?? "uk"}
                   errors={errorsFor("spellingPreference")}
                 />
               </>
@@ -554,7 +556,7 @@ export function AccountSteps({
 
         {state?.message && (
           <Text variant="small" tone="danger">
-            {state.message}
+            {translateAuthMessage(t, state.message)}
           </Text>
         )}
 

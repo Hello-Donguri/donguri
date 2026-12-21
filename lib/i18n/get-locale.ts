@@ -2,14 +2,17 @@ import { cookies, headers } from "next/headers";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale, type Locale } from "./config";
 
 // The visitor's choice from the language selector (the cookie) wins;
-// without one, it's Japanese for browsers that prefer Japanese, and English
-// for everyone else.
+// without one, it's Japanese for browsers that prefer Japanese, then for
+// anyone visiting from Japan (by Vercel's IP lookup — a browser set to
+// English is common there), and English for everyone else.
 export async function getLocale(): Promise<Locale> {
   const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
   const value = cookieStore.get(LOCALE_COOKIE)?.value;
   if (isLocale(value)) return value;
 
-  return prefersJapanese(headerStore.get("accept-language")) ? "ja" : DEFAULT_LOCALE;
+  if (prefersJapanese(headerStore.get("accept-language"))) return "ja";
+  if (headerStore.get("x-vercel-ip-country")?.toUpperCase() === "JP") return "ja";
+  return DEFAULT_LOCALE;
 }
 
 // Whether the browser's most preferred language is Japanese, from its

@@ -46,11 +46,14 @@ import {
   LEARNING_REASONS,
   NATIVE_LANGUAGES,
   SPELLING_PREFERENCES,
+  TOEIC_LEVELS,
+  TOEIC_LEVEL_DECK_LEVEL,
   WORD_TYPES,
   parseCourseLevel,
   type LearningReason,
   type NativeLanguage,
   type SpellingPreference,
+  type ToeicLevel,
 } from "@/lib/definitions";
 import {
   addDays,
@@ -165,6 +168,7 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
       nativeLanguage: true,
       spellingPreference: true,
       learningReason: true,
+      toeicLevel: true,
       tourSeenAt: true,
       emailOvertaken: true,
       emailFollowed: true,
@@ -203,6 +207,7 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
       ? profile.spellingPreference
       : null,
     learning_reason: isLearningReason(profile.learningReason) ? profile.learningReason : null,
+    toeic_level: isToeicLevel(profile.toeicLevel) ? profile.toeicLevel : null,
     tour_seen: profile.tourSeenAt !== null,
     email_overtaken: profile.emailOvertaken,
     email_followed: profile.emailFollowed,
@@ -240,6 +245,10 @@ export const requireProfile = cache(async (): Promise<Profile> => {
 
 function isLearningReason(value: string | null): value is LearningReason {
   return value !== null && (LEARNING_REASONS as readonly string[]).includes(value);
+}
+
+function isToeicLevel(value: string | null): value is ToeicLevel {
+  return value !== null && (TOEIC_LEVELS as readonly string[]).includes(value);
 }
 
 function isNativeLanguage(value: string | null): value is NativeLanguage {
@@ -1334,18 +1343,46 @@ const getActiveDeckIds = cache(
     // their decks is part of trying Donguri out.
     if (user.is_guest) return [];
 
-    const firstDeck = await getDefaultDeck(courseId);
+    const firstDeck = await getDefaultDeck(courseId, user.toeic_level);
 
     return firstDeck ? [firstDeck.id] : [];
   },
 );
 
-function getDefaultDeck(courseId: string) {
-  return prisma.languageDeck.findFirst({
-    where: { courseId, active: true, ...RELEASED_DECK, isStarter: false },
-    orderBy: { position: "asc" },
-    select: { id: true, title: true },
-  });
+// The deck a brand-new enrollment starts on. On an English course, for a
+// learner who told us their level on sign-up, that's the deck whose span
+// of levels is centred nearest the one their band maps to
+// (TOEIC_LEVEL_DECK_LEVEL) — decks overlap (Stage 4 is TOEIC 400–600), so
+// the middle says best where each one sits. A B1 learner starts around
+// TOEIC 600 rather than on the basics. Otherwise, and when no deck has
+// been sorted into a level yet, the course's first deck.
+async function getDefaultDeck(courseId: string, toeicLevel: ToeicLevel | null = null) {
+  const where = { courseId, active: true, ...RELEASED_DECK, isStarter: false };
+  const select = { id: true, title: true };
+
+  if (toeicLevel && toeicLevel !== "not_sure") {
+    const target = TOEIC_LEVEL_DECK_LEVEL[toeicLevel];
+    const levelled = await prisma.languageDeck.findMany({
+      // TOEIC only measures English, so other courses keep their order.
+      where: { ...where, course: { targetLanguage: "en" }, NOT: { levels: { isEmpty: true } } },
+      orderBy: { position: "asc" },
+      select: { ...select, levels: true },
+    });
+    // Nearest middle wins; between equally near ones, the easier deck,
+    // then the earlier one.
+    const distance = (levels: number[]) => {
+      const middle = (Math.min(...levels) + Math.max(...levels)) / 2;
+      return Math.abs(middle - target) * 2 + (middle > target ? 1 : 0);
+    };
+    const best = levelled.reduce<(typeof levelled)[number] | null>(
+      (current, deck) =>
+        !current || distance(deck.levels) < distance(current.levels) ? deck : current,
+      null,
+    );
+    if (best) return { id: best.id, title: best.title };
+  }
+
+  return prisma.languageDeck.findFirst({ where, orderBy: { position: "asc" }, select });
 }
 
 // The words "Get started" teaches a guest (see lib/access.ts): the first
@@ -1372,7 +1409,7 @@ export const getStarterStatus = cache(async (courseSlug: string) => {
   const [learnt, deckChoices, firstDeck] = await Promise.all([
     prisma.userWordProgress.count({ where: { userId: user.id, wordId: { in: starterWordIds } } }),
     prisma.userDeckActivation.count({ where: { userId: user.id, languageDeck: { courseId: course.id } } }),
-    getDefaultDeck(course.id),
+    getDefaultDeck(course.id, user.toeic_level),
   ]);
 
   return {
@@ -1402,7 +1439,7 @@ export async function ensureDeckActivations(courseSlug: string) {
     return;
   }
 
-  const firstDeck = await getDefaultDeck(course.id);
+  const firstDeck = await getDefaultDeck(course.id, user.toeic_level);
 
   if (firstDeck) {
     await prisma.userDeckActivation.createMany({

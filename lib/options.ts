@@ -39,6 +39,18 @@ export type LearningReason = (typeof LEARNING_REASONS)[number];
 export const TOEIC_LEVELS = ["a1", "a2", "b1", "b2", "c1", "not_sure"] as const;
 export type ToeicLevel = (typeof TOEIC_LEVELS)[number];
 
+// The deck level (1–9, read as TOEIC 100–900 — see deckLevelLabel) where
+// each band starts, so a new learner's first deck matches what they said
+// on sign-up (see getDefaultDeck in lib/dal.ts). "Not sure" has none:
+// they start on the course's first deck.
+export const TOEIC_LEVEL_DECK_LEVEL: Record<Exclude<ToeicLevel, "not_sure">, number> = {
+  a1: 1,
+  a2: 3,
+  b1: 6,
+  b2: 8,
+  c1: 9,
+};
+
 // When a learner would rather study, asked on sign-up/onboarding. Kept in
 // step with profiles_study_time_check (section 83 of supabase/schema.sql).
 export const STUDY_TIMES = ["morning", "lunchtime", "afternoon", "evening", "late_night", "varies"] as const;
