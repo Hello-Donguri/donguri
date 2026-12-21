@@ -19,6 +19,15 @@ import { useLevel } from "@/components/levels/levels-context";
 import type { UserRole } from "@/lib/definitions";
 import { cn } from "@/lib/utils";
 import { Text } from "@/components/ui/text";
+import { HUES, hueVars } from "@/components/ui/hue";
+
+// The header's chips, in the home page's sticker style (see
+// components/ui/hue.ts): solid in their hue with a dark rim and a hard
+// offset shadow, or — for the quieter ones — cream with a rim and shadow in
+// the hue's line colour. The hue comes from hueVars() on the chip.
+const STICKER = "border-2 border-(--sticker-ink) bg-(--sticker) text-white shadow-[2px_3px_0_0_var(--sticker-ink)]";
+const SOFT_STICKER =
+  "border-2 border-(--sticker-line-strong) bg-raised text-sumi shadow-[2px_3px_0_0_var(--sticker-line-strong)]";
 
 type HeaderActionsProps = {
   profile: {
@@ -52,13 +61,15 @@ function HeaderStudyTime({ seconds, compact = false }: { seconds: number; compac
   const title = t("header_stats.study_time_title", "{{hours}} hours spent learning", { hours });
   return (
     <span
+      style={hueVars(HUES.oceanBlue)}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 font-semibold whitespace-nowrap text-sumi",
-        compact ? "text-xs" : "text-sm",
+        "inline-flex shrink-0 items-center gap-1 rounded-full font-nunito font-extrabold whitespace-nowrap",
+        SOFT_STICKER,
+        compact ? "h-8 px-2 text-xs" : "h-9 px-3 text-sm",
       )}
       title={title}
     >
-      <Clock className={cn("text-sumi-soft", compact ? "h-4 w-4" : "h-5 w-5")} aria-hidden="true" />
+      <Clock className={cn("text-(--sticker-ink) dark:text-(--sticker)", compact ? "h-3.5 w-3.5" : "h-4 w-4")} strokeWidth={2.5} aria-hidden="true" />
       <span className="sr-only">{title}</span>
       <span aria-hidden="true" className="tabular-nums">
         {t("header_stats.study_time", "{{hours}}h", { hours })}
@@ -98,26 +109,28 @@ function HeaderStats({
   if (compact) {
     const streakTitle = t("header_stats.streak_title", "{{count}} day streak", { count: currentStreak });
     return (
-      <div className="flex shrink-0 items-center gap-1.5">
-        <span data-tour="streak" className="relative inline-flex h-9 w-9 items-center justify-center" title={streakTitle}>
+      <div className="flex shrink-0 items-center gap-2">
+        <span
+          data-tour="streak"
+          style={hueVars(HUES.tangerine)}
+          className={cn(
+            "inline-flex h-8 -rotate-3 items-center gap-0.5 rounded-xl px-1.5 font-nunito text-xs font-black tabular-nums",
+            currentStreak > 0 ? STICKER : SOFT_STICKER,
+          )}
+          title={streakTitle}
+        >
           <Flame
-            className={cn("h-9 w-9", currentStreak > 0 ? "fill-kin text-kin" : "text-sumi-soft")}
-            strokeWidth={1.5}
+            className={cn("h-4 w-4", currentStreak > 0 ? "fill-white text-white" : "text-(--sticker-ink)")}
+            strokeWidth={2.5}
             aria-hidden="true"
           />
-          <span
-            className={cn(
-              "absolute inset-x-0 bottom-1.5 text-center text-[11px] font-bold leading-none tabular-nums",
-              currentStreak > 0 ? "text-washi" : "text-sumi-soft",
-            )}
-          >
-            <span className="sr-only">{streakTitle}</span>
-            <span aria-hidden="true">{currentStreak}</span>
-          </span>
+          <span className="sr-only">{streakTitle}</span>
+          <span aria-hidden="true">{currentStreak}</span>
         </span>
         <span
           data-tour="xp"
-          className="rounded-full bg-sumi px-2 py-0.5 text-xs font-bold whitespace-nowrap text-washi"
+          style={hueVars(HUES.lavender)}
+          className={cn("inline-flex h-8 items-center rounded-full px-2.5 font-nunito text-xs font-black whitespace-nowrap", STICKER)}
           title={`${displayXp}${max !== null ? ` / ${max}` : ""} ${t("xp_counter.xp", "XP")}`}
         >
           {t("xp_counter.level", "Lv {{level}}", { level })}
@@ -130,24 +143,28 @@ function HeaderStats({
     <div className="flex shrink-0 items-center gap-3">
       <span
         data-tour="streak"
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-sumi"
+        style={hueVars(HUES.tangerine)}
+        className={cn(
+          "inline-flex h-9 -rotate-2 items-center gap-1.5 rounded-full px-3 font-nunito text-sm font-extrabold",
+          currentStreak > 0 ? STICKER : SOFT_STICKER,
+        )}
         title={t("header_stats.streak_title", "{{count}} day streak", { count: currentStreak })}
       >
         <Flame
-          className={cn("h-5 w-5", currentStreak > 0 ? "fill-kin text-kin" : "text-sumi-soft")}
+          className={cn("h-4 w-4", currentStreak > 0 ? "fill-white text-white" : "text-(--sticker-ink)")}
+          strokeWidth={2.5}
           aria-hidden="true"
         />
         <span className="tabular-nums">{currentStreak}</span>
         <span className="hidden lg:inline">{t("header_stats.day_streak", "day streak")}</span>
       </span>
 
-      <span className="hidden h-6 w-px bg-sumi/15 sm:block" aria-hidden="true" />
-
       <div
         data-tour="xp"
-        className="inline-flex items-center gap-2 rounded-full border border-card-border bg-washi-soft py-1 pl-1 pr-3"
+        style={hueVars(HUES.lavender)}
+        className={cn("inline-flex items-center gap-2 rounded-full py-1 pl-1 pr-3", SOFT_STICKER)}
       >
-        <span className="rounded-full bg-sumi px-2 py-0.5 text-xs font-bold whitespace-nowrap text-washi">
+        <span className="rounded-full bg-(--sticker) px-2 py-0.5 font-nunito text-xs font-black whitespace-nowrap text-white">
           {t("xp_counter.level", "Lv {{level}}", { level })}
         </span>
         <div className="flex flex-col gap-1">
@@ -164,7 +181,7 @@ function HeaderStats({
             aria-label={t("header_stats.progress_label", "Progress to next level")}
           >
             <span
-              className="block h-full rounded-full bg-ai transition-[width] duration-500"
+              className="block h-full rounded-full bg-(--sticker) transition-[width] duration-500"
               style={{ width: `${Math.min(100, Math.max(0, progress * 100))}%` }}
             />
           </span>
@@ -218,7 +235,11 @@ function AdminMenu({ role, className }: { role: UserRole; className?: string }) 
         aria-expanded={open}
         // Light mode: cream on the sage header, like the other header chips
         // (the red tint clashed with the sage). Dark mode keeps the red.
-        className="inline-flex h-8 items-center gap-1 rounded-full border border-header-border bg-washi-soft px-3 text-xs font-semibold text-sumi transition hover:bg-raised dark:border-transparent dark:bg-shu/10 dark:font-medium dark:text-shu-dark dark:hover:bg-shu/15"
+        style={hueVars(HUES.goldenOchre)}
+        className={cn(
+          "inline-flex h-8 items-center gap-1 rounded-full px-3 font-nunito text-xs font-extrabold transition hover:-translate-y-0.5",
+          SOFT_STICKER,
+        )}
       >
         {t("dashboard_layout.role_admin", "Admin")}
         <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
@@ -536,7 +557,10 @@ export function HeaderActions({ profile, outfit, streaks, xp, studySeconds }: He
       <div className="hidden items-center gap-3 md:flex">
         <HeaderStats currentStreak={currentStreak} xp={xp} />
         {studySeconds !== null && <HeaderStudyTime seconds={studySeconds} />}
-        <ThemeToggle />
+        {/* The toggle in the same sticker style — its hue from this wrapper. */}
+        <span style={hueVars(HUES.raspberry)} className="contents">
+          <ThemeToggle className={cn("rounded-xl text-(--sticker-ink) hover:-translate-y-0.5 hover:text-(--sticker-ink) dark:text-(--sticker)", SOFT_STICKER)} />
+        </span>
         <AdminMenu role={profile.role} />
 
         <div ref={desktopRef} className="relative">
@@ -546,9 +570,13 @@ export function HeaderActions({ profile, outfit, streaks, xp, studySeconds }: He
             aria-haspopup="menu"
             aria-expanded={desktopOpen}
             aria-label={t("dashboard_layout.account_menu", "Account menu")}
-            className="block h-10 w-10 shrink-0 rounded-lg transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ai"
+            style={hueVars(HUES.jadeGreen)}
+            className={cn(
+              "block h-10 w-10 shrink-0 overflow-hidden rounded-xl transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ai",
+              SOFT_STICKER,
+            )}
           >
-            <DonguriAvatar outfit={outfit} className="h-10 w-10" />
+            <DonguriAvatar outfit={outfit} className="h-full w-full" />
           </button>
 
           <AnimatePresence>
@@ -593,7 +621,11 @@ export function HeaderActions({ profile, outfit, streaks, xp, studySeconds }: He
               ? t("dashboard_layout.close_menu", "Close menu")
               : t("dashboard_layout.open_menu", "Open menu")
           }
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-sumi/15 text-sumi transition hover:border-sumi/30"
+          style={hueVars(HUES.jadeGreen)}
+          className={cn(
+            "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition hover:-translate-y-0.5",
+            SOFT_STICKER,
+          )}
         >
           {mobileOpen ? (
             <X className="h-5 w-5" aria-hidden="true" />
