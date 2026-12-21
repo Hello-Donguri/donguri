@@ -12,7 +12,7 @@ import {
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { cn } from "@/lib/utils";
 import { Text } from "@/components/ui/text";
-import { hueVars } from "@/components/landing/hue";
+import { hueVars } from "@/components/ui/hue";
 
 export type StoryCopy = {
   step: number;
@@ -41,7 +41,7 @@ export function ScrollStory({
   id: string;
   copy: StoryCopy;
   // The step's hue, from the landing page's palette (HUES in
-  // components/landing/hue.ts) — the same one as its card in the daily
+  // components/ui/hue.ts) — the same one as its card in the daily
   // routine. It colours the step number's comic-style box (the `sticker`
   // utility), the eyebrow, and the disc behind the mock-up.
   accent: string;

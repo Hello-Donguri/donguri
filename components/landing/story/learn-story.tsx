@@ -8,7 +8,7 @@ import {
   useStep,
   type StoryCopy,
 } from "@/components/landing/story/scroll-story";
-import { HUES } from "@/components/landing/hue";
+import { HUES } from "@/components/ui/hue";
 import { Text } from "@/components/ui/text";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -27,7 +27,7 @@ const WORD = "noodles";
 // highlighted in both languages), and "Got it" gets pressed. Styled after
 // the real learn card (components/vocab/word-lesson.tsx), with its accents
 // in the step's jade green — the hue variables ScrollStory sets (see
-// hueVars in components/landing/hue.ts) — and "Got it" as the app's solid
+// hueVars in components/ui/hue.ts) — and "Got it" as the app's solid
 // green primary button.
 export function LearnStory({
   copy,

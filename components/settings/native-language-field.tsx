@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { SelectField } from "@/components/ui/select";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { setNativeLanguage } from "@/lib/actions/profile";
 import { NATIVE_LANGUAGES, type NativeLanguage } from "@/lib/options";
@@ -17,29 +16,7 @@ function useLanguageOptions() {
   return NATIVE_LANGUAGES.map((value) => ({ value, label: labels[value] }));
 }
 
-// The native language question on the sign-up and onboarding forms —
-// submitted with the rest of the form as `nativeLanguage`.
-export function NativeLanguageField({
-  defaultValue,
-  errors,
-}: {
-  defaultValue?: NativeLanguage | null;
-  errors?: string[];
-}) {
-  const t = useTranslations();
-  return (
-    <SelectField
-      label={t("native_language.label", "Native language")}
-      name="nativeLanguage"
-      options={useLanguageOptions()}
-      defaultValue={defaultValue ?? ""}
-      placeholder={t("native_language.placeholder", "Choose…")}
-      errors={errors}
-    />
-  );
-}
-
-// Account settings: the same choice, saved as soon as it's changed.
+// Account settings: their native language, saved as soon as it's changed.
 export function NativeLanguageSetting({ initial }: { initial: NativeLanguage | null }) {
   const t = useTranslations();
   const options = useLanguageOptions();

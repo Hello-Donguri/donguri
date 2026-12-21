@@ -76,10 +76,13 @@
      dashboard's buttons. Gold alone is deepened a touch with acorn, as on
      its own it all but vanishes on the cream card. Dark mode softens them
      all a little toward the card instead, see .dark. */
-  --chart-vocab: var(--ai);
-  --chart-grammar: color-mix(in oklab, var(--kin) 85%, var(--acorn));
-  --chart-challenge: var(--matcha);
-  --chart-review: var(--shu);
+  /* The sticker hues (components/ui/hue.ts), so the chart matches the
+     course page's Today cards and pills: learning green (grammar ochre),
+     reviews raspberry, the daily chat lavender. */
+  --chart-vocab: #45936d;
+  --chart-grammar: #ca9c35;
+  --chart-challenge: #8965b8;
+  --chart-review: #c45579;
 
   /* Cantonese tones 1-6, colouring Jyutping syllables (see
      components/vocab/jyutping.tsx). Six clearly separate hues, darkened in
@@ -182,10 +185,10 @@
   --shu: #ff6e52;
   --shu-dark: #ff9075;
   --kin: #ffcb4d;
-  --chart-vocab: color-mix(in oklab, var(--ai) 72%, var(--washi-soft));
-  --chart-grammar: color-mix(in oklab, var(--kin) 72%, var(--washi-soft));
-  --chart-challenge: color-mix(in oklab, var(--matcha) 72%, var(--washi-soft));
-  --chart-review: color-mix(in oklab, var(--shu) 72%, var(--washi-soft));
+  --chart-vocab: #4fa57b;
+  --chart-grammar: #d4a843;
+  --chart-challenge: #9b7ac6;
+  --chart-review: #d16688;
 
   /* The XP pill is a fixed high-contrast dark badge by design (see the
      light values in :root) — it reads fine on either page background, so
@@ -380,7 +383,7 @@ body {
 /* A small comic-style icon box: filled with its hue, a white icon, and a
    darker rim with a hard offset shadow. The colours come in as variables
    (--sticker, --sticker-ink) worked out by hueVars() in
-   components/landing/hero.tsx, so they show the same in every browser. */
+   components/ui/hue.ts, so they show the same in every browser. */
 @utility sticker {
   background-color: var(--sticker);
   color: #fff;

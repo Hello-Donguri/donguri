@@ -4,9 +4,10 @@ import { getAvailableCourses, getEnrolledCourses } from "@/lib/dal";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { CourseCard } from "@/components/dashboard/course-card";
 import { UnenrollButton } from "@/components/dashboard/unenroll-button";
-import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
+import { PageTitle, PageSubtitle, SectionHeading } from "@/components/ui/page-heading";
+import { HUES } from "@/components/ui/hue";
+import { Compass, GraduationCap } from "lucide-react";
 import { getTranslator } from "@/lib/i18n/server";
-import { Text } from "@/components/ui/text";
 
 export const metadata: Metadata = {
   title: "Courses — Donguri",
@@ -47,10 +48,10 @@ export default async function CoursesPage() {
 
       {enrolled.length > 0 && (
         <section className="flex flex-col gap-4">
-          <Text variant="section">
+          <SectionHeading icon={GraduationCap} hue={HUES.jadeGreen}>
             {t("courses_page.your_courses", "Your courses")}
-          </Text>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          </SectionHeading>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {enrolled.map((course, index) => (
               // Outside the card, which is a link as a whole.
               <div key={course.id} className="flex flex-col gap-1.5">
@@ -66,10 +67,10 @@ export default async function CoursesPage() {
 
       {available.length > 0 && (
         <section className="flex flex-col gap-4">
-          <Text variant="section">
+          <SectionHeading icon={Compass} hue={HUES.oceanBlue}>
             {t("courses_page.more_courses", "More courses")}
-          </Text>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          </SectionHeading>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {available.map((course, index) => (
               // Carries on the colour sequence from the enrolled cards.
               <CourseCard

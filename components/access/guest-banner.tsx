@@ -4,13 +4,15 @@ import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { FREE_GRAMMAR_LIMIT, FREE_VOCAB_LIMIT, GUEST_ITEM_LIMIT } from "@/lib/access";
-import { cn } from "@/lib/utils";
+import { HUES, hueVars } from "@/components/ui/hue";
 import { Text } from "@/components/ui/text";
 
-// The strip under the dashboard header while someone's learning as a guest
+// The card under the dashboard header while someone's learning as a guest
 // (see lib/access.ts): a gentle reminder to sign up and keep their
 // progress — which turns into a clear "sign up for more words" once
-// they've used their free words.
+// they've used their free words. A comic-style sticker card like the
+// dashboard's (a warm gold wash, turning tangerine when they're nearly
+// out), with Charles Duck at the bookshelf in a tinted tile.
 export function GuestBanner({ itemsUsed }: { itemsUsed: number }) {
   const t = useTranslations();
   const nearlyOut = itemsUsed >= GUEST_ITEM_LIMIT;
@@ -27,20 +29,42 @@ export function GuestBanner({ itemsUsed }: { itemsUsed: number }) {
     : t("guest_banner.body", "Sign up free to save your progress.");
 
   return (
-    <div className={cn("border-b border-header-border", nearlyOut ? "bg-kin/30" : "bg-kin/10")}>
-      <div className="mx-auto flex max-w-360 flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <div className="flex items-center gap-3">
-          <Image src="/images/donguri-peering.webp" alt="" width={434} height={834} className="h-10 w-auto shrink-0" />
+    <div className="mx-auto max-w-360 px-4 pt-4 sm:px-6 sm:pt-6">
+      <div
+        style={hueVars(nearlyOut ? HUES.tangerine : HUES.goldenOchre)}
+        className="relative flex flex-col gap-4 overflow-hidden rounded-3xl border-2 border-(--sticker-line) bg-(--sticker-wash) p-4 shadow-[3px_4px_0_0_var(--sticker-line)] sm:flex-row sm:items-center sm:justify-between sm:py-3 sm:pr-5 sm:pl-3"
+      >
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          {/* The picture in a tinted tile, tilted like a sticker. */}
+          <span className="flex h-16 w-16 shrink-0 -rotate-3 items-center justify-center rounded-2xl bg-(--sticker-band) sm:h-20 sm:w-20">
+            <Image
+              src="/images/guest-bookshelf.svg"
+              alt=""
+              width={1024}
+              height={1024}
+              unoptimized
+              className="h-full w-full object-contain"
+            />
+          </span>
           <div className="min-w-0">
-            <Text variant="small" tone="default" className="font-semibold">{title}</Text>
-            <Text variant="caption">{body}</Text>
+            <Text
+              variant="h3"
+              as="p"
+              className="leading-tight font-black text-(--sticker-ink) dark:text-(--sticker)"
+            >
+              {title}
+            </Text>
+            <Text variant="small" className="mt-0.5 font-medium">
+              {body}
+            </Text>
           </div>
         </div>
+
         <div className="flex shrink-0 items-center gap-2">
           <Button href="/login" variant="outline" size="sm">
             {t("nav.log_in", "Log in")}
           </Button>
-          <Button href="/signup" size="sm">
+          <Button href="/signup" size="sm" className="max-sm:flex-1">
             {nearlyOut ? t("guest_banner.cta_more", "Sign up free") : t("guest_banner.cta", "Save my progress")}
           </Button>
         </div>

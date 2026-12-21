@@ -2,14 +2,18 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Lock } from "lucide-react";
 import { FakeButton } from "@/components/ui/fake-button";
 import { CountBadge } from "@/components/ui/count-badge";
 import { NextReviewCountdown } from "@/components/vocab/next-review-countdown";
 import { ClearReviewQueueButton } from "@/components/vocab/clear-review-queue-button";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { onReviewQueueChanged } from "@/lib/review-sync";
-import { Text } from "@/components/ui/text";
+import { HUES } from "@/components/ui/hue";
+import {
+  TodayCardBody,
+  todayCardClass,
+  todayCardStyle,
+} from "@/components/dashboard/today-card";
 
 type Queue = { dueCount: number; upcoming: number[] };
 
@@ -92,8 +96,19 @@ function useLiveDueCount(courseSlug: string, initial: Queue) {
   return { dueCount, nextAt };
 }
 
-const CARD_CLASS =
-  "relative flex min-h-[220px] flex-col overflow-hidden rounded-2xl border border-card-border bg-cover bg-center p-5 sm:min-h-[240px] sm:p-6 shadow-sm";
+// The review card takes the home page's Review hue (see the routine steps
+// in components/landing/hero.tsx), as the Learn card takes Learn's.
+const CARD_STYLE = todayCardStyle(HUES.raspberry);
+
+const PICTURE = (
+  // eslint-disable-next-line @next/next/no-img-element -- decorative, fitted to the card's picture band like the other Today cards.
+  <img
+    src="/images/rabbit-flash.webp"
+    alt=""
+    aria-hidden="true"
+    className="h-full w-full select-none object-contain"
+  />
+);
 
 // The course page's review card. Live: "8 words due" ticks up the moment
 // another word comes due, and a caught-up card turns into a link to the
@@ -130,39 +145,17 @@ export function ReviewCard({
 function LockedReviewCard() {
   const t = useTranslations();
   return (
-    <Link
-      href="/signup"
-      className={`${CARD_CLASS} opacity-60 grayscale transition hover:opacity-75`}
-      style={{ backgroundImage: "url(/images/red-bg.webp)" }}
-    >
-      <div className="relative z-10">
-        <div className="flex items-center gap-3">
-          <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100/95 text-2xl font-bold leading-none text-red-600 shadow-sm">
-            復
-            <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-sumi text-washi shadow-sm">
-              <Lock aria-hidden className="h-3 w-3" strokeWidth={2.5} />
-            </span>
-          </div>
-          <span className="text-sm font-bold uppercase tracking-[0.2em] text-ink-on-dark/90">
-            {t("course_home.review_label", "Review")}
-          </span>
-        </div>
-        <Text variant="h1" as="h2" className="mt-4 leading-tight sm:text-3xl text-ink-on-dark">
-          {t("course_home.review_locked_title", "Sign up to review")}
-        </Text>
-        <Text variant="small" className="mt-2 max-w-[65%] leading-relaxed sm:max-w-[60%] text-ink-on-dark/85">
-          {t(
-            "course_home.review_locked_subtitle",
-            "Reviews bring words back just before you'd forget them. Create a free account to unlock them.",
-          )}
-        </Text>
-      </div>
-      {/* eslint-disable-next-line @next/next/no-img-element -- decorative, sized by CSS like the other course cards. */}
-      <img
-        src="/images/rabbit-flash.webp"
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-3 right-2 z-0 h-28 select-none object-contain"
+    <Link href="/signup" className={todayCardClass("locked")} style={CARD_STYLE}>
+      <TodayCardBody
+        glyph="復"
+        locked
+        label={t("course_home.review_label", "Review")}
+        title={t("course_home.review_locked_title", "Sign up to review")}
+        subtitle={t(
+          "course_home.review_locked_subtitle",
+          "Reviews bring words back just before you'd forget them. Create a free account to unlock them.",
+        )}
+        picture={PICTURE}
       />
     </Link>
   );
@@ -189,73 +182,47 @@ function LiveReviewCard({
   const countdownTo = nextAt !== null ? new Date(nextAt) : nextDueAt;
 
   const content = (
-    <>
-      <div className="relative z-10">
-        <div className="flex items-center gap-3">
-          <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100/95 text-2xl font-bold leading-none text-red-600 shadow-sm backdrop-blur-sm">
-            復
-            <CountBadge count={dueCount} />
-          </div>
-
-          <span className="text-sm font-bold uppercase tracking-[0.2em] text-ink-on-dark/90">
-            {t("course_home.review_label", "Review")}
-          </span>
-        </div>
-
-        <Text variant="h1" as="h2" className="mt-4 leading-tight sm:text-3xl text-ink-on-dark" aria-live="polite">
-          {!hasReviews
-            ? t("course_home.review_empty_title", "You're all caught up!")
-            : dueCount === 1
-              ? t("course_home.review_title_singular", "{{count}} word due", { count: dueCount })
-              : t("course_home.review_title", "{{count}} words due", { count: dueCount })}
-        </Text>
-
-        <Text variant="small" className="mt-2 max-w-[65%] leading-relaxed sm:max-w-[60%] text-ink-on-dark/85">
-          {!hasReviews
-            ? t(
-                "course_home.review_empty_subtitle",
-                "Come back soon to review what you've learned, or learn new words to add to your review queue.",
-              )
-            : t("course_home.review_subtitle", "Keep it fresh. Strengthen your memory with a quick review.")}
-        </Text>
-
-        {/* Caught up: when the next word comes due, counting down. */}
-        {!hasReviews && countdownTo && <NextReviewCountdown key={countdownTo.getTime()} nextDueAt={countdownTo} />}
-      </div>
-
-      {hasReviews && (
-        <div className="relative z-10 mt-auto pt-5">
-          <FakeButton className="bg-red-100/95 text-red-700">
+    <TodayCardBody
+      glyph="復"
+      badge={<CountBadge count={dueCount} />}
+      label={t("course_home.review_label", "Review")}
+      titleLive
+      title={
+        !hasReviews
+          ? t("course_home.review_empty_title", "You're all caught up!")
+          : dueCount === 1
+            ? t("course_home.review_title_singular", "{{count}} word due", { count: dueCount })
+            : t("course_home.review_title", "{{count}} words due", { count: dueCount })
+      }
+      subtitle={
+        !hasReviews
+          ? t(
+              "course_home.review_empty_subtitle",
+              "Come back soon to review what you've learned, or learn new words to add to your review queue.",
+            )
+          : t("course_home.review_subtitle", "Keep it fresh. Strengthen your memory with a quick review.")
+      }
+      // Caught up: when the next word comes due, counting down.
+      extra={!hasReviews && countdownTo && <NextReviewCountdown key={countdownTo.getTime()} nextDueAt={countdownTo} />}
+      cta={
+        hasReviews && (
+          <FakeButton>
             {dueCount === 1
               ? t("course_home.review_cta_singular", "Review {{count}} word", { count: dueCount })
               : t("course_home.review_cta", "Review {{count}} words", { count: dueCount })}
           </FakeButton>
-        </div>
-      )}
-
-      {/* eslint-disable-next-line @next/next/no-img-element -- decorative, sized by CSS like the other course cards. */}
-      <img
-        src="/images/rabbit-flash.webp"
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-3 right-2 z-0 h-28 select-none object-contain transition-transform duration-300 group-hover:-translate-y-1"
-      />
-    </>
+        )
+      }
+      picture={PICTURE}
+    />
   );
 
   const card = hasReviews ? (
-    <Link
-      href={`/dashboard/courses/${courseSlug}/review`}
-      className={`group ${CARD_CLASS} transition duration-200 ease-out hover:-translate-y-0.5 hover:brightness-105 hover:shadow-md`}
-      style={{ backgroundImage: "url(/images/red-bg.webp)" }}
-    >
+    <Link href={`/dashboard/courses/${courseSlug}/review`} className={todayCardClass("live")} style={CARD_STYLE}>
       {content}
     </Link>
   ) : (
-    <div
-      className={`pointer-events-none select-none saturate-75 ${CARD_CLASS}`}
-      style={{ backgroundImage: "url(/images/red-bg.webp)" }}
-    >
+    <div className={todayCardClass("idle")} style={CARD_STYLE}>
       {content}
     </div>
   );

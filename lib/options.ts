@@ -32,6 +32,18 @@ export const LEARNING_REASONS = [
 ] as const;
 export type LearningReason = (typeof LEARNING_REASONS)[number];
 
+// Where a learner thinks their English is, asked on sign-up/onboarding as a
+// TOEIC (Listening & Reading) band with its CEFR level, using ETS's
+// published TOEIC-to-CEFR cut scores — or "not sure". Kept in step with
+// profiles_toeic_level_check (section 83 of supabase/schema.sql).
+export const TOEIC_LEVELS = ["a1", "a2", "b1", "b2", "c1", "not_sure"] as const;
+export type ToeicLevel = (typeof TOEIC_LEVELS)[number];
+
+// When a learner would rather study, asked on sign-up/onboarding. Kept in
+// step with profiles_study_time_check (section 83 of supabase/schema.sql).
+export const STUDY_TIMES = ["morning", "lunchtime", "afternoon", "evening", "late_night", "varies"] as const;
+export type StudyTime = (typeof STUDY_TIMES)[number];
+
 export const WORD_TYPES = [
   "noun",
   "uncountable_noun",

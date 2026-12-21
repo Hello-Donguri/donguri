@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 import type { TFunction } from "@/lib/i18n/translate";
 import PeekabooAcorn from "../icons/PeekabooAcorn";
 import IdleAcorn from "../icons/IdleAcorn";
-import { HUES, hueVars } from "@/components/landing/hue";
+import { HUES, hueVars } from "@/components/ui/hue";
 import DuckOnThePhone from "@/components/icons/DuckOnPhone";
 import { Text } from "@/components/ui/text";
 
@@ -264,7 +264,7 @@ export function Hero({ t }: { t: TFunction }) {
             >
               {t(
                 "home.hero.subtext",
-                "Learn English at your own pace with an easy to follow curriculum covering TOEIC levels 0 to 900.",
+                "Learn English vocabulary and grammar at your own pace with a targeted curriculum covering TOEIC levels 0 to 900.",
               )}
             </Text>
 

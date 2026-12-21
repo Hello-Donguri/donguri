@@ -2,10 +2,12 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BookOpen, Clock, Flame, MessageCircle, Puzzle, type LucideIcon } from "lucide-react";
+import { BookOpen, ChartColumnBig, Clock, Flame, MessageCircle, Puzzle, type LucideIcon } from "lucide-react";
 import type { DailyActivityCount } from "@/lib/definitions";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { SectionHeading } from "@/components/ui/page-heading";
+import { HUES } from "@/components/ui/hue";
 import { Text } from "@/components/ui/text";
 
 function formatDayShort(dateStr: string): string {
@@ -36,7 +38,8 @@ const SEGMENT_GAP = 2;
 const BAR_RADIUS = 4;
 const MAX_STREAK_DOTS = 14;
 
-// Vocab blue, grammar gold, reviews red, the daily challenge green (see
+// Vocab green, grammar ochre, reviews raspberry, the daily challenge
+// lavender — the sticker hues of the Today cards (see
 // --chart-* in globals.css), shared by the bars, legend and hover card.
 // Tailwind's scanner needs each class spelled out as a literal somewhere in
 // source — `` `fill-${colorClass}` `` would never be generated — so every
@@ -51,8 +54,8 @@ const SERIES = [
     bgClass: "bg-chart-review",
     strokeClass: "stroke-chart-review",
     icon: Clock,
-    tile: "border-shu/20 bg-shu/10",
-    label: "text-shu-dark",
+    tile: "border-chart-review/25 bg-chart-review/10",
+    label: "text-sumi",
   },
   {
     key: "grammar",
@@ -61,8 +64,8 @@ const SERIES = [
     bgClass: "bg-chart-grammar",
     strokeClass: "stroke-chart-grammar",
     icon: Puzzle,
-    tile: "border-kin/30 bg-kin/10",
-    label: "text-acorn",
+    tile: "border-chart-grammar/30 bg-chart-grammar/10",
+    label: "text-sumi",
   },
   {
     key: "vocab",
@@ -71,8 +74,8 @@ const SERIES = [
     bgClass: "bg-chart-vocab",
     strokeClass: "stroke-chart-vocab",
     icon: BookOpen,
-    tile: "border-ai/20 bg-ai-soft/50",
-    label: "text-ai-dark",
+    tile: "border-chart-vocab/25 bg-chart-vocab/10",
+    label: "text-sumi",
   },
   {
     key: "challenge",
@@ -81,8 +84,8 @@ const SERIES = [
     bgClass: "bg-chart-challenge",
     strokeClass: "stroke-chart-challenge",
     icon: MessageCircle,
-    tile: "border-matcha/20 bg-matcha-soft/50",
-    label: "text-matcha-dark",
+    tile: "border-chart-challenge/25 bg-chart-challenge/10",
+    label: "text-sumi",
   },
 ] as const satisfies readonly {
   key: keyof Pick<DailyActivityCount, "vocab" | "grammar" | "review" | "challenge">;
@@ -227,9 +230,9 @@ export function StreakChart({
   return (
     <div className="min-w-0 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Text variant="section">
+        <SectionHeading icon={ChartColumnBig} hue={HUES.oceanBlue}>
           {t("streak_chart.title", "Learning activity")}
-        </Text>
+        </SectionHeading>
 
         {currentStreak > 0 && (
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
@@ -464,7 +467,7 @@ export function StreakChart({
               series.label,
             )}
           >
-            <span className={cn("flex h-4.5 w-4.5 items-center justify-center rounded-full text-washi", series.bgClass)}>
+            <span className={cn("flex h-4.5 w-4.5 items-center justify-center rounded-full text-white", series.bgClass)}>
               <series.icon aria-hidden className="h-2.5 w-2.5" strokeWidth={3} />
             </span>
             {t(series.labelKey, series.fallback)}

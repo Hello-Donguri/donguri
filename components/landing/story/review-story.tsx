@@ -14,7 +14,7 @@ import {
   useStep,
   type StoryCopy,
 } from "@/components/landing/story/scroll-story";
-import { HUES, hueVars } from "@/components/landing/hue";
+import { HUES, hueVars } from "@/components/ui/hue";
 import { LEVEL_STYLE } from "@/components/vocab/level-style";
 import type { StageLevel } from "@/lib/srs";
 import { Text } from "@/components/ui/text";

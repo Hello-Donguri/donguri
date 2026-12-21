@@ -21,8 +21,15 @@ export function ResetPasswordForm() {
         placeholder={t("auth.password_placeholder", "At least 8 characters")}
         errors={state?.errors?.password}
       />
-      {state?.message && <Text variant="small" tone="danger">{state.message}</Text>}
-      <SubmitButton pending={pending} pendingText={t("auth.updating", "Updating…")}>
+      {state?.message && (
+        <Text variant="small" tone="danger">
+          {state.message}
+        </Text>
+      )}
+      <SubmitButton
+        pending={pending}
+        pendingText={t("auth.updating", "Updating…")}
+      >
         {t("auth.update_password", "Update password")}
       </SubmitButton>
     </form>

@@ -91,13 +91,15 @@ export function Decks({ t }: { t: TFunction }) {
   const decks = Object.fromEntries(
     Object.entries(DECKS).map(([level, list]) => [
       level,
-      list.map((deck): ShowcaseDeck => ({
-        id: deck.title,
-        title: deck.title,
-        tags: deck.tags,
-        words: deck.words,
-        cover: deckCoverImagePath(deck),
-      })),
+      list.map(
+        (deck): ShowcaseDeck => ({
+          id: deck.title,
+          title: deck.title,
+          tags: deck.tags,
+          words: deck.words,
+          cover: deckCoverImagePath(deck),
+        }),
+      ),
     ]),
   ) as Record<DeckLevelKey, ShowcaseDeck[]>;
 
@@ -109,8 +111,9 @@ export function Decks({ t }: { t: TFunction }) {
         heading: t("home.decks.heading", "Pick a topic. Pick your level."),
         body: t(
           "home.decks.body",
-          "Every deck is matched to TOEIC scores and CEFR levels, so you always know where you stand — from your very first words to TOEIC 800 and beyond.",
+          "Every deck is matched to TOEIC scores and CEFR levels, making it easy to target your learning and track your progress.",
         ),
+        scale: t("home.decks.scale", "TOEIC score"),
         levels: {
           beginner: {
             name: t("home.decks.beginner", "Beginner"),

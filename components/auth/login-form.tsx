@@ -34,8 +34,15 @@ export function LoginForm() {
           {t("auth.forgot_password_link", "Forgot password?")}
         </a>
       </div>
-      {state?.message && <Text variant="small" tone="danger">{state.message}</Text>}
-      <SubmitButton pending={pending} pendingText={t("auth.logging_in", "Logging in…")}>
+      {state?.message && (
+        <Text variant="small" tone="danger">
+          {state.message}
+        </Text>
+      )}
+      <SubmitButton
+        pending={pending}
+        pendingText={t("auth.logging_in", "Logging in…")}
+      >
         {t("auth.log_in_button", "Log in")}
       </SubmitButton>
     </form>

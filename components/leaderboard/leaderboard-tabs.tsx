@@ -9,6 +9,9 @@ import { announceFollows, useFollowsChanged } from "@/components/social/follow-e
 import { LeaderboardList } from "@/components/leaderboard/leaderboard-row";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import type { LeaderboardEntry } from "@/lib/definitions";
+import { Trophy } from "lucide-react";
+import { HUES, hueVars } from "@/components/ui/hue";
+import { PANEL_CLASS, SectionHeading } from "@/components/ui/page-heading";
 
 type TabKey = "top" | "friends";
 
@@ -82,26 +85,37 @@ export function LeaderboardTabs({
   }
 
   return (
-    <section className="flex flex-col rounded-3xl border border-card-border bg-washi-soft p-4 sm:p-5">
+    <section className={`flex flex-col p-4 sm:p-5 ${PANEL_CLASS}`}>
+      <SectionHeading icon={Trophy} hue={HUES.goldenOchre} className="mb-4">
+        {t("leaderboard.title", "Leaderboard")}
+      </SectionHeading>
+
       {/* Find people to follow — above both tabs, so it's always there. */}
       <div className="mb-3">
         <UserSearch />
       </div>
 
-      <div className="relative flex rounded-full bg-neutral-soft p-1">
+      {/* The tabs, like the home page's level picker: the chosen one a
+          gold sticker, the other on a light wash of the same hue. */}
+      <div
+        style={hueVars(HUES.goldenOchre)}
+        className="relative flex rounded-full border-2 border-(--sticker-line) bg-(--sticker-wash) p-1"
+      >
         {tabs.map((tab) => (
           <button
             key={tab.key}
             type="button"
             onClick={() => switchTo(tab.key)}
-            className={`relative flex-1 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-              activeTab === tab.key ? "text-sumi" : "text-sumi-soft hover:text-sumi"
+            className={`relative flex-1 cursor-pointer rounded-full px-4 py-2 font-nunito text-sm font-black transition-colors ${
+              activeTab === tab.key
+                ? "text-white"
+                : "text-(--sticker-ink) hover:bg-(--sticker-band) dark:text-(--sticker)"
             }`}
           >
             {activeTab === tab.key && (
               <motion.span
                 layoutId="leaderboard-tab-pill"
-                className="absolute inset-0 rounded-full bg-washi shadow-sm"
+                className="sticker absolute inset-0 rounded-full"
                 transition={{ type: "spring", stiffness: 400, damping: 32 }}
               />
             )}

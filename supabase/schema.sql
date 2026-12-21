@@ -2643,3 +2643,28 @@ alter table public.words add constraint words_secondary_word_type_check
         'noun', 'uncountable_noun', 'proper_noun', 'verb', 'irregular_verb', 'adjective', 'adverb', 'pronoun',
         'determiner', 'preposition', 'conjunction', 'interjection', 'phrase', 'numeral', 'particle'
       ));
+
+-- 83. TOEIC level and study time ------------------------------------------------------------
+-- Asked on sign-up and onboarding (see TOEIC_LEVELS and STUDY_TIMES in
+-- lib/options.ts). `toeic_level`: where the learner thinks they are, as a
+-- CEFR band ('a1' … 'c1', shown with its TOEIC score range) or 'not_sure'.
+-- `study_time`: when they'd rather study. Both null for accounts from
+-- before they were asked.
+
+alter table public.profiles add column if not exists toeic_level text;
+alter table public.profiles add column if not exists study_time text;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'profiles_toeic_level_check') then
+    alter table public.profiles
+      add constraint profiles_toeic_level_check
+      check (toeic_level in ('a1', 'a2', 'b1', 'b2', 'c1', 'not_sure'));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'profiles_study_time_check') then
+    alter table public.profiles
+      add constraint profiles_study_time_check
+      check (study_time in ('morning', 'lunchtime', 'afternoon', 'evening', 'late_night', 'varies'));
+  end if;
+end;
+$$;

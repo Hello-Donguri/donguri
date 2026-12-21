@@ -8,6 +8,8 @@ import {
   LoginFormSchema,
   SignupFormSchema,
   OnboardingFormSchema,
+  SignupAccountSchema,
+  OnboardingAccountSchema,
   ForgotPasswordFormSchema,
   ResetPasswordFormSchema,
   type LoginFormState,
@@ -97,6 +99,8 @@ export async function signup(
     nativeLanguage: formData.get("nativeLanguage"),
     spellingPreference: formData.get("spellingPreference"),
     learningReason: formData.get("learningReason"),
+    toeicLevel: formData.get("toeicLevel"),
+    studyTime: formData.get("studyTime"),
     email: formData.get("email"),
     password: formData.get("password"),
   });
@@ -114,6 +118,8 @@ export async function signup(
     nativeLanguage,
     spellingPreference,
     learningReason,
+    toeicLevel,
+    studyTime,
     email,
     password,
   } = validatedFields.data;
@@ -144,7 +150,7 @@ export async function signup(
   if (error) {
     if (error.message.toLowerCase().includes("already registered")) {
       return {
-        message: "An account with this email already exists.",
+        errors: { email: ["An account with this email already exists."] },
       };
     }
 
@@ -177,6 +183,8 @@ export async function signup(
         nativeLanguage,
         spellingPreference,
         learningReason,
+        toeicLevel,
+        studyTime,
       },
       create: {
         id: data.user.id,
@@ -188,6 +196,8 @@ export async function signup(
         nativeLanguage,
         spellingPreference,
         learningReason,
+        toeicLevel,
+        studyTime,
         role: "user",
       },
     });
@@ -222,6 +232,7 @@ export async function signup(
   if (guestId) await clearSessionCookies();
 
   return {
+    success: true,
     message: guestId
       ? "Your progress is saved to your new account. Check your inbox to confirm your email, then log in to carry on."
       : "Check your inbox to confirm your email before logging in.",
@@ -263,6 +274,49 @@ export async function signInWithOAuth(provider: OAuthProvider) {
 
 const USERNAME_TAKEN = "That username is taken.";
 
+// Step 1 of sign-up and onboarding, checked on its own before the learner
+// moves on to the next step — the same rules as the final submit, plus
+// whether the username is free, so a taken one is caught while they're
+// still on the step that asks for it. Nothing is saved. The final submit
+// checks everything again.
+export type AccountStepErrors = Partial<
+  Record<"firstName" | "lastName" | "email" | "username" | "password", string[]>
+>;
+
+export async function checkAccountStep(
+  mode: "signup" | "onboarding",
+  fields: Record<string, string>,
+): Promise<AccountStepErrors | null> {
+  let username: string;
+  let exceptUserId: string | undefined;
+
+  if (mode === "signup") {
+    const validated = SignupAccountSchema.safeParse(fields);
+    if (!validated.success) return validated.error.flatten().fieldErrors;
+    username = validated.data.username;
+  } else {
+    const user = await requireUser();
+    const existing = await prisma.profile.findUnique({
+      where: { id: user.id },
+      select: { username: true },
+    });
+    // A username, once set, is fixed — nothing to check.
+    const validated = OnboardingAccountSchema.safeParse({
+      ...fields,
+      username: existing?.username ?? fields.username,
+    });
+    if (!validated.success) return validated.error.flatten().fieldErrors;
+    if (existing?.username) return null;
+    username = validated.data.username;
+    exceptUserId = user.id;
+  }
+
+  if (await isUsernameTaken(username, exceptUserId)) {
+    return { username: [USERNAME_TAKEN] };
+  }
+  return null;
+}
+
 async function isUsernameTaken(username: string, exceptUserId?: string) {
   const existing = await prisma.profile.findUnique({
     where: { username },
@@ -301,14 +355,24 @@ export async function completeOnboarding(
     nativeLanguage: formData.get("nativeLanguage"),
     spellingPreference: formData.get("spellingPreference"),
     learningReason: formData.get("learningReason"),
+    toeicLevel: formData.get("toeicLevel"),
+    studyTime: formData.get("studyTime"),
   });
 
   if (!validatedFields.success) {
     return { errors: validatedFields.error.flatten().fieldErrors };
   }
 
-  const { firstName, lastName, username, nativeLanguage, spellingPreference, learningReason } =
-    validatedFields.data;
+  const {
+    firstName,
+    lastName,
+    username,
+    nativeLanguage,
+    spellingPreference,
+    learningReason,
+    toeicLevel,
+    studyTime,
+  } = validatedFields.data;
   const fullName = `${firstName} ${lastName}`;
 
   if (!existing?.username && (await isUsernameTaken(username, user.id))) {
@@ -326,6 +390,8 @@ export async function completeOnboarding(
         nativeLanguage,
         spellingPreference,
         learningReason,
+        toeicLevel,
+        studyTime,
       },
       create: {
         id: user.id,
@@ -337,6 +403,8 @@ export async function completeOnboarding(
         nativeLanguage,
         spellingPreference,
         learningReason,
+        toeicLevel,
+        studyTime,
         role: "user",
       },
     });

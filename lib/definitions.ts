@@ -8,6 +8,8 @@ import {
   LEARNING_REASONS,
   NATIVE_LANGUAGES,
   SPELLING_PREFERENCES,
+  STUDY_TIMES,
+  TOEIC_LEVELS,
   WORD_TYPES,
   MAX_DECK_COVER_BYTES,
   DECK_TIERS,
@@ -65,33 +67,45 @@ const SpellingPreferenceSchema = z.enum(SPELLING_PREFERENCES, { error: "Choose U
 
 const LearningReasonSchema = z.enum(LEARNING_REASONS, { error: "Choose your reason for learning." });
 
-export const SignupFormSchema = z.object({
+const ToeicLevelSchema = z.enum(TOEIC_LEVELS, { error: "Choose your level, or “Not sure”." });
+
+const StudyTimeSchema = z.enum(STUDY_TIMES, { error: "Choose when you'd like to study." });
+
+const PasswordSchema = z
+  .string()
+  .min(8, { error: "Be at least 8 characters long." })
+  .regex(/[a-zA-Z]/, { error: "Contain at least one letter." })
+  .regex(/[0-9]/, { error: "Contain at least one number." })
+  .trim();
+
+// Sign-up's first step — the account itself — checked on its own before
+// the learner moves on (see checkSignupAccount in lib/actions/auth.ts).
+export const SignupAccountSchema = z.object({
   firstName: FirstNameSchema,
   lastName: LastNameSchema,
-  username: UsernameSchema,
-  nativeLanguage: NativeLanguageSchema,
-  spellingPreference: SpellingPreferenceSchema,
-  learningReason: LearningReasonSchema,
   email: z.email({ error: "Please enter a valid email." }).trim(),
-  password: z
-    .string()
-    .min(8, { error: "Be at least 8 characters long." })
-    .regex(/[a-zA-Z]/, { error: "Contain at least one letter." })
-    .regex(/[0-9]/, { error: "Contain at least one number." })
-    .trim(),
+  username: UsernameSchema,
+  password: PasswordSchema,
 });
+
+// The rest of sign-up and onboarding: their goals (step 2) and about them
+// (step 3).
+const AboutYouSchema = z.object({
+  learningReason: LearningReasonSchema,
+  toeicLevel: ToeicLevelSchema,
+  nativeLanguage: NativeLanguageSchema,
+  studyTime: StudyTimeSchema,
+  spellingPreference: SpellingPreferenceSchema,
+});
+
+export const SignupFormSchema = SignupAccountSchema.extend(AboutYouSchema.shape);
 
 export const ForgotPasswordFormSchema = z.object({
   email: z.email({ error: "Please enter a valid email." }).trim(),
 });
 
 export const ResetPasswordFormSchema = z.object({
-  password: z
-    .string()
-    .min(8, { error: "Be at least 8 characters long." })
-    .regex(/[a-zA-Z]/, { error: "Contain at least one letter." })
-    .regex(/[0-9]/, { error: "Contain at least one number." })
-    .trim(),
+  password: PasswordSchema,
 });
 
 export type LoginFormState =
@@ -113,22 +127,32 @@ export type SignupFormState =
         nativeLanguage?: string[];
         spellingPreference?: string[];
         learningReason?: string[];
+        toeicLevel?: string[];
+        studyTime?: string[];
         email?: string[];
         password?: string[];
       };
       message?: string;
+      // Account made — `message` says what happens next (confirm the email).
+      success?: boolean;
     }
   | undefined;
 
 // The /onboarding step: everything sign-up collects beyond the credentials,
 // for users who arrived some other way (OAuth, or before it was asked).
-export const OnboardingFormSchema = z.object({
+export const OnboardingFormSchema = z
+  .object({
+    firstName: FirstNameSchema,
+    lastName: LastNameSchema,
+    username: UsernameSchema,
+  })
+  .extend(AboutYouSchema.shape);
+
+// Onboarding's first step on its own — names and username.
+export const OnboardingAccountSchema = z.object({
   firstName: FirstNameSchema,
   lastName: LastNameSchema,
   username: UsernameSchema,
-  nativeLanguage: NativeLanguageSchema,
-  spellingPreference: SpellingPreferenceSchema,
-  learningReason: LearningReasonSchema,
 });
 
 export type OnboardingFormState =
@@ -140,6 +164,8 @@ export type OnboardingFormState =
         nativeLanguage?: string[];
         spellingPreference?: string[];
         learningReason?: string[];
+        toeicLevel?: string[];
+        studyTime?: string[];
       };
       message?: string;
     }

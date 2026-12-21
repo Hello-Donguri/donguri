@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { SelectField } from "@/components/ui/select";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { setLearningReason } from "@/lib/actions/profile";
 import { LEARNING_REASONS, type LearningReason } from "@/lib/options";
@@ -23,29 +22,7 @@ function useReasonOptions() {
   return LEARNING_REASONS.map((value) => ({ value, label: labels[value] }));
 }
 
-// The "why are you learning?" question on the sign-up and onboarding forms
-// — submitted with the rest of the form as `learningReason`.
-export function LearningReasonField({
-  defaultValue,
-  errors,
-}: {
-  defaultValue?: LearningReason | null;
-  errors?: string[];
-}) {
-  const t = useTranslations();
-  return (
-    <SelectField
-      label={t("learning_reason.label", "Why are you learning?")}
-      name="learningReason"
-      options={useReasonOptions()}
-      defaultValue={defaultValue ?? ""}
-      placeholder={t("learning_reason.placeholder", "Choose…")}
-      errors={errors}
-    />
-  );
-}
-
-// The profile page: the same choice, saved as soon as it's changed.
+// The profile page: why they're learning, saved as soon as it's changed.
 export function LearningReasonSetting({ initial }: { initial: LearningReason | null }) {
   const t = useTranslations();
   const options = useReasonOptions();

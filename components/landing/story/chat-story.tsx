@@ -14,7 +14,7 @@ import {
   useStep,
   type StoryCopy,
 } from "@/components/landing/story/scroll-story";
-import { HUES, hueVars } from "@/components/landing/hue";
+import { HUES, hueVars } from "@/components/ui/hue";
 import DuckOnThePhone from "@/components/icons/DuckOnPhone";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";

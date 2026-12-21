@@ -6,6 +6,7 @@ import { BadgeTile } from "@/components/badges/badge-tile";
 import { BadgeTooltip } from "@/components/badges/badge-tooltip";
 import { useLocale, useTranslations } from "@/components/i18n/locale-provider";
 import type { EarnedBadge, LockedBadge } from "@/lib/badges";
+import { HUES, hueVars } from "@/components/ui/hue";
 import { cn } from "@/lib/utils";
 import { Text } from "@/components/ui/text";
 
@@ -39,13 +40,17 @@ export function CourseBadges({
 
   return (
     <>
-      <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", className)}>
+      {/* Gold, like the badge strip under the week's stats. */}
+      <div
+        style={hueVars(HUES.goldenOchre)}
+        className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", className)}
+      >
         {shown.length > 0 ? (
           <ul className="flex items-center gap-2" aria-label={t("badges.your_badges", "Your badges")}>
             {shown.map((badge) => (
               <li key={badge.id} className="relative hover:z-10 focus-within:z-10">
                 <BadgeTooltip name={badge.name}>
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-raised shadow-sm ring-2 ring-washi transition group-hover/badge:-translate-y-1">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-(--sticker-line) bg-(--sticker-wash) shadow-[2px_3px_0_0_var(--sticker-line)] transition group-hover/badge:-translate-y-1 group-hover/badge:border-(--sticker-line-strong)">
                     {/* eslint-disable-next-line @next/next/no-img-element -- an admin-uploaded bunny.net image. */}
                     <img src={badge.imageUrl} alt="" className="h-10 w-10 object-contain" />
                   </span>
@@ -55,7 +60,9 @@ export function CourseBadges({
           </ul>
         ) : (
           <span className="flex items-center gap-2 text-sm text-sumi-soft">
-            <Award aria-hidden className="h-5 w-5 text-acorn" />
+            <span className="sticker flex h-7 w-7 -rotate-6 items-center justify-center rounded-lg">
+              <Award aria-hidden className="h-4 w-4" strokeWidth={2.5} />
+            </span>
             {t("badges.none_yet", "No badges yet")}
           </span>
         )}
@@ -63,14 +70,14 @@ export function CourseBadges({
         <button
           type="button"
           onClick={open}
-          className="group inline-flex items-center gap-0.5 text-sm font-semibold text-sumi-soft transition hover:text-sumi"
+          className="group inline-flex cursor-pointer items-center gap-0.5 font-nunito text-sm font-black text-(--sticker-ink) transition hover:opacity-80 dark:text-(--sticker)"
         >
           {hidden > 0
             ? t("badges.see_all_more", "+{{count}} · See all", { count: hidden })
             : shown.length > 0
               ? t("badges.see_all", "See all badges")
               : t("badges.see_what_to_earn", "See what you can earn")}
-          <ChevronRight aria-hidden className="h-4 w-4 transition group-hover:translate-x-0.5" />
+          <ChevronRight aria-hidden strokeWidth={2.75} className="h-4 w-4 transition group-hover:translate-x-0.5" />
         </button>
       </div>
 

@@ -46,7 +46,7 @@ export function NextReviewCountdown({ nextDueAt }: { nextDueAt: Date }) {
   if (remaining === null) return null;
 
   return (
-    <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-sm font-semibold text-ink-on-dark backdrop-blur-sm">
+    <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-(--sticker-band) px-3 py-1 font-nunito text-sm font-extrabold tabular-nums text-(--sticker-ink) dark:text-(--sticker)">
       <Clock aria-hidden className="h-4 w-4" />
       {due
         ? t("course_home.review_ready", "Ready now!")

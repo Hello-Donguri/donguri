@@ -12,6 +12,7 @@ import { FollowButton } from "@/components/social/follow-button";
 import { useFollowCounts } from "@/components/social/follow-events";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { HUES, hueVars } from "@/components/ui/hue";
 import { Text } from "@/components/ui/text";
 
 type Tab = "followers" | "following";
@@ -25,11 +26,15 @@ export function FollowCounts({
   initialCounts,
   className,
   size = "md",
+  plain = false,
 }: {
   initialCounts: Counts;
   className?: string;
   // "sm" for tight spots like the course page's profile card.
   size?: "sm" | "md";
+  // Just the counts as text — no pills or avatars (the course page's
+  // profile card, which is busy enough already).
+  plain?: boolean;
 }) {
   const t = useTranslations();
   const counts = useFollowCounts(initialCounts);
@@ -68,8 +73,9 @@ export function FollowCounts({
           count={counts.followers}
           label={counts.followers === 1 ? t("follow.follower", "follower") : t("follow.followers", "followers")}
           avatars={counts.recentFollowers}
-          tone="bg-sakura-soft text-sakura-dark ring-sakura/20 hover:ring-sakura/40"
+          hue={HUES.raspberry}
           size={size}
+          plain={plain}
           tilt="hover:-rotate-2"
           onClick={() => open("followers")}
         />
@@ -77,8 +83,9 @@ export function FollowCounts({
           count={counts.following}
           label={t("follow.following_count", "following")}
           avatars={counts.recentFollowing}
-          tone="bg-ai-soft text-ai-dark ring-ai/20 hover:ring-ai/40"
+          hue={HUES.oceanBlue}
           size={size}
+          plain={plain}
           tilt="hover:rotate-2"
           onClick={() => open("following")}
         />
@@ -174,20 +181,24 @@ export function FollowCounts({
 }
 
 // One count: a tinted pill with up to three overlapping Donguris, then the
-// number, which pops when it changes. Lifts and tilts a touch on hover.
+// number, which pops when it changes — on a wash of its hue with a thick
+// rim and hard offset shadow, like the dashboard's sticker cards. Lifts
+// and tilts a touch on hover.
 function CountPill({
   count,
   label,
   avatars = [],
-  tone,
+  hue,
   size,
   tilt,
+  plain = false,
   onClick,
 }: {
+  plain?: boolean;
   count: number;
   label: string;
   avatars?: Outfit[];
-  tone: string;
+  hue: string;
   size: "sm" | "md";
   tilt: string;
   // Without one it's just the pill, for someone else's counts.
@@ -197,26 +208,52 @@ function CountPill({
   const small = size === "sm";
   const Tag = onClick ? "button" : "span";
 
+  // Text only: the number and its label, underlined on hover.
+  if (plain) {
+    return (
+      <Tag
+        type={onClick ? "button" : undefined}
+        onClick={onClick}
+        className={cn(
+          "inline-flex min-w-0 items-baseline gap-1.5 text-sumi",
+          onClick && "cursor-pointer decoration-2 underline-offset-4 hover:underline",
+        )}
+      >
+        <motion.span
+          key={count}
+          initial={reduceMotion ? false : { scale: 1.5 }}
+          animate={{ scale: 1 }}
+          transition={{ type: "spring", stiffness: 500, damping: 15 }}
+          className={cn("inline-block font-nunito font-black tabular-nums", small ? "text-base" : "text-lg")}
+        >
+          {count}
+        </motion.span>
+        <span className={cn("truncate font-semibold text-sumi-soft", small ? "text-sm" : "text-base")}>{label}</span>
+      </Tag>
+    );
+  }
+
   return (
     <Tag
       type={onClick ? "button" : undefined}
       onClick={onClick}
+      style={hueVars(hue)}
       className={cn(
-        "inline-flex items-center gap-2 rounded-full ring-1",
-        onClick && "transition duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-95",
+        "inline-flex min-w-0 items-center justify-center gap-2 rounded-full border-2 border-(--sticker-line) bg-(--sticker-wash) text-(--sticker-ink) shadow-[2px_3px_0_0_var(--sticker-line)] dark:text-(--sticker)",
+        onClick &&
+          "cursor-pointer transition duration-200 hover:-translate-y-0.5 hover:border-(--sticker-line-strong) hover:shadow-[3px_4px_0_0_var(--sticker-line-strong)] active:scale-95",
         small ? "h-8 pr-3 pl-1" : "h-10 pr-4 pl-1.5",
         avatars.length === 0 && (small ? "pl-3" : "pl-4"),
-        tone,
         tilt,
       )}
     >
       {avatars.length > 0 && (
-        <span className="flex -space-x-2.5">
+        <span className="flex shrink-0 -space-x-2.5">
           {avatars.map((accessory, index) => (
             <span
               key={index}
               className={cn(
-                "flex items-center justify-center rounded-full bg-raised ring-2 ring-washi",
+                "flex items-center justify-center rounded-full bg-raised ring-2 ring-(--sticker-line)",
                 small ? "h-6 w-6" : "h-7 w-7",
               )}
               style={{ zIndex: avatars.length - index }}
@@ -235,7 +272,7 @@ function CountPill({
       >
         {count}
       </motion.span>
-      <span className={cn("font-semibold", small ? "text-xs" : "text-sm")}>{label}</span>
+      <span className={cn("truncate font-semibold", small ? "text-xs" : "text-sm")}>{label}</span>
     </Tag>
   );
 }
@@ -249,7 +286,7 @@ export function FollowCountPills({ counts }: { counts: Counts }) {
         count={counts.followers}
         label={counts.followers === 1 ? t("follow.follower", "follower") : t("follow.followers", "followers")}
         avatars={counts.recentFollowers}
-        tone="bg-sakura-soft text-sakura-dark ring-sakura/20"
+        hue={HUES.raspberry}
         size="md"
         tilt=""
       />
@@ -257,7 +294,7 @@ export function FollowCountPills({ counts }: { counts: Counts }) {
         count={counts.following}
         label={t("follow.following_count", "following")}
         avatars={counts.recentFollowing}
-        tone="bg-ai-soft text-ai-dark ring-ai/20"
+        hue={HUES.oceanBlue}
         size="md"
         tilt=""
       />

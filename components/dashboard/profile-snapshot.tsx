@@ -4,15 +4,50 @@ import { DonguriAvatar } from "@/components/icons/DonguriAvatar";
 import { levelRingClass } from "@/components/donguri/level-ring";
 import type { Outfit } from "@/lib/levels";
 import { cn } from "@/lib/utils";
+import { HUES, hueVars } from "@/components/ui/hue";
+import { PANEL_CLASS } from "@/components/ui/page-heading";
 
 type Stat = { key: string; label: string; value: string };
 
-const STAT_ICONS: Record<string, React.ReactNode> = {
-  words: <BookOpen aria-hidden className="h-3.5 w-3.5 text-ai" strokeWidth={2.5} />,
-  streak: <Flame aria-hidden className="h-3.5 w-3.5 fill-kin text-kin" strokeWidth={2.5} />,
-  xp: <Sparkles aria-hidden className="h-3.5 w-3.5 text-sakura" strokeWidth={2.5} />,
-  weekly: <TrendingUp aria-hidden className="h-3.5 w-3.5 text-matcha" strokeWidth={2.5} />,
+// The level pill's colour: Donguri's acorn brown (--acorn in globals.css).
+const ACORN = "#7d5733";
+
+// Each stat's hue and icon, the same as the week's stat
+// tiles below (see ActivityOverviewCard): words green, streak tangerine,
+// XP lavender, this week raspberry.
+const STAT_ICONS: Record<string, { icon: typeof BookOpen; hue: string }> = {
+  words: { icon: BookOpen, hue: HUES.jadeGreen },
+  streak: { icon: Flame, hue: HUES.tangerine },
+  xp: { icon: Sparkles, hue: HUES.lavender },
+  weekly: { icon: TrendingUp, hue: HUES.raspberry },
 };
+
+// One stat as a small tile on a wash of its hue, its icon in a tilted
+// sticker box — a compact version of the week's stat tiles.
+function StatTile({ stat }: { stat: Stat }) {
+  const entry = STAT_ICONS[stat.key];
+  const Icon = entry?.icon;
+  return (
+    <div
+      style={entry ? hueVars(entry.hue) : undefined}
+      className="flex min-w-0 items-center gap-2.5 rounded-2xl border-2 border-(--sticker-line) bg-(--sticker-wash) px-2.5 py-2"
+    >
+      {Icon && (
+        <span className="sticker flex h-8 w-8 shrink-0 -rotate-6 items-center justify-center rounded-lg">
+          <Icon aria-hidden className="h-4 w-4" strokeWidth={2.5} />
+        </span>
+      )}
+      <div className="flex min-w-0 flex-col-reverse">
+        <dt className="text-[11px] leading-tight font-semibold text-sumi-soft">
+          {stat.label}
+        </dt>
+        <dd className="font-nunito text-lg leading-tight font-black tabular-nums text-sumi">
+          {stat.value}
+        </dd>
+      </div>
+    </div>
+  );
+}
 
 // Beside the course page's greeting: the learner's Donguri, in their
 // outfit and level ring with its level underneath, and four of the stats
@@ -49,19 +84,23 @@ export function ProfileSnapshot({
     // — sized by Greeting's `hero` container.
     <div
       className={cn(
-        "relative flex w-full flex-col gap-4 rounded-3xl border border-card-border bg-washi-soft p-4 @xl/hero:flex-row @xl/hero:items-center @4xl/hero:w-auto",
+        PANEL_CLASS,
+        "relative flex w-full flex-col gap-4 p-4 sm:p-5 @xl/hero:flex-row @xl/hero:items-center @4xl/hero:w-auto",
         // Room under the card for the hanging pills, and inside it for the
         // badges to clear them.
         today && "@xl/hero:mb-3 @xl/hero:pb-6",
       )}
     >
-      <div className="flex min-w-0 items-center gap-4 @xl/hero:flex-1 @4xl/hero:flex-none">
+      {/* Donguri beside the stats. The follow pills go under both, across
+          the card, while it's narrow (so they fit side by side), and
+          under the stats once there's room. */}
+      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 @xl/hero:flex-1 @4xl/hero:flex-none">
         <Link
           href={profileHref}
           prefetch
           aria-label={profileLabel}
           title={profileLabel}
-          className="group relative shrink-0 rounded-full"
+          className="group relative shrink-0 self-center rounded-full @xl/hero:row-span-2"
         >
           <div
             className={cn(
@@ -75,25 +114,24 @@ export function ProfileSnapshot({
               <DonguriAvatar outfit={outfit} className="h-16 w-16" />
             </div>
           </div>
-          <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 -rotate-3 rounded-full bg-acorn px-2 py-0.5 font-nunito text-xs font-extrabold whitespace-nowrap text-ink-on-dark ring-2 ring-washi-soft">
+          <span
+            className="sticker absolute -bottom-2 left-1/2 -translate-x-1/2 -rotate-3 rounded-full px-2 py-0.5 font-nunito text-xs font-black whitespace-nowrap"
+            style={hueVars(ACORN)}
+          >
             {levelLabel}
           </span>
         </Link>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-          <dl className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2.5">
-            {stats.map((stat) => (
-              <div key={stat.key} className="flex min-w-0 flex-col-reverse">
-                <dt className="flex items-center gap-1 truncate text-[11px] font-semibold text-sumi-soft">
-                  {STAT_ICONS[stat.key]}
-                  {stat.label}
-                </dt>
-                <dd className="font-nunito text-xl leading-tight font-black tabular-nums text-sumi">{stat.value}</dd>
-              </div>
-            ))}
-          </dl>
-          {follows}
-        </div>
+        <dl className="grid min-w-0 grid-cols-2 gap-2">
+          {stats.map((stat) => (
+            <StatTile key={stat.key} stat={stat} />
+          ))}
+        </dl>
+        {follows && (
+          <div className="col-span-2 min-w-0 @xl/hero:col-span-1 @xl/hero:col-start-2">
+            {follows}
+          </div>
+        )}
       </div>
 
       {badges && (

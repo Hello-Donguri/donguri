@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -105,6 +105,17 @@ export const TestSession = ({
   const [levelUpInfo, setLevelUpInfo] = useState<LevelUpInfo | null>(null);
 
   const question = quiz[quizIndex];
+  // The feedback banner, scrolled into view when it appears — on a phone
+  // the question can run past the bottom of the screen, and the banner
+  // comes in under it.
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!feedback) return;
+    feedbackRef.current?.scrollIntoView({
+      block: "nearest",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  }, [feedback]);
   // Time on each question (and its feedback) counts towards its word's deck.
   useStudyTime("test", finished ? null : question?.wordId);
   // How many blanks a "&&&"-marked grammar cloze has — typed in the
@@ -672,6 +683,7 @@ export const TestSession = ({
   const feedbackBanner = feedback && (
     <motion.div
       key={`${quizIndex}-feedback`}
+      ref={feedbackRef}
       aria-live="polite"
       initial={{ opacity: 0, y: 12, scale: 0.96 }}
       animate={
@@ -682,7 +694,7 @@ export const TestSession = ({
             : { opacity: 1, y: 0, scale: 1, x: [0, -10, 10, -6, 6, 0] }
       }
       transition={{ duration: 0.45, ease: "easeOut" }}
-      className={`relative mt-5 flex w-full items-center gap-4 overflow-hidden rounded-3xl px-5 py-4 sm:px-6 ${
+      className={`relative mt-5 flex w-full scroll-mb-28 items-center gap-4 overflow-hidden rounded-3xl px-5 py-4 sm:mb-0 sm:px-6 ${
         feedback.correct
           ? "bg-matcha-soft text-matcha-dark ring-2 ring-matcha/30"
           : "bg-shu/10 text-shu-dark ring-2 ring-shu/25"
@@ -776,7 +788,11 @@ export const TestSession = ({
 
   return (
     <section
-      className={`mx-auto w-full overflow-x-clip ${showPicture ? "max-w-6xl" : "max-w-3xl"}`}
+      className={cn(
+        "mx-auto w-full overflow-x-clip",
+        showPicture ? "max-w-6xl" : "max-w-3xl",
+        (feedback || isTyped) && "max-sm:pb-24",
+      )}
     >
       <div className="mb-4 flex w-full justify-center">
         <XpCounter value={xp} />
@@ -795,13 +811,17 @@ export const TestSession = ({
         >
           {showPicture &&
           (question.kind === "multiple-choice" || question.kind === "type-answer") ? (
-            <div className="grid items-center gap-8 md:grid-cols-[1.1fr_1fr] md:gap-12">
-              <div className="flex aspect-[4/3] max-h-[35vh] w-full items-center justify-center overflow-hidden rounded-3xl bg-washi-soft shadow-inner md:max-h-[55vh]">
+            <div className="grid items-center gap-4 sm:gap-8 md:grid-cols-[1.1fr_1fr] md:gap-12">
+              {/* On a phone, a small 4:3 box in the middle (its width from
+                  its height) so the question and answers fit under it. */}
+              <div className="flex aspect-[4/3] max-h-[35vh] w-full items-center justify-center overflow-hidden rounded-3xl bg-washi-soft shadow-inner max-sm:mx-auto max-sm:h-[18vh] max-sm:max-h-40 max-sm:w-auto max-sm:rounded-2xl md:max-h-[55vh]">
                 <WordImage
                   src={question.image}
                   svg={question.imageSvg}
                   alt={question.direction === "term-to-translation" ? question.prompt : ""}
-                  className="h-full w-full object-cover"
+                  // On a phone the box is capped short, so covering it would
+                  // crop the picture — show all of it there instead.
+                  className="h-full w-full object-contain sm:object-cover"
                   fallback={
                     // No picture for this word yet: Donguri keeps the space.
                     <Image
@@ -831,21 +851,25 @@ export const TestSession = ({
         </motion.div>
       </AnimatePresence>
 
-      <div className="mx-auto mt-6 flex w-full max-w-md flex-col items-center gap-3">
-        {feedback ? (
-          <Button
-            onClick={advance}
-            size="lg"
-            fullWidth
-            className="h-14 text-lg shadow-sm hover:-translate-y-0.5 hover:shadow-md"
-          >
-            {quizIndex + 1 < quiz.length
-              ? t("test_session.next_question", "Next question")
-              : t("test_session.see_my_results", "See my results")}
-            <ArrowRight aria-hidden className="h-5 w-5" />
-          </Button>
-        ) : (
-          isTyped && (
+      {/* The main button — Check, or Next once answered. On a phone it
+          floats at the bottom of the screen, so it's always in reach
+          however long the question; the section's bottom padding keeps
+          the end of the card clear of it. */}
+      {(feedback || isTyped) && (
+        <div className="mx-auto mt-6 flex w-full max-w-md flex-col items-center gap-3 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-40 max-sm:mt-0 max-sm:max-w-none max-sm:border-t max-sm:border-sumi/10 max-sm:bg-washi max-sm:px-4 max-sm:pt-3 max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          {feedback ? (
+            <Button
+              onClick={advance}
+              size="lg"
+              fullWidth
+              className="h-14 text-lg shadow-sm hover:-translate-y-0.5 hover:shadow-md"
+            >
+              {quizIndex + 1 < quiz.length
+                ? t("test_session.next_question", "Next question")
+                : t("test_session.see_my_results", "See my results")}
+              <ArrowRight aria-hidden className="h-5 w-5" />
+            </Button>
+          ) : (
             <Button
               type="submit"
               form={TYPED_ANSWER_FORM}
@@ -856,18 +880,20 @@ export const TestSession = ({
             >
               {t("test_session.check", "Check")}
             </Button>
-          )
-        )}
-
-        {feedback && (
-          <>
+          )}
+          {feedback && (
             <Text variant="caption" className="hidden text-sumi-soft/80 sm:block">
               {t("learn_session.enter_hint", "or press Enter")}
             </Text>
-            <LessonButton courseSlug={courseSlug} wordId={question.wordId} />
-          </>
-        )}
-      </div>
+          )}
+        </div>
+      )}
+
+      {feedback && (
+        <div className="mx-auto mt-3 flex w-full max-w-md justify-center">
+          <LessonButton courseSlug={courseSlug} wordId={question.wordId} />
+        </div>
+      )}
     </section>
   );
 };

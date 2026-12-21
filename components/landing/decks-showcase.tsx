@@ -1,16 +1,18 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import {
   AnimatePresence,
   MotionConfig,
   motion,
+  useInView,
   useMotionValueEvent,
   useScroll,
 } from "framer-motion";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
-import { HUES, hueVars } from "@/components/landing/hue";
+import { Bean, Crown, Sprout, TreeDeciduous } from "lucide-react";
+import { HUES, hueVars } from "@/components/ui/hue";
 import { WordImage } from "@/components/ui/word-image";
 import { cn } from "@/lib/utils";
 import { Text } from "@/components/ui/text";
@@ -21,6 +23,7 @@ export type DecksLabels = {
   eyebrow: string;
   heading: string;
   body: string;
+  scale: string;
   levels: Record<DeckLevelKey, { name: string; toeic: string; cefr: string }>;
   vocabulary: string;
   wordsLabel: string;
@@ -43,70 +46,80 @@ const LEVELS: DeckLevelKey[] = [
   "expert",
 ];
 
-// How tall the section is, in screens.
-const SCREENS = 3;
-
-// Where in the pinned scroll (0-1) each level takes over. Neither end
-// lingers: Beginner is already on screen while the section scrolls into
-// view, so it hands over almost as soon as the section pins, and Expert
-// only stays long enough for its cards to deal in before the page carries
-// on. Intermediate and Advanced share the middle.
-const LEVEL_STARTS = [0, 0.04, 0.42, 0.82];
-
-// Each level's hue, from the landing page's palette (see hue.ts): its
-// corner label, and the big disc behind the cards — the same greens,
-// blues, pinks and golds the levels had, in the routine's comic style.
-const LEVEL_HUE: Record<DeckLevelKey, string> = {
-  beginner: HUES.jadeGreen,
-  intermediate: HUES.oceanBlue,
-  advanced: HUES.raspberry,
-  expert: HUES.goldenOchre,
+// Each level's hue (see hue.ts), its icon — growing from seed to crown —
+// and its stretch of the TOEIC scale (0–990), as in the labels.
+const LEVEL: Record<
+  DeckLevelKey,
+  {
+    hue: string;
+    icon: typeof Bean;
+    from: number;
+    to: number;
+    character: { src: string; width: number; height: number };
+  }
+> = {
+  beginner: {
+    hue: HUES.jadeGreen,
+    icon: Bean,
+    from: 0,
+    to: 500,
+    character: {
+      src: "/images/learn/donguri-decks.svg",
+      width: 724,
+      height: 712,
+    },
+  },
+  intermediate: {
+    hue: HUES.oceanBlue,
+    icon: Sprout,
+    from: 400,
+    to: 700,
+    character: {
+      src: "/images/learn/donguri-intermediate.svg",
+      width: 1002,
+      height: 893,
+    },
+  },
+  advanced: {
+    hue: HUES.raspberry,
+    icon: TreeDeciduous,
+    from: 550,
+    to: 800,
+    character: {
+      src: "/images/learn/donguri-advanced.svg",
+      width: 787,
+      height: 880,
+    },
+  },
+  expert: {
+    hue: HUES.goldenOchre,
+    icon: Crown,
+    from: 700,
+    to: 990,
+    character: {
+      src: "/images/learn/donguri-expert.svg",
+      width: 939,
+      height: 837,
+    },
+  },
 };
-// Where each level's label sits around the hand of cards, clockwise from
-// the top left — so moving up a level goes round the corners.
-const CORNER = [
-  "top-0 left-0 sm:top-2 sm:left-2",
-  "top-0 right-0 sm:top-2 sm:right-2",
-  "right-0 bottom-0 sm:right-2 sm:bottom-2",
-  "bottom-0 left-0 sm:bottom-2 sm:left-2",
-];
 
-// Where each card sits in the fanned hand — spread out, tipped outwards,
-// lower towards the edges, the middle one on top — for a hand of any size
-// (the levels hold two or three decks).
-function fan(index: number, count: number) {
-  const offset = index - (count - 1) / 2;
-  return {
-    offset,
-    rotate: offset * 9,
-    y: Math.abs(offset) * 22,
-    z: 10 - Math.round(Math.abs(offset) * 2),
-  };
-}
+const TOEIC_MAX = 990;
+const TICKS = [0, 250, 500, 750, 990];
 
-// The little burst from a level's label as it's reached.
-const SPARKS = [
-  { x: -46, y: -30, colour: HUES.goldenOchre },
-  { x: 44, y: -34, colour: HUES.raspberry },
-  { x: -30, y: -58, colour: HUES.oceanBlue },
-  { x: 32, y: -60, colour: HUES.jadeGreen },
-  { x: 0, y: -72, colour: HUES.tangerine },
-];
+// How tall the section is, in screens, while it's pinned.
+const SCREENS = 4;
+// Where in the pinned scroll (0-1) each level takes over — an even share
+// each.
+const LEVEL_STARTS = [0, 0.25, 0.5, 0.75];
 
-const subscribeWide = (onChange: () => void) => {
-  const media = window.matchMedia("(min-width: 640px)");
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-};
-
-// Decks, from a first hello to business meetings. The section is pinned
-// while you scroll through it, and the level steps up as you go. The four
-// levels sit at the corners of the hand of cards, and the current one pops
-// out — bigger, in its full colour, with a burst — as that level's decks
-// are dealt in (the last level's flying away first) over a disc in its
-// colour. Donguri, by the heading, hops each time the level changes.
-// The corner labels are buttons too: they scroll to their level. With reduced motion asked for, it's an ordinary section and the
-// steps just switch.
+// Decks, by level. The section pins while you scroll through it and the
+// level steps up as you go: the TOEIC ruler slides to that level's stretch
+// of scores, and its real decks are dealt in below — a row to swipe
+// through on a phone, side by side on wider screens. Donguri hops on the
+// panel each time the level changes. The level buttons are a shortcut:
+// they scroll to their level. With reduced motion asked for, it's an
+// ordinary section and the buttons just switch.
 export function DecksShowcase({
   labels,
   decks,
@@ -114,33 +127,47 @@ export function DecksShowcase({
   labels: DecksLabels;
   decks: Record<DeckLevelKey, ShowcaseDeck[]>;
 }) {
-  const reduceMotion = usePrefersReducedMotion();
-  const ref = useRef<HTMLElement>(null);
   const [level, setLevel] = useState<DeckLevelKey>("beginner");
+  const rowRef = useRef<HTMLDivElement>(null);
+  // The panel plays its entrance — the ruler filling, Donguri dropping in,
+  // the decks dealt out — once it scrolls into view.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(panelRef, { once: true, amount: 0.25 });
+  // After the entrance, switching level plays without its lead-in delay.
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => {
+    if (!inView) return;
+    const timer = setTimeout(() => setRevealed(true), 1200);
+    return () => clearTimeout(timer);
+  }, [inView]);
+  const id = useId();
+  const current = LEVEL[level];
+
+  const reduceMotion = usePrefersReducedMotion();
+  const sectionRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({
-    target: ref,
+    target: sectionRef,
     offset: ["start start", "end end"],
   });
-  // Wider screens spread the hand further.
-  const wide = useSyncExternalStore(
-    subscribeWide,
-    () => window.matchMedia("(min-width: 640px)").matches,
-    () => true,
-  );
+
+  const show = (key: DeckLevelKey) => {
+    if (key === level) return;
+    setLevel(key);
+    rowRef.current?.scrollTo({ left: 0 });
+  };
 
   useMotionValueEvent(scrollYProgress, "change", (value) => {
     if (reduceMotion) return;
     const index = LEVEL_STARTS.findLastIndex((start) => value >= start);
-    const next = LEVELS[Math.max(0, index)];
-    if (next !== level) setLevel(next);
+    show(LEVELS[Math.max(0, index)]);
   });
 
-  // A label scrolls to the middle of its level's stretch (Beginner, to the
-  // very start), so the scroll and the labels never disagree.
+  // A button scrolls to the middle of its level's stretch (Beginner, to
+  // the very start), so the scroll and the buttons never disagree.
   const pick = (key: DeckLevelKey) => {
-    const section = ref.current;
+    const section = sectionRef.current;
     if (reduceMotion || !section) {
-      setLevel(key);
+      show(key);
       return;
     }
     const stretch = section.offsetHeight - window.innerHeight;
@@ -157,20 +184,27 @@ export function DecksShowcase({
     <MotionConfig reducedMotion="user">
       <section
         id="decks"
-        ref={ref}
+        ref={sectionRef}
         className="relative bg-washi"
         style={{ height: reduceMotion ? undefined : `${SCREENS * 100}svh` }}
       >
         <div
           className={cn(
-            "overflow-hidden px-6",
+            "px-4 sm:px-6",
             reduceMotion
               ? "py-20 sm:py-24"
-              : "sticky top-0 flex h-svh items-center",
+              : // Pinned, below the phone's sticky "Start" bar.
+                "sticky top-0 flex h-svh items-center overflow-hidden py-6 max-sm:pt-[4.5rem]",
           )}
         >
-          <div className="mx-auto grid w-full max-w-6xl items-center gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12">
-            <div className="text-center lg:text-left">
+          <div className="mx-auto w-full max-w-5xl">
+            <motion.div
+              initial={{ opacity: 0, y: 32 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.6 }}
+              transition={{ type: "spring", stiffness: 140, damping: 20 }}
+              className="text-center"
+            >
               <Text
                 variant="section"
                 as="p"
@@ -181,164 +215,242 @@ export function DecksShowcase({
               <Text variant="display" className="mt-3 text-balance">
                 {labels.heading}
               </Text>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.6 }}
+              transition={{ duration: 0.5, delay: 0.1, ease: "easeOut" }}
+            >
               <Text
                 variant="lead"
-                className="mx-auto mt-3 max-w-md text-pretty max-sm:hidden max-lg:[@media(max-height:820px)]:hidden lg:mx-0"
+                className="mx-auto mt-4 max-w-xl text-center text-pretty [@media(max-height:780px)]:hidden"
               >
                 {labels.body}
               </Text>
+            </motion.div>
 
-              {/* Donguri with a ball, hopping each time the level changes. */}
-              <div className="relative mx-auto mt-6 w-28 sm:w-36 lg:mx-0">
-                <span
-                  aria-hidden
-                  className="absolute inset-x-4 bottom-0 h-4 rounded-full bg-sumi/10"
-                />
-                <AnimatePresence mode="popLayout" initial={false}>
+            {/* The four levels. */}
+            <div
+              role="tablist"
+              aria-label={labels.eyebrow}
+              className="mt-6 grid grid-cols-2 sm:mt-10 gap-2.5 sm:grid-cols-4 sm:gap-3"
+            >
+              {LEVELS.map((key, index) => {
+                const active = key === level;
+                const Icon = LEVEL[key].icon;
+                return (
+                  <motion.button
+                    key={key}
+                    initial={{
+                      opacity: 0,
+                      y: 28,
+                      scale: 0.85,
+                      rotate: index % 2 ? 6 : -6,
+                    }}
+                    whileInView={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
+                    viewport={{ once: true, amount: 0.5 }}
+                    transition={{
+                      type: "spring",
+                      stiffness: 320,
+                      damping: 16,
+                      delay: 0.1 + index * 0.08,
+                    }}
+                    type="button"
+                    role="tab"
+                    id={`${id}-${key}`}
+                    aria-selected={active}
+                    aria-controls={`${id}-panel`}
+                    onClick={() => pick(key)}
+                    style={hueVars(LEVEL[key].hue)}
+                    className={cn(
+                      "group flex cursor-pointer items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left transition-[background-color,border-color,box-shadow,translate] duration-200",
+                      active
+                        ? "border-(--sticker-ink) bg-(--sticker) text-washi shadow-[2px_3px_0_0_var(--sticker-ink)]"
+                        : "border-(--sticker-line) bg-(--sticker-wash) hover:-translate-y-0.5 hover:bg-(--sticker-band)",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition",
+                        index % 2 ? "rotate-3" : "-rotate-3",
+                        active
+                          ? "bg-washi/20 text-washi"
+                          : "sticker group-hover:rotate-0",
+                      )}
+                    >
+                      <Icon aria-hidden className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span
+                        className={cn(
+                          "block font-nunito text-base leading-tight font-black",
+                          !active &&
+                            "text-(--sticker-ink) dark:text-(--sticker)",
+                        )}
+                      >
+                        {labels.levels[key].name}
+                      </span>
+                      <span
+                        className={cn(
+                          "block text-[11px] leading-snug font-semibold",
+                          active ? "text-washi/90" : "text-sumi-soft",
+                        )}
+                      >
+                        {labels.levels[key].toeic}
+                        <br />
+                        {labels.levels[key].cefr}
+                      </span>
+                    </span>
+                  </motion.button>
+                );
+              })}
+            </div>
+
+            <motion.div
+              ref={panelRef}
+              initial={{ opacity: 0, y: 40 }}
+              animate={inView ? { opacity: 1, y: 0 } : undefined}
+              transition={{ type: "spring", stiffness: 140, damping: 20 }}
+              role="tabpanel"
+              id={`${id}-panel`}
+              aria-labelledby={`${id}-${level}`}
+              style={hueVars(current.hue)}
+              className="relative mt-4 rounded-4xl border-2 border-(--sticker-line) bg-(--sticker-wash) px-4 pt-5 pb-6 transition-colors duration-300 sm:px-8 sm:pt-7 sm:pb-8"
+            >
+              {/* The level's Donguri character, popping in each time the
+                  level changes — each drawing fitted to the same square,
+                  standing on its bottom edge. */}
+              <motion.div
+                initial={{ opacity: 0, y: -80, rotate: -20 }}
+                animate={inView ? { opacity: 1, y: 0, rotate: 0 } : undefined}
+                transition={{
+                  type: "spring",
+                  stiffness: 260,
+                  damping: 12,
+                  delay: 0.35,
+                }}
+                className="pointer-events-none absolute top-1 right-3 h-16 w-16 sm:-top-24 sm:right-8 sm:h-32 sm:w-32"
+              >
+                <AnimatePresence initial={false}>
                   <motion.div
                     key={level}
-                    initial={{ y: -30, scale: 0.85, rotate: -8 }}
-                    animate={{ y: 0, scale: 1, rotate: 0 }}
-                    transition={{ type: "spring", stiffness: 300, damping: 13 }}
-                    className="relative"
+                    initial={{ opacity: 0, y: -30, scale: 0.5, rotate: -12 }}
+                    animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
+                    exit={{
+                      opacity: 0,
+                      scale: 0.6,
+                      rotate: 10,
+                      transition: { duration: 0.15 },
+                    }}
+                    transition={{ type: "spring", stiffness: 320, damping: 14 }}
+                    className="absolute inset-0 flex items-end justify-center"
                   >
                     <Image
-                      src="/images/learn/donguri-decks.svg"
+                      src={current.character.src}
                       alt=""
-                      width={724}
-                      height={712}
+                      width={current.character.width}
+                      height={current.character.height}
                       unoptimized
-                      className="h-auto w-full"
+                      className="h-auto max-h-full w-auto max-w-full"
                     />
                   </motion.div>
                 </AnimatePresence>
-              </div>
-            </div>
+              </motion.div>
 
-            {/* The hand of cards, over a disc in the level's colour. */}
-            <div className="relative flex h-[22rem] items-center justify-center sm:h-[28rem]">
-              {/* The four levels, one at each corner — the current one pops. */}
-              <div
-                role="tablist"
-                aria-label={labels.eyebrow}
-                className="contents"
-              >
-                {LEVELS.map((key, index) => {
-                  const active = key === level;
-                  return (
-                    <motion.button
-                      key={key}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => pick(key)}
-                      animate={{
-                        scale: active ? 1.12 : 0.88,
-                        rotate: active ? (index % 2 ? 4 : -4) : 0,
-                      }}
-                      whileHover={{ scale: active ? 1.16 : 0.96 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 420,
-                        damping: 12,
-                      }}
-                      style={hueVars(LEVEL_HUE[key])}
+              {/* The TOEIC ruler, the level's stretch picked out. */}
+              <div className="pr-20 sm:pr-32">
+                <Text
+                  variant="caption"
+                  className="font-semibold text-(--sticker-ink) dark:text-(--sticker)"
+                >
+                  {labels.scale}
+                </Text>
+                <div className="relative mt-2 h-3 rounded-full bg-sumi/10">
+                  <motion.span
+                    aria-hidden
+                    initial={{ left: "0%", width: "0%" }}
+                    animate={
+                      inView
+                        ? {
+                            left: `${(current.from / TOEIC_MAX) * 100}%`,
+                            width: `${((current.to - current.from) / TOEIC_MAX) * 100}%`,
+                          }
+                        : undefined
+                    }
+                    transition={{
+                      type: "spring",
+                      stiffness: 200,
+                      damping: 24,
+                      delay: revealed ? 0 : 0.3,
+                    }}
+                    className="absolute inset-y-0 rounded-full bg-(--sticker) shadow-[1px_2px_0_0_var(--sticker-ink)]"
+                  />
+                </div>
+                <div className="relative mt-1.5 h-4 text-[10px] font-semibold text-sumi-soft tabular-nums">
+                  {TICKS.map((tick) => (
+                    <span
+                      key={tick}
                       className={cn(
-                        "absolute z-20 flex cursor-pointer flex-col items-center rounded-2xl px-3 py-1.5 transition-colors duration-300 sm:px-4 sm:py-2",
-                        CORNER[index],
-                        active
-                          ? "sticker"
-                          : "border-2 border-(--sticker-line) bg-(--sticker-band) text-(--sticker-ink) opacity-80 dark:text-(--sticker)",
+                        "absolute top-0",
+                        tick === 0
+                          ? "left-0"
+                          : tick === TOEIC_MAX
+                            ? "right-0"
+                            : "-translate-x-1/2",
                       )}
+                      style={
+                        tick === 0 || tick === TOEIC_MAX
+                          ? undefined
+                          : { left: `${(tick / TOEIC_MAX) * 100}%` }
+                      }
                     >
-                      <span className="font-nunito text-sm leading-tight font-black sm:text-base">
-                        {labels.levels[key].name}
-                      </span>
-                      <span className="text-[10px] leading-tight font-bold sm:text-[11px]">
-                        {labels.levels[key].toeic}
-                      </span>
-                      <span className="text-[9px] leading-tight font-semibold opacity-85 sm:text-[10px]">
-                        {labels.levels[key].cefr}
-                      </span>
-                      {active &&
-                        SPARKS.map((spark, sparkIndex) => (
-                          <motion.span
-                            key={`${key}-${sparkIndex}`}
-                            aria-hidden
-                            initial={{ x: 0, y: 0, opacity: 1, scale: 0.4 }}
-                            animate={{
-                              x: spark.x,
-                              y: spark.y * (index >= 2 ? -1 : 1),
-                              opacity: 0,
-                              scale: 1,
-                            }}
-                            transition={{ duration: 0.7, ease: "easeOut" }}
-                            style={{ backgroundColor: spark.colour }}
-                            className="pointer-events-none absolute top-1/2 left-1/2 h-2.5 w-2.5 rounded-full"
-                          />
-                        ))}
-                    </motion.button>
-                  );
-                })}
+                      {tick}
+                    </span>
+                  ))}
+                </div>
               </div>
 
-              <span
-                aria-hidden
-                style={hueVars(LEVEL_HUE[level])}
-                className="absolute top-1/2 left-1/2 aspect-square w-[22rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-(--sticker-band) transition-colors duration-500 sm:w-[30rem]"
-              />
-              <AnimatePresence initial={false}>
-                {decks[level].map((deck, index) => {
-                  const place = fan(index, decks[level].length);
-                  const spread = wide ? 62 : 30;
-                  return (
+              {/* The level's decks: swipe on a phone, side by side wider. */}
+              <div
+                ref={rowRef}
+                className="-mx-4 mt-5 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:snap-none sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3 [&::-webkit-scrollbar]:hidden"
+              >
+                <AnimatePresence mode="popLayout">
+                  {decks[level].map((deck, index) => (
                     <motion.div
                       key={deck.id}
-                      // Dealt in from the deck (down and to the right),
-                      // thrown away up and to the left.
                       initial={{
-                        x: "70%",
-                        y: 160,
-                        rotate: 40,
-                        scale: 0.6,
                         opacity: 0,
+                        x: 60,
+                        y: 24,
+                        rotate: 8,
+                        scale: 0.9,
                       }}
-                      animate={{
-                        x: `${place.offset * spread}%`,
-                        y: place.y,
-                        rotate: place.rotate,
-                        scale: 1,
-                        opacity: 1,
-                      }}
+                      animate={
+                        inView
+                          ? { opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }
+                          : undefined
+                      }
                       exit={{
-                        x: "-90%",
-                        y: -220,
-                        rotate: -35,
-                        scale: 0.7,
                         opacity: 0,
-                        transition: { duration: 0.35 },
+                        scale: 0.96,
+                        transition: { duration: 0.15 },
                       }}
                       transition={{
                         type: "spring",
-                        stiffness: 170,
-                        damping: 17,
-                        delay: 0.1 + index * 0.12,
+                        stiffness: 260,
+                        damping: 22,
+                        delay: (revealed ? 0 : 0.45) + index * 0.09,
                       }}
-                      whileHover={{
-                        y: place.y - 18,
-                        rotate: 0,
-                        scale: 1.04,
-                        zIndex: 20,
-                      }}
-                      style={{ zIndex: place.z }}
-                      className="absolute w-60 sm:w-72"
+                      className="w-[80%] shrink-0 snap-start sm:w-auto"
                     >
                       <DeckCard deck={deck} labels={labels} />
                     </motion.div>
-                  );
-                })}
-              </AnimatePresence>
-            </div>
+                  ))}
+                </AnimatePresence>
+              </div>
+            </motion.div>
           </div>
         </div>
       </section>
@@ -358,9 +470,9 @@ function DeckCard({
   labels: DecksLabels;
 }) {
   return (
-    <div className="flex h-full flex-col gap-4 rounded-2xl border border-card-border bg-washi p-5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md">
+    <div className="flex h-full flex-col gap-4 rounded-2xl border border-card-border bg-washi p-4 shadow-sm sm:p-5">
       <div className="flex items-start gap-3.5">
-        <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-white/20 bg-neutral-soft shadow-sm">
+        <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-white/20 bg-neutral-soft shadow-sm sm:h-20 sm:w-20">
           {deck.cover ? (
             <WordImage
               src={deck.cover}

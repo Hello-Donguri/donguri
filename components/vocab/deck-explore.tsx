@@ -2,7 +2,7 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
-import { Check, Plus } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 import { toggleDeckActivation } from "@/lib/actions/vocab";
 import { WordImage } from "@/components/ui/word-image";
 import { useTranslations } from "@/components/i18n/locale-provider";
@@ -244,6 +244,16 @@ function LibraryDeckCard({
       }
     });
 
+  const remove = () =>
+    startTransition(async () => {
+      setActive(false);
+      try {
+        await toggleDeckActivation(slug, deck.id, false);
+      } catch (error) {
+        console.error("Failed to update word list:", error);
+      }
+    });
+
   return (
     <article className="flex h-full flex-col rounded-3xl border border-card-border bg-washi p-4">
       <button type="button" onClick={onOpen} className="group/card text-left">
@@ -292,14 +302,30 @@ function LibraryDeckCard({
             {t("deck_list.completed", "Completed")}
           </button>
         ) : active ? (
-          <Link
-            href={`/dashboard/courses/${slug}/learn`}
-            className={buttonVariants({ fullWidth: true })}
-          >
-            {deck.learntWords > 0
-              ? t("deck_card.continue_learning", "Continue learning")
-              : t("deck_card.start_learning", "Start learning")}
-          </Link>
+          // Learning is the main thing, full width; taking the deck off
+          // the word list is a quiet text button under it.
+          <div className="flex flex-col items-center gap-1">
+            <Link
+              href={`/dashboard/courses/${slug}/learn`}
+              className={buttonVariants({ fullWidth: true })}
+            >
+              {deck.learntWords > 0
+                ? t("deck_card.continue_learning", "Continue learning")
+                : t("deck_card.start_learning", "Start learning")}
+            </Link>
+            <button
+              type="button"
+              onClick={remove}
+              disabled={pending}
+              aria-label={t("deck_list.remove_from_word_list", "Remove {{title}} from my word list", {
+                title: deck.title,
+              })}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-sumi-soft transition hover:bg-shu/10 hover:text-shu-dark disabled:cursor-wait"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("deck_list.remove_short", "Remove from my word list")}
+            </button>
+          </div>
         ) : (
           <button
             type="button"

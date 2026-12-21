@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
-// The landing page's six hues — the "Why Learn with Donguri?" chips, the
-// daily routine steps and the deck levels all draw from these.
+// Donguri's six sticker hues — the landing page's chips, routine steps and
+// deck levels, and the dashboard's cards, stats and section labels.
 export const HUES = {
   raspberry: "#c45579",
   tangerine: "#d77b3c",

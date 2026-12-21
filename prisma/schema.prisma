@@ -36,6 +36,12 @@ model Profile {
   // 'uk' or 'us' — which spelling of a word they see (see Word.usSpelling);
   // null until asked. See section 65 of supabase/schema.sql.
   spellingPreference     String?                 @map("spelling_preference")
+  // Where they think their English is (see TOEIC_LEVELS in lib/options.ts)
+  // and when they'd like to study (STUDY_TIMES) — asked on sign-up and
+  // onboarding; null for accounts from before. See section 83 of
+  // supabase/schema.sql.
+  toeicLevel             String?                 @map("toeic_level")
+  studyTime              String?                 @map("study_time")
   // When they finished or dismissed the course page's welcome tour; null
   // until then. See section 55 of supabase/schema.sql.
   tourSeenAt             DateTime?               @map("tour_seen_at") @db.Timestamptz(6)

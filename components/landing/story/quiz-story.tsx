@@ -7,7 +7,7 @@ import {
   useStep,
   type StoryCopy,
 } from "@/components/landing/story/scroll-story";
-import { HUES, hueVars } from "@/components/landing/hue";
+import { HUES, hueVars } from "@/components/ui/hue";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Text } from "@/components/ui/text";
@@ -41,7 +41,7 @@ const CONFETTI = [
 // to a fill-in-the-blank that's typed in and marked right. Styled after
 // the quiz screens (components/vocab/test-session.tsx, session-ui.tsx),
 // with its accents in the step's tangerine — the hue variables ScrollStory
-// sets (see hueVars in components/landing/hue.ts) — "Check" as the app's
+// sets (see hueVars in components/ui/hue.ts) — "Check" as the app's
 // solid green primary button, and right answers in the app's green.
 export function QuizStory({
   copy,

@@ -12,7 +12,11 @@ export function ForgotPasswordForm() {
   const [state, action, pending] = useActionState(forgotPassword, undefined);
 
   if (state?.success) {
-    return <Text variant="small" tone="default">{state.message}</Text>;
+    return (
+      <Text variant="small" tone="default">
+        {state.message}
+      </Text>
+    );
   }
 
   return (
@@ -25,8 +29,15 @@ export function ForgotPasswordForm() {
         placeholder="you@example.com"
         errors={state?.errors?.email}
       />
-      {state?.message && <Text variant="small" tone="danger">{state.message}</Text>}
-      <SubmitButton pending={pending} pendingText={t("auth.sending", "Sending…")}>
+      {state?.message && (
+        <Text variant="small" tone="danger">
+          {state.message}
+        </Text>
+      )}
+      <SubmitButton
+        pending={pending}
+        pendingText={t("auth.sending", "Sending…")}
+      >
         {t("auth.send_reset_link", "Send reset link")}
       </SubmitButton>
     </form>

@@ -19,8 +19,13 @@ import {
   requireProfile,
 } from "@/lib/dal";
 import { getTranslator } from "@/lib/i18n/server";
-import { ArrowLeft, ArrowRight, Lock, Sparkles } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { ArrowLeft, BookMarked, Globe, Sparkles, Sun } from "lucide-react";
+import { HUES } from "@/components/ui/hue";
+import {
+  TodayCardBody,
+  todayCardClass,
+  todayCardStyle,
+} from "@/components/dashboard/today-card";
 import { GuestLimitModal } from "@/components/access/guest-limit-modal";
 import { StartChoiceModal } from "@/components/access/start-choice-modal";
 
@@ -56,7 +61,7 @@ import { WordShortcuts } from "@/components/vocab/word-shortcuts";
 import { WorldShortcuts } from "@/components/world/world-shortcuts";
 import { DevModeOnly } from "@/components/dashboard/dev-mode-only";
 import { getRoomItemCount } from "@/lib/world";
-import { SectionHeading } from "@/components/ui/page-heading";
+import { PANEL_CLASS, SectionHeading } from "@/components/ui/page-heading";
 import DuckOnThePhone from "@/components/icons/DuckOnPhone";
 import { Text } from "@/components/ui/text";
 
@@ -193,6 +198,19 @@ export default async function CourseHomePage({ params }: PageProps) {
         (deck) =>
           activeDeckSet.has(deck.id) && deck.learntWords < deck.totalWords,
       );
+  // How many new words the next lesson brings — a lesson is 3, fewer once
+  // the active decks (or a guest's starter words) are nearly done. Shown
+  // as a count badge on the Learn card, like the review card's.
+  const newWordsLeft = profile.is_guest
+    ? starter.words - starter.learnt
+    : decks
+        .filter((deck) => activeDeckSet.has(deck.id))
+        .reduce(
+          (total, deck) =>
+            total + Math.max(deck.totalWords - deck.learntWords, 0),
+          0,
+        );
+  const lessonCount = hasNewWords ? Math.min(3, newWordsLeft) : 0;
   const noActiveDecks =
     !profile.is_guest && !decks.some((deck) => activeDeckSet.has(deck.id));
 
@@ -284,63 +302,48 @@ export default async function CourseHomePage({ params }: PageProps) {
                       },
                     );
 
-  const learnCardClassName =
-    "group cursor-pointer relative flex min-h-[220px] flex-col overflow-hidden rounded-2xl border border-card-border bg-cover bg-center p-5 sm:min-h-[240px] sm:p-6 shadow-sm transition duration-200 ease-out hover:-translate-y-0.5 hover:brightness-105 hover:shadow-md";
+  // The Today cards take the home page's daily-routine hues (see
+  // components/landing/hero.tsx): Learn green, Review raspberry (in
+  // ReviewCard), the daily chat lavender.
+  const learnCardStyle = todayCardStyle(HUES.jadeGreen);
+  const learnPicture = <ReadingRabbit className="h-full w-full" />;
   const learnCardContent = (
-    <>
-      <div className="relative z-10">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100/95 text-2xl font-bold leading-none text-blue-700 shadow-sm backdrop-blur-sm">
-            学
-          </div>
-
-          <span className="text-sm font-bold uppercase tracking-[0.2em] text-ink-on-dark/90">
-            {t("course_home.learn_label", "Learn")}
-          </span>
-        </div>
-
-        <Text variant="h1" as="h2" className="mt-4 leading-tight sm:text-3xl text-ink-on-dark">
-          {hasNewWords
-            ? t("course_home.learn_title", "Learn new words")
-            : noActiveDecks
-              ? t("course_home.learn_no_decks_title", "Pick a deck to start")
-              : t("course_home.learn_empty_title", "Ready for more?")}
-        </Text>
-
-        <Text variant="small" className="mt-2 max-w-[65%] leading-relaxed sm:max-w-[60%] text-ink-on-dark/85">
-          {hasNewWords
+    <TodayCardBody
+      glyph="学"
+      badge={<CountBadge count={lessonCount} />}
+      label={t("course_home.learn_label", "Learn")}
+      title={
+        hasNewWords
+          ? t("course_home.learn_title", "Learn new words")
+          : noActiveDecks
+            ? t("course_home.learn_no_decks_title", "Pick a deck to start")
+            : t("course_home.learn_empty_title", "Ready for more?")
+      }
+      subtitle={
+        hasNewWords
+          ? t(
+              "course_home.learn_subtitle_three",
+              "Learn 3 new words or grammar patterns from your active decks.",
+            )
+          : noActiveDecks
             ? t(
-                "course_home.learn_subtitle_three",
-                "Learn 3 new words or grammar patterns from your active decks.",
+                "course_home.learn_no_decks_subtitle",
+                "You don't have any active decks yet. Browse decks and activate one to start learning new words.",
               )
-            : noActiveDecks
-              ? t(
-                  "course_home.learn_no_decks_subtitle",
-                  "You don't have any active decks yet. Browse decks and activate one to start learning new words.",
-                )
-              : t(
-                  "course_home.learn_empty_subtitle",
-                  "You've learnt every word in your active decks. Browse decks to find something new.",
-                )}
-        </Text>
-      </div>
-
-      <div className="relative z-10 mt-auto pt-5">
-        <FakeButton className="bg-blue-100/95 text-blue-700">
+            : t(
+                "course_home.learn_empty_subtitle",
+                "You've learnt every word in your active decks. Browse decks to find something new.",
+              )
+      }
+      cta={
+        <FakeButton>
           {hasNewWords
             ? t("course_home.learn_cta", "Learn 3 new words")
             : t("course_home.learn_browse_cta", "Browse decks")}
         </FakeButton>
-      </div>
-
-      {/* <img
-        src="/images/rabbit-reading.webp"
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-3 right-2 z-0 h-28 select-none object-contain transition-transform duration-300 group-hover:-translate-y-1"
-      /> */}
-      <ReadingRabbit className="pointer-events-none absolute bottom-3 -right-95 z-0 h-28 select-none object-contain transition-transform duration-300 group-hover:-translate-y-1" />
-    </>
+      }
+      picture={learnPicture}
+    />
   );
 
   // The daily challenge is for members only (see lib/access.ts) — everyone
@@ -349,78 +352,52 @@ export default async function CourseHomePage({ params }: PageProps) {
   const challengeLockedHref =
     profile.tier === "guest" ? "/signup" : "/dashboard/billing";
   const challengesDone = !challengeLocked && challengesLeft === 0;
+  const challengeCardStyle = todayCardStyle(HUES.lavender);
   const challengeCardContent = (
-    <>
-      <div className="relative z-10 flex max-w-[65%] items-center gap-3 sm:max-w-none">
-        <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-100/95 text-2xl font-bold leading-none text-green-700 shadow-sm backdrop-blur-sm">
-          挑
-          {challengeLocked ? (
-            <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-sumi text-washi shadow-sm">
-              <Lock aria-hidden className="h-3 w-3" strokeWidth={2.5} />
-            </span>
-          ) : (
-            <CountBadge count={challengesLeft} />
-          )}
-        </div>
-
-        <div>
-          <span className="text-xs font-bold uppercase tracking-[0.2em] text-ink-on-dark/90">
-            {t("course_home.challenge_label", "Daily Challenge")}
-          </span>
-
-          <Text variant="h3" as="h2" className="mt-0.5 leading-tight text-ink-on-dark">
-            {challengeLocked
-              ? t(
-                  "course_home.challenge_locked_title",
-                  "Chat with Charles Duck",
-                )
-              : challengesDone
-                ? t("course_home.challenge_done_title", "All done for today")
-                : t("course_home.challenge_chat_title", "Today's chat with Charles")}
-          </Text>
-
-          {challengesDone && (
-            <Text variant="small" className="mt-0.5 leading-snug text-ink-on-dark/85">
-              {t(
-                "course_home.challenge_done_chat_subtitle",
-                "Charles will be back with a new chat tomorrow.",
-              )}
-            </Text>
-          )}
-          {challengeLocked && (
-            <Text variant="small" className="mt-0.5 leading-snug text-ink-on-dark/85">
-              {t(
+    <TodayCardBody
+      layout="wide"
+      glyph="挑"
+      locked={challengeLocked}
+      badge={<CountBadge count={challengesLeft} />}
+      label={t("course_home.challenge_label", "Daily Challenge")}
+      title={
+        challengeLocked
+          ? t("course_home.challenge_locked_title", "Chat with Charles Duck")
+          : challengesDone
+            ? t("course_home.challenge_done_title", "All done for today")
+            : t("course_home.challenge_chat_title", "Today's chat with Charles")
+      }
+      subtitle={
+        challengesDone
+          ? t(
+              "course_home.challenge_done_chat_subtitle",
+              "Charles will be back with a new chat tomorrow.",
+            )
+          : challengeLocked
+            ? t(
                 "course_home.challenge_locked_subtitle",
                 "For members — use what you've learnt in a real chat.",
-              )}
-            </Text>
-          )}
-        </div>
-      </div>
-
-      {/* Charles is asleep once today's chat is done. */}
-      {challengesDone ? (
-        <SleepingDuck className="pointer-events-none absolute bottom-2 right-5 z-0 h-[92%] w-auto select-none" />
-      ) : (
-        <DuckOnThePhone
-          width={120}
-          className="pointer-events-none absolute bottom-2 right-5 z-0 h-[92%] w-auto select-none"
-        />
-      )}
-
-      {!challengesDone && (
-        <div className="absolute right-32 top-1/2 z-20 -translate-y-1/2">
-          <FakeButton
-            className="bg-green-100/95 text-green-700"
-            labelClassName="hidden sm:inline"
-          >
+              )
+            : undefined
+      }
+      cta={
+        !challengesDone && (
+          <FakeButton>
             {challengeLocked
               ? t("course_home.challenge_locked_cta", "Unlock")
               : t("course_home.challenge_cta", "Start challenge")}
           </FakeButton>
-        </div>
-      )}
-    </>
+        )
+      }
+      // Charles is asleep once today's chat is done.
+      picture={
+        challengesDone ? (
+          <SleepingDuck className="h-full w-full" />
+        ) : (
+          <DuckOnThePhone aria-hidden width="100%" height="100%" />
+        )
+      }
+    />
   );
 
   return (
@@ -501,6 +478,8 @@ export default async function CourseHomePage({ params }: PageProps) {
                   <FollowCounts
                     initialCounts={leaderboards.followCounts}
                     size="sm"
+                    plain
+                    className="gap-x-5 px-1"
                   />
                 }
                 outfit={outfit}
@@ -577,11 +556,11 @@ export default async function CourseHomePage({ params }: PageProps) {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <main className="flex min-w-0 flex-col gap-5">
           {/* Primary learning actions */}
-          <section className="rounded-3xl border border-card-border bg-washi-soft p-4 sm:p-5">
-            <SectionHeading className="mb-3">
+          <section className={`${PANEL_CLASS} p-4 sm:p-6`}>
+            <SectionHeading icon={Sun} hue={HUES.tangerine} className="mb-4">
               {t("course_home.section_today", "Today")}
             </SectionHeading>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5">
               {/* LEARN — turns into a browse-decks prompt once the active
                   decks have nothing new left (or none are active), and is
                   locked once the free words are used up. */}
@@ -589,92 +568,69 @@ export default async function CourseHomePage({ params }: PageProps) {
                   spotlight (see AppTour), whichever version is showing. */}
               <div data-tour="learn" className="grid">
                 {learnLocked && profile.tier !== "guest" ? (
-                  // A free account that's used its allowance: the card keeps its
-                  // colour, with a Donguri Pro pitch over it.
+                  // A free account that's used its allowance: the card
+                  // turns gold, with a Donguri Pro pitch in place of the
+                  // lesson.
                   <Link
                     href="/dashboard/billing"
-                    className={`${learnCardClassName} items-center justify-center`}
-                    style={{ backgroundImage: "url(/images/blue-bg2.webp)" }}
+                    className={todayCardClass("live")}
+                    style={todayCardStyle(HUES.goldenOchre)}
                   >
-                    <div
-                      aria-hidden
-                      className="pointer-events-none absolute inset-0 bg-sumi/20"
-                    />
-                    <div className="relative z-10 mx-auto flex max-w-xs flex-col items-center rounded-2xl bg-raised px-6 py-5 text-center shadow-lg">
-                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-kin/25 text-sumi">
+                    <TodayCardBody
+                      glyph={
                         <Sparkles
                           aria-hidden
                           className="h-5 w-5"
-                          strokeWidth={2.25}
+                          strokeWidth={2.5}
                         />
-                      </span>
-                      <Text variant="h2" className="mt-3 font-extrabold leading-tight">
-                        {t("course_home.pro_title", "Get Donguri Pro")}
-                      </Text>
-                      <Text variant="small" className="mt-1.5 leading-snug">
-                        {t(
-                          "course_home.pro_body",
-                          "Unlock thousands of words and decks with a Donguri Pro membership.",
-                        )}
-                      </Text>
-                      <span className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-matcha px-5 py-2 text-sm font-semibold text-washi transition group-hover:bg-matcha-dark">
-                        {t("course_home.pro_cta", "See membership")}
-                        <ArrowRight
-                          aria-hidden
-                          className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                        />
-                      </span>
-                    </div>
+                      }
+                      label={t("course_home.learn_label", "Learn")}
+                      title={t("course_home.pro_title", "Get Donguri Pro")}
+                      subtitle={t(
+                        "course_home.pro_body",
+                        "Unlock thousands of words and decks with a Donguri Pro membership.",
+                      )}
+                      cta={
+                        <FakeButton>
+                          {t("course_home.pro_cta", "See membership")}
+                        </FakeButton>
+                      }
+                      picture={learnPicture}
+                    />
                   </Link>
                 ) : learnLocked ? (
                   <Link
                     href="/signup"
-                    className="relative flex min-h-[220px] flex-col overflow-hidden rounded-2xl border border-card-border bg-cover bg-center p-5 opacity-60 shadow-sm grayscale transition hover:opacity-75 sm:min-h-[240px] sm:p-6"
-                    style={{ backgroundImage: "url(/images/blue-bg2.webp)" }}
+                    className={todayCardClass("locked")}
+                    style={learnCardStyle}
                   >
-                    <div className="relative z-10">
-                      <div className="flex items-center gap-3">
-                        <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100/95 text-2xl font-bold leading-none text-blue-700 shadow-sm">
-                          学
-                          <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-sumi text-washi shadow-sm">
-                            <Lock
-                              aria-hidden
-                              className="h-3 w-3"
-                              strokeWidth={2.5}
-                            />
-                          </span>
-                        </div>
-                        <span className="text-sm font-bold uppercase tracking-[0.2em] text-ink-on-dark/90">
-                          {t("course_home.learn_label", "Learn")}
-                        </span>
-                      </div>
-                      <Text variant="h1" as="h2" className="mt-4 leading-tight sm:text-3xl text-ink-on-dark">
-                        {t(
-                          "course_home.learn_locked_guest_title",
-                          "Sign up to learn more",
-                        )}
-                      </Text>
-                      <Text variant="small" className="mt-2 max-w-[65%] leading-relaxed sm:max-w-[60%] text-ink-on-dark/85">
-                        {t(
-                          "course_home.learn_locked_guest_subtitle",
-                          "You've used your free words. Create a free account to keep them and unlock 40 words and 20 grammar points.",
-                        )}
-                      </Text>
-                    </div>
-                    <ReadingRabbit className="pointer-events-none absolute bottom-3 -right-95 z-0 h-28 select-none object-contain" />
+                    <TodayCardBody
+                      glyph="学"
+                      locked
+                      label={t("course_home.learn_label", "Learn")}
+                      title={t(
+                        "course_home.learn_locked_guest_title",
+                        "Sign up to learn more",
+                      )}
+                      subtitle={t(
+                        "course_home.learn_locked_guest_subtitle",
+                        "You've used your free words. Create a free account to keep them and unlock 40 words and 20 grammar points.",
+                      )}
+                      picture={learnPicture}
+                    />
                   </Link>
                 ) : hasNewWords ? (
                   <Link
                     href={`/dashboard/courses/${slug}/learn`}
-                    className={learnCardClassName}
-                    style={{ backgroundImage: "url(/images/blue-bg2.webp)" }}
+                    className={todayCardClass("live")}
+                    style={learnCardStyle}
                   >
                     {learnCardContent}
                   </Link>
                 ) : (
                   <BrowseDecksTrigger
-                    className={`${learnCardClassName} text-left`}
-                    style={{ backgroundImage: "url(/images/blue-bg2.webp)" }}
+                    className={todayCardClass("live")}
+                    style={learnCardStyle}
                   >
                     {learnCardContent}
                   </BrowseDecksTrigger>
@@ -700,8 +656,8 @@ export default async function CourseHomePage({ params }: PageProps) {
                 {challengesDone ? (
                   <div
                     aria-disabled="true"
-                    className="pointer-events-none relative flex min-h-[112px] select-none items-center overflow-hidden rounded-2xl border border-card-border bg-cover bg-center px-5 py-4 shadow-sm saturate-75 sm:px-6 lg:col-span-2"
-                    style={{ backgroundImage: "url(/images/green-bg.webp)" }}
+                    className={todayCardClass("idle")}
+                    style={challengeCardStyle}
                   >
                     {challengeCardContent}
                   </div>
@@ -712,12 +668,11 @@ export default async function CourseHomePage({ params }: PageProps) {
                         ? challengeLockedHref
                         : `/dashboard/courses/${slug}/daily-challenge`
                     }
-                    className={cn(
-                      // Guests see it clearly greyed out, like the review card.
-                      profile.is_guest && "opacity-60 grayscale",
-                      "group relative flex min-h-[112px] items-center overflow-hidden rounded-2xl border border-card-border bg-cover bg-center px-5 py-4 shadow-sm transition sm:px-6 duration-200 ease-out hover:-translate-y-0.5 hover:brightness-105 hover:shadow-md lg:col-span-2",
+                    // Guests see it clearly greyed out, like the review card.
+                    className={todayCardClass(
+                      profile.is_guest ? "locked" : "live",
                     )}
-                    style={{ backgroundImage: "url(/images/green-bg.webp)" }}
+                    style={challengeCardStyle}
                   >
                     {challengeCardContent}
                   </Link>
@@ -728,8 +683,8 @@ export default async function CourseHomePage({ params }: PageProps) {
 
           {/* Back into what's been learnt: flagged lessons and every learnt
               word, always shown, each opening its full list. */}
-          <section className="rounded-3xl border border-card-border bg-washi-soft p-4 sm:p-5">
-            <SectionHeading className="mb-3">
+          <section className={`${PANEL_CLASS} p-4 sm:p-6`}>
+            <SectionHeading icon={BookMarked} hue={HUES.lavender} className="mb-4">
               {t("course_home.section_words", "Your words")}
             </SectionHeading>
             <WordShortcuts
@@ -744,8 +699,8 @@ export default async function CourseHomePage({ params }: PageProps) {
               dev mode only while it's being built (see lib/world.ts). */}
           {isAdmin && (
             <DevModeOnly>
-              <section className="rounded-3xl border border-card-border bg-washi-soft p-4 sm:p-5">
-                <SectionHeading className="mb-3">
+              <section className={`${PANEL_CLASS} p-4 sm:p-6`}>
+                <SectionHeading icon={Globe} hue={HUES.jadeGreen} className="mb-4">
                   {t("course_home.section_world", "Your world")}
                 </SectionHeading>
                 <WorldShortcuts
@@ -786,7 +741,7 @@ export default async function CourseHomePage({ params }: PageProps) {
       </div>
 
       {/* Out of the way at the very bottom, and quiet: it wipes progress. */}
-      <div className="flex flex-col gap-4 rounded-3xl border border-dashed border-card-border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="flex flex-col gap-4 rounded-4xl border-2 border-dashed border-card-border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
           <Text variant="title" as="h2">
             {t("course_home.start_over", "Start over")}

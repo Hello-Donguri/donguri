@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { cacheLife } from "next/cache";
 import { AuthCard } from "@/components/auth/auth-card";
-import { OnboardingForm } from "@/components/auth/onboarding-form";
+import { AccountSteps } from "@/components/auth/account-steps";
 import { getProfile, isProfileComplete, requireUser } from "@/lib/dal";
 import { logout } from "@/lib/actions/auth";
 import { getTranslator } from "@/lib/i18n/server";
@@ -36,16 +36,20 @@ export default async function OnboardingPage() {
 
   return (
     <AuthCard
+      wide
       title={t("onboarding.title", "Almost there")}
       subtitle={t("onboarding.subtitle", "Tell us your name and pick a username for the leaderboards.")}
     >
-      <OnboardingForm
-        firstName={profile?.first_name ?? meta.given_name ?? meta.first_name ?? ""}
-        lastName={profile?.last_name ?? meta.family_name ?? meta.last_name ?? ""}
-        username={profile?.username ?? null}
-        nativeLanguage={profile?.native_language ?? null}
-        spellingPreference={profile?.spelling_preference ?? null}
-        learningReason={profile?.learning_reason ?? null}
+      <AccountSteps
+        mode="onboarding"
+        defaults={{
+          firstName: profile?.first_name ?? meta.given_name ?? meta.first_name ?? "",
+          lastName: profile?.last_name ?? meta.family_name ?? meta.last_name ?? "",
+          username: profile?.username ?? null,
+          nativeLanguage: profile?.native_language ?? null,
+          spellingPreference: profile?.spelling_preference ?? null,
+          learningReason: profile?.learning_reason ?? null,
+        }}
       />
       <form action={logout} className="mt-4 text-center">
         <button type="submit" className="text-sm text-sumi-soft hover:text-sumi">
