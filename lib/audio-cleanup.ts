@@ -28,11 +28,15 @@ export async function deleteUnusedAudio(keys: (string | null | undefined)[]): Pr
   ]);
   const inUse = new Set([...words, ...examples].flatMap((row) => [row.audioFemaleKey, row.audioMaleKey]));
 
-  await Promise.all(
-    candidates
-      .filter((key) => !inUse.has(key))
-      .map((key) =>
-        deleteFile(key).catch((error) => console.error(`Couldn't delete ${key} from bunny.net:`, error)),
-      ),
-  );
+  const unused = candidates.filter((key) => !inUse.has(key));
+  if (unused.length === 0) return;
+  await Promise.all([
+    ...unused.map((key) =>
+      deleteFile(key).catch((error) => console.error(`Couldn't delete ${key} from bunny.net:`, error)),
+    ),
+    // Who recorded them goes too.
+    prisma.recording
+      .deleteMany({ where: { audioKey: { in: unused } } })
+      .catch((error) => console.error("Couldn't clear recorders for deleted recordings:", error)),
+  ]);
 }

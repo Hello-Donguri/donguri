@@ -10,7 +10,8 @@ const COLUMN = { female: "audioFemaleKey", male: "audioMaleKey" } as const;
 
 // One recording from the admin deck page's recording window (see
 // RecordDeckAudio): a word or example sentence said in a female or male
-// voice, already trimmed and encoded in the browser. Uploaded to bunny.net
+// voice, already trimmed and encoded in the browser, with who recorded it
+// when they've said (stored in `recordings`, by the file's key). Uploaded to bunny.net
 // and set on the word or example, replacing any recording it had (whose
 // file is deleted from bunny.net — see deleteUnusedAudio). A route handler rather
 // than a server action, so the window's uploads run in the background
@@ -25,6 +26,8 @@ export async function POST(request: NextRequest) {
   const id = form?.get("id");
   const voice = form?.get("voice");
   const file = form?.get("file");
+  // Who's recording (see RecorderPicker) — optional.
+  const recorderId = form?.get("recorderId");
   if (
     (target !== "word" && target !== "example") ||
     typeof id !== "string" ||
@@ -57,6 +60,14 @@ export async function POST(request: NextRequest) {
         )?.word;
   if (!deck) return Response.json({ error: "That word or sentence no longer exists." }, { status: 404 });
 
+  const recorder =
+    typeof recorderId === "string" && recorderId
+      ? await prisma.voiceRecorder.findUnique({ where: { id: recorderId }, select: { id: true } })
+      : null;
+  if (typeof recorderId === "string" && recorderId && !recorder) {
+    return Response.json({ error: "That recorder no longer exists — pick another." }, { status: 400 });
+  }
+
   const key = buildWordAudioKey(mime);
   try {
     await uploadImage(typedAudio(file, mime), key);
@@ -76,6 +87,7 @@ export async function POST(request: NextRequest) {
   const data = { [COLUMN[voice]]: key };
   if (target === "word") await prisma.word.update({ where: { id }, data });
   else await prisma.wordExample.update({ where: { id }, data });
+  if (recorder) await prisma.recording.create({ data: { audioKey: key, recorderId: recorder.id } });
   await deleteUnusedAudio([previous?.[COLUMN[voice]]]);
 
   const slug = deck.languageDeck.course.slug;

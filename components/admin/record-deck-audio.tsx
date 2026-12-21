@@ -29,6 +29,8 @@ import {
 } from "@/lib/recording-audio";
 import type { RecordingJob, RecordingResult } from "@/lib/recording-worker";
 import { Button } from "@/components/ui/button";
+import { RecorderPicker } from "@/components/admin/recorder-picker";
+import type { VoiceRecorderOption } from "@/lib/actions/voice-recorders";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 import { Text } from "@/components/ui/text";
@@ -56,6 +58,8 @@ type Take = {
   seconds: number | null;
   status: "processing" | "queued" | "uploading" | "saved" | "failed";
   error?: string;
+  // Who was picked as recording when the take was made (see RecorderPicker).
+  recorder: VoiceRecorderOption | null;
 };
 
 type Job = { key: string; item: RecordingItem; take: Take };
@@ -156,6 +160,8 @@ export function RecordDeckAudio({
   const queueRef = useRef<Job[]>([]);
   const uploadingRef = useRef(false);
   const [pending, setPending] = useState(0);
+  // Who's recording — sent with each take, and shown against it.
+  const [recorder, setRecorder] = useState<VoiceRecorderOption | null>(null);
 
   // Flagged in this window (see flagCurrent) — kept out of the list until
   // the page refreshes without them.
@@ -207,6 +213,7 @@ export function RecordDeckAudio({
       form.set("target", job.item.target);
       form.set("id", job.item.id);
       form.set("voice", voice);
+      if (job.take.recorder) form.set("recorderId", job.take.recorder.id);
       form.set("file", new File([job.take.blob!], "recording.mp3", { type: "audio/mpeg" }));
       try {
         const response = await fetch("/api/admin/recordings", { method: "POST", body: form });
@@ -395,7 +402,11 @@ export function RecordDeckAudio({
       const id = nextTakeId++;
       const previous = takes[key];
       latestTakeRef.current[key] = id;
-      setTakes((all) => ({ ...all, [key]: { id, url: null, blob: null, seconds: null, status: "processing" } }));
+      const by = recorder;
+      setTakes((all) => ({
+        ...all,
+        [key]: { id, url: null, blob: null, seconds: null, status: "processing", recorder: by },
+      }));
       if (autoNext) setIndex((position) => Math.min(position + 1, list.length));
       void processInBackground(raw, sampleRate, id).then((result) => {
         if (latestTakeRef.current[key] !== id) return;
@@ -421,6 +432,7 @@ export function RecordDeckAudio({
           blob: result.mp3,
           seconds: result.seconds,
           status: "queued",
+          recorder: by,
         };
         setTakes((all) => ({ ...all, [key]: newTake }));
         enqueue(item, newTake);
@@ -642,6 +654,8 @@ export function RecordDeckAudio({
             </button>
           </div>
 
+          <RecorderPicker voice={voice} value={recorder} onChange={setRecorder} disabled={recording} />
+
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <div className="flex rounded-full border border-sumi/15 p-0.5">
               {[true, false].map((onlyMissing) => (
@@ -808,6 +822,15 @@ export function RecordDeckAudio({
                           : take
                           ? t("record_audio.new_take", "New take · {{seconds}}s", { seconds: (take.seconds ?? 0).toFixed(1) })
                           : t("record_audio.existing", "Already recorded")}
+                        {/* Who recorded it, where that's known. */}
+                        {(take ? take.recorder?.name : current?.recordedBy[voice]) && (
+                          <>
+                            {" · "}
+                            {t("recorder.by", "by {{name}}", {
+                              name: (take ? take.recorder?.name : current?.recordedBy[voice]) ?? "",
+                            })}
+                          </>
+                        )}
                       </span>
                       {take?.status === "processing" || take?.status === "queued" || take?.status === "uploading" ? (
                         <span className="flex items-center gap-1 font-semibold text-ai-dark">

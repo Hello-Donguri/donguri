@@ -22,6 +22,7 @@ const AUTH_MESSAGE_KEYS: Record<string, string> = {
   "Choose at least one reason for learning.": "auth_messages.choose_reasons",
   "Choose your level, or “Not sure”.": "auth_messages.choose_level",
   "Choose when you'd like to study.": "auth_messages.choose_study_time",
+  "Choose at least one time to study.": "auth_messages.choose_study_times",
   "Be at least 8 characters long.": "auth_messages.password_min",
   "Contain at least one letter.": "auth_messages.password_letter",
   "Contain at least one number.": "auth_messages.password_number",

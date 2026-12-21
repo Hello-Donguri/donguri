@@ -78,6 +78,12 @@ const ToeicLevelSchema = z.enum(TOEIC_LEVELS, { error: "Choose your level, or â€
 
 const StudyTimeSchema = z.enum(STUDY_TIMES, { error: "Choose when you'd like to study." });
 
+// As many times of day as suit them.
+const StudyTimesSchema = z
+  .array(StudyTimeSchema)
+  .min(1, { error: "Choose at least one time to study." })
+  .transform((times) => [...new Set(times)]);
+
 const PasswordSchema = z
   .string()
   .min(8, { error: "Be at least 8 characters long." })
@@ -101,7 +107,7 @@ const AboutYouSchema = z.object({
   learningReasons: LearningReasonsSchema,
   toeicLevel: ToeicLevelSchema,
   nativeLanguage: NativeLanguageSchema,
-  studyTime: StudyTimeSchema,
+  studyTimes: StudyTimesSchema,
   spellingPreference: SpellingPreferenceSchema,
 });
 
@@ -138,7 +144,7 @@ export type SignupFormState =
         spellingPreference?: string[];
         learningReasons?: string[];
         toeicLevel?: string[];
-        studyTime?: string[];
+        studyTimes?: string[];
         email?: string[];
         password?: string[];
       };
@@ -175,7 +181,7 @@ export type OnboardingFormState =
         spellingPreference?: string[];
         learningReasons?: string[];
         toeicLevel?: string[];
-        studyTime?: string[];
+        studyTimes?: string[];
       };
       message?: string;
     }
@@ -394,6 +400,9 @@ export type RecordingItem = {
   text: string;
   context: string;
   audio: WordAudio;
+  // Who recorded each, where that was noted (see section 86 of
+  // supabase/schema.sql).
+  recordedBy: { female: string | null; male: string | null };
 };
 
 // One of a word's linked words (see WordLink), as debug mode shows it on

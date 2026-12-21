@@ -103,7 +103,7 @@ export async function signup(
     spellingPreference: formData.get("spellingPreference"),
     learningReasons: formData.getAll("learningReasons"),
     toeicLevel: formData.get("toeicLevel"),
-    studyTime: formData.get("studyTime"),
+    studyTimes: formData.getAll("studyTimes"),
     email: formData.get("email"),
     password: formData.get("password"),
   });
@@ -122,7 +122,7 @@ export async function signup(
     spellingPreference,
     learningReasons,
     toeicLevel,
-    studyTime,
+    studyTimes,
     email,
     password,
   } = validatedFields.data;
@@ -188,7 +188,8 @@ export async function signup(
         learningReasons,
         learningReason: learningReasons[0],
         toeicLevel,
-        studyTime,
+        studyTimes,
+        studyTime: studyTimes[0],
       },
       create: {
         id: data.user.id,
@@ -202,7 +203,8 @@ export async function signup(
         learningReasons,
         learningReason: learningReasons[0],
         toeicLevel,
-        studyTime,
+        studyTimes,
+        studyTime: studyTimes[0],
         role: "user",
       },
     });
@@ -361,7 +363,7 @@ export async function completeOnboarding(
     spellingPreference: formData.get("spellingPreference"),
     learningReasons: formData.getAll("learningReasons"),
     toeicLevel: formData.get("toeicLevel"),
-    studyTime: formData.get("studyTime"),
+    studyTimes: formData.getAll("studyTimes"),
   });
 
   if (!validatedFields.success) {
@@ -376,7 +378,7 @@ export async function completeOnboarding(
     spellingPreference,
     learningReasons,
     toeicLevel,
-    studyTime,
+    studyTimes,
   } = validatedFields.data;
   const fullName = `${firstName} ${lastName}`;
 
@@ -397,7 +399,8 @@ export async function completeOnboarding(
         learningReasons,
         learningReason: learningReasons[0],
         toeicLevel,
-        studyTime,
+        studyTimes,
+        studyTime: studyTimes[0],
       },
       create: {
         id: user.id,
@@ -411,7 +414,8 @@ export async function completeOnboarding(
         learningReasons,
         learningReason: learningReasons[0],
         toeicLevel,
-        studyTime,
+        studyTimes,
+        studyTime: studyTimes[0],
         role: "user",
       },
     });

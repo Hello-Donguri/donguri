@@ -595,9 +595,28 @@ type RecordingWordRow = {
   examples: { id: string; en: string; ja: string; audioFemaleKey: string | null; audioMaleKey: string | null }[];
 };
 
-function toRecordingItems(words: RecordingWordRow[], targetLanguage: string): RecordingItem[] {
+async function toRecordingItems(words: RecordingWordRow[], targetLanguage: string): Promise<RecordingItem[]> {
   const englishIsTarget = targetLanguage === "en";
   const url = (key: string | null) => (key ? imageUrl(key) : null);
+
+  // Who recorded what, by the recording's key.
+  const keys = words.flatMap((word) => [
+    word.audioFemaleKey,
+    word.audioMaleKey,
+    ...word.examples.flatMap((example) => [example.audioFemaleKey, example.audioMaleKey]),
+  ]).filter((key): key is string => Boolean(key));
+  const recorded = keys.length
+    ? await prisma.recording.findMany({
+        where: { audioKey: { in: keys }, recorderId: { not: null } },
+        select: { audioKey: true, recorder: { select: { name: true } } },
+      })
+    : [];
+  const recorderOf = new Map(recorded.map((row) => [row.audioKey, row.recorder?.name ?? null]));
+  const by = (female: string | null, male: string | null) => ({
+    female: (female && recorderOf.get(female)) ?? null,
+    male: (male && recorderOf.get(male)) ?? null,
+  });
+
   return words.flatMap((word): RecordingItem[] => [
     ...(word.path === "vocab" && !word.recordingFlaggedAt
       ? [
@@ -607,6 +626,7 @@ function toRecordingItems(words: RecordingWordRow[], targetLanguage: string): Re
             text: word.term,
             context: word.translation,
             audio: { female: url(word.audioFemaleKey), male: url(word.audioMaleKey) },
+            recordedBy: by(word.audioFemaleKey, word.audioMaleKey),
           },
         ]
       : []),
@@ -616,6 +636,7 @@ function toRecordingItems(words: RecordingWordRow[], targetLanguage: string): Re
       text: englishIsTarget ? example.en : example.ja,
       context: `${word.term} — ${englishIsTarget ? example.ja : example.en}`,
       audio: { female: url(example.audioFemaleKey), male: url(example.audioMaleKey) },
+      recordedBy: by(example.audioFemaleKey, example.audioMaleKey),
     })),
   ]).filter((item) => item.text.trim());
 }

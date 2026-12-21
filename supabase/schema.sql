@@ -2695,3 +2695,56 @@ begin
   end if;
 end;
 $$;
+
+-- 85. Several study times -----------------------------------------------------------------
+-- `study_times`: every time of day the learner said they'd like to study
+-- (sign-up/onboarding) — they can pick more than one now. Empty for
+-- accounts from before it was asked. `study_time` (section 83) is kept,
+-- holding the first of them, for deployments that still read one. Kept in
+-- step with STUDY_TIMES in lib/options.ts.
+
+alter table public.profiles add column if not exists study_times text[] not null default '{}';
+
+update public.profiles
+set study_times = array[study_time]
+where study_time is not null and study_times = '{}';
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'profiles_study_times_check') then
+    alter table public.profiles
+      add constraint profiles_study_times_check check (
+        study_times <@ array['morning', 'lunchtime', 'afternoon', 'evening', 'late_night', 'varies']::text[]
+      );
+  end if;
+end;
+$$;
+
+-- 86. Voice recorders ---------------------------------------------------------------------
+-- Who recorded each pronunciation. `voice_recorders` is the list of names
+-- admins pick from in the recording window (see RecordDeckAudio), added to
+-- as new people record. `recordings` ties a recording's bunny.net key (as
+-- on words.audio_female_key etc. — one file can be on several words in
+-- copied decks) to who recorded it. Recordings from before this have no
+-- row. Admin-only: read and written through Prisma, so no policies.
+
+create table if not exists public.voice_recorders (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(btrim(name)) between 1 and 60),
+  created_at timestamptz not null default now()
+);
+
+create unique index if not exists voice_recorders_name_key
+  on public.voice_recorders (lower(btrim(name)));
+
+alter table public.voice_recorders enable row level security;
+
+create table if not exists public.recordings (
+  audio_key text primary key,
+  recorder_id uuid references public.voice_recorders (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists recordings_recorder_idx on public.recordings (recorder_id);
+
+alter table public.recordings enable row level security;

@@ -45,6 +45,9 @@ model Profile {
   // supabase/schema.sql.
   toeicLevel             String?                 @map("toeic_level")
   studyTime              String?                 @map("study_time")
+  // Every time they picked (section 85 of supabase/schema.sql);
+  // `studyTime` holds the first.
+  studyTimes             String[]                @default([]) @map("study_times")
   // When they finished or dismissed the course page's welcome tour; null
   // until then. See section 55 of supabase/schema.sql.
   tourSeenAt             DateTime?               @map("tour_seen_at") @db.Timestamptz(6)
@@ -812,4 +815,27 @@ model WorldRoom {
   updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
 
   @@map("world_room")
+}
+
+// Someone who records pronunciations — the names the recording window
+// offers (see RecordDeckAudio). Section 86 of supabase/schema.sql.
+model VoiceRecorder {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name       String
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  recordings Recording[]
+
+  @@map("voice_recorders")
+}
+
+// Who recorded one pronunciation file, by its bunny.net key (the same key
+// as on Word/WordExample.audioFemaleKey etc.). Section 86.
+model Recording {
+  audioKey   String         @id @map("audio_key")
+  recorderId String?        @map("recorder_id") @db.Uuid
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  recorder   VoiceRecorder? @relation(fields: [recorderId], references: [id], onUpdate: NoAction)
+
+  @@index([recorderId], map: "recordings_recorder_idx")
+  @@map("recordings")
 }

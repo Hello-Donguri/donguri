@@ -66,7 +66,7 @@ const ICON = "h-4 w-4";
 const STEP_FIELDS = [
   ["firstName", "lastName", "email", "username", "password"],
   ["learningReasons", "toeicLevel"],
-  ["nativeLanguage", "studyTime", "spellingPreference"],
+  ["nativeLanguage", "studyTimes", "spellingPreference"],
 ];
 
 // Each step's hue (components/ui/hue.ts): its number, its picked choices
@@ -82,7 +82,7 @@ export type AccountStepsDefaults = {
   spellingPreference?: SpellingPreference | null;
   learningReasons?: LearningReason[];
   toeicLevel?: ToeicLevel | null;
-  studyTime?: StudyTime | null;
+  studyTimes?: StudyTime[];
 };
 
 // Sign-up, and /onboarding for accounts that arrived another way (Google,
@@ -179,7 +179,7 @@ export function AccountSteps({
       if (!input || index === 0) continue;
       if (!data.get(field))
         missing[field] = [
-          field === "learningReasons"
+          field === "learningReasons" || field === "studyTimes"
             ? t("signup_steps.choose_some", "Choose at least one.")
             : t("signup_steps.choose_one", "Please choose one."),
         ];
@@ -550,14 +550,16 @@ export function AccountSteps({
                   chips
                 />
                 <ChoiceField
-                  name="studyTime"
+                  name="studyTimes"
+                  legendHint={t("study_time.pick_any", "Pick any")}
+                  multiple
                   legend={t(
                     "study_time.label",
                     "When would you like to study?",
                   )}
                   choices={times}
-                  defaultValue={defaults.studyTime}
-                  errors={errorsFor("studyTime")}
+                  defaultValue={defaults.studyTimes}
+                  errors={errorsFor("studyTimes")}
                   chips
                 />
                 <SpellingPreferenceField
