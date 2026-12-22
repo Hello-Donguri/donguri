@@ -5,6 +5,7 @@ import { requireAdminProfile } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { AVATAR_TAG } from "@/lib/avatar";
 import { buildAvatarImageKey, deleteFile, uploadImage } from "@/lib/bunny";
+import { measureAvatarContentBox } from "@/lib/avatar-content-box";
 import { isSafeSvg, UNSAFE_SVG_MESSAGE } from "@/lib/svg";
 import { isAvatarSlot, MAX_STACK_ORDER, MIN_STACK_ORDER } from "@/lib/levels";
 
@@ -98,14 +99,17 @@ function readItemFields(formData: FormData): ItemFields | string {
 
 // Checks and uploads an item's picture — SVG only, so it stays sharp at any
 // size — returning its key.
-async function uploadItemImage(file: File): Promise<{ key: string } | { error: string }> {
+async function uploadItemImage(file: File): Promise<{ key: string; contentBox: number[] } | { error: string }> {
   if (file.type !== "image/svg+xml") return { error: "Use an SVG image." };
   if (file.size > MAX_IMAGE_BYTES) return { error: "Keep the image under 2 MB." };
   if (!(await isSafeSvg(file))) return { error: UNSAFE_SVG_MESSAGE };
   const key = buildAvatarImageKey(file.type);
   try {
     await uploadImage(file, key);
-    return { key };
+    // Where it's actually drawn, so Donguri's frame fits it (see
+    // outfitBounds).
+    const contentBox = await measureAvatarContentBox(Buffer.from(await file.arrayBuffer()));
+    return { key, contentBox };
   } catch (error) {
     console.error("Avatar image upload failed:", error);
     return { error: "The image didn't upload. Try again." };
@@ -126,7 +130,7 @@ export async function createAvatarItem(formData: FormData): Promise<Result> {
   const upload = await uploadItemImage(file);
   if ("error" in upload) return { ok: false, error: upload.error };
 
-  await prisma.avatarItem.create({ data: { ...fields, imageKey: upload.key } });
+  await prisma.avatarItem.create({ data: { ...fields, imageKey: upload.key, contentBox: upload.contentBox } });
   refresh();
   return { ok: true };
 }
@@ -144,14 +148,19 @@ export async function updateAvatarItem(formData: FormData): Promise<Result> {
 
   const file = imageFile(formData);
   let imageKey = existing.imageKey;
+  let contentBox: number[] | undefined;
   if (file) {
     const upload = await uploadItemImage(file);
     if ("error" in upload) return { ok: false, error: upload.error };
     imageKey = upload.key;
+    contentBox = upload.contentBox;
   }
 
   await prisma.$transaction([
-    prisma.avatarItem.update({ where: { id }, data: { ...fields, imageKey, updatedAt: new Date() } }),
+    prisma.avatarItem.update({
+      where: { id },
+      data: { ...fields, imageKey, ...(contentBox ? { contentBox } : {}), updatedAt: new Date() },
+    }),
     ...(fields.slot !== existing.slot
       ? [prisma.userAvatarItem.updateMany({ where: { itemId: id, worn: true }, data: { worn: false } })]
       : []),

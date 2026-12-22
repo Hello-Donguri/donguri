@@ -2748,3 +2748,18 @@ create table if not exists public.recordings (
 create index if not exists recordings_recorder_idx on public.recordings (recorder_id);
 
 alter table public.recordings enable row level security;
+
+-- 87. Avatar item drawn area --------------------------------------------------------------
+-- `content_box`: where an item's picture actually has something drawn,
+-- as [left, top, right, bottom] fractions of the square it's drawn in
+-- (letterboxing included — see DonguriMascot). Worked out from the picture
+-- when it's uploaded (lib/avatar-content-box.ts). The frame around a
+-- dressed Donguri is fitted to this rather than the whole square, so a
+-- wide picture's empty top and bottom (trousers, a skateboard) don't lift
+-- him off the floor. Empty: not measured — the whole square counts.
+
+alter table public.avatar_items add column if not exists content_box double precision[] not null default '{}';
+
+alter table public.avatar_items drop constraint if exists avatar_items_content_box_check;
+alter table public.avatar_items
+  add constraint avatar_items_content_box_check check (cardinality(content_box) in (0, 4));

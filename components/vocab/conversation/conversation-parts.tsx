@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 export function CharlesAvatar({ className = "h-8 w-8" }: { className?: string }) {
   return (
     <Image
-      src="/images/charles.webp"
+      src="/images/charles-profile.svg"
       alt=""
       width={96}
       height={96}

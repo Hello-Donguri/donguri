@@ -34,22 +34,29 @@ export const MASCOT_RIGHT_EYE = { cx: 574, cy: 541, r: 18 } as const;
 export const MASCOT_NOSE_CIRCLE = { cx: 273, cy: 548, r: 55 } as const;
 
 // The area to show: the mascot, grown on whichever sides its clothing pokes
-// out (a tall hat above, a tail to the side) — so nothing's cut off, and the
-// whole picture is scaled down together to fit wherever it's shown. Each
-// item counts as the square it's drawn in (see DonguriMascot's layers).
+// out (a tall hat above, a tail to the side, trousers or a skateboard
+// below) — so nothing's cut off, and the whole picture is scaled down
+// together to fit wherever it's shown. Its bottom is where the lowest
+// thing drawn ends, so he always stands on the floor. Each item counts as
+// the part of its square that has something drawn (its `contentBox`,
+// mirrored with it when flipped), or the whole square if that's not known.
 export function outfitBounds(outfit: Outfit = []): { left: number; top: number; width: number; height: number } {
   let left = 0;
   let top = 0;
   let right = MASCOT_WIDTH;
   let bottom = MASCOT_HEIGHT;
   for (const layer of outfit) {
-    const half = (layer.scale * MASCOT_WIDTH) / 2;
-    const cx = layer.x * MASCOT_WIDTH;
-    const cy = layer.y * MASCOT_HEIGHT;
-    left = Math.min(left, cx - half);
-    top = Math.min(top, cy - half);
-    right = Math.max(right, cx + half);
-    bottom = Math.max(bottom, cy + half);
+    const size = layer.scale * MASCOT_WIDTH;
+    const squareLeft = layer.x * MASCOT_WIDTH - size / 2;
+    const squareTop = layer.y * MASCOT_HEIGHT - size / 2;
+    let [boxLeft, boxTop, boxRight, boxBottom] =
+      layer.contentBox?.length === 4 ? layer.contentBox : [0, 0, 1, 1];
+    if (layer.flip) [boxLeft, boxRight] = [1 - boxRight, 1 - boxLeft];
+    if (layer.flipVertical) [boxTop, boxBottom] = [1 - boxBottom, 1 - boxTop];
+    left = Math.min(left, squareLeft + boxLeft * size);
+    top = Math.min(top, squareTop + boxTop * size);
+    right = Math.max(right, squareLeft + boxRight * size);
+    bottom = Math.max(bottom, squareTop + boxBottom * size);
   }
   return { left, top, width: right - left, height: bottom - top };
 }

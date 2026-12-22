@@ -108,10 +108,13 @@ const TOEIC_MAX = 990;
 const TICKS = [0, 250, 500, 750, 990];
 
 // How tall the section is, in screens, while it's pinned.
-const SCREENS = 4;
-// Where in the pinned scroll (0-1) each level takes over — an even share
-// each.
-const LEVEL_STARTS = [0, 0.25, 0.5, 0.75];
+const SCREENS = 2.6;
+// Where in the pinned scroll (0-1) each level takes over. Beginner only
+// holds briefly: it's already showing (its entrance plays as the section
+// scrolls into view), and a long pause on it before anything moved looked
+// stuck. The other three get an even share each — about half a screen of
+// scrolling apiece.
+const LEVEL_STARTS = [0, 0.1, 0.4, 0.7];
 
 // Decks, by level. The section pins while you scroll through it and the
 // level steps up as you go: the TOEIC ruler slides to that level's stretch

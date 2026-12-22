@@ -560,7 +560,7 @@ export default async function CourseHomePage({ params }: PageProps) {
             <SectionHeading icon={Sun} hue={HUES.tangerine} className="mb-4">
               {t("course_home.section_today", "Today")}
             </SectionHeading>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5">
+            <div className="grid grid-cols-1 gap-4 lg:gap-5 2xl:grid-cols-2">
               {/* LEARN — turns into a browse-decks prompt once the active
                   decks have nothing new left (or none are active), and is
                   locked once the free words are used up. */}
@@ -652,7 +652,7 @@ export default async function CourseHomePage({ params }: PageProps) {
               </div>
 
               {/* DAILY CHALLENGE */}
-              <div data-tour="challenge" className="grid lg:col-span-2">
+              <div data-tour="challenge" className="grid 2xl:col-span-2">
                 {challengesDone ? (
                   <div
                     aria-disabled="true"

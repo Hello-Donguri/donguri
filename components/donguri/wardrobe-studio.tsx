@@ -162,8 +162,8 @@ function quipText(quip: Quip, t: TFunction): string {
 type Trial = { item: AvatarItemView; kind: "reward" | "locked" };
 
 function toLayer(item: AvatarItemView): AvatarLayer {
-  const { id, slot, image, x, y, scale, flip, flipVertical, stackOrder } = item;
-  return { id, slot, image, x, y, scale, flip, flipVertical, stackOrder };
+  const { id, slot, image, x, y, scale, flip, flipVertical, stackOrder, contentBox } = item;
+  return { id, slot, image, x, y, scale, flip, flipVertical, stackOrder, contentBox };
 }
 
 // The outfit with `item` swapped in for whatever it would replace.

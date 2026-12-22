@@ -86,11 +86,14 @@ function FeatureChip({ feature }: { feature: Feature }) {
     <span
       className={cn(
         "block h-full w-full rounded-2xl border px-3 py-2.5 text-sm font-semibold text-sumi",
+        // Wide desktops: six squares in a row — the sticker on top, the
+        // words centred under it.
+        "xl:flex xl:aspect-square xl:flex-col xl:items-center xl:justify-center xl:px-4 xl:text-center xl:text-balance",
         LEVEL_STYLE.seed.tile,
       )}
     >
       <span
-        className="sticker float-left mt-0.5 mr-2.5 mb-1 flex h-8 w-8 -rotate-6 items-center justify-center rounded-xl"
+        className="sticker float-left mt-0.5 mr-2.5 mb-1 flex h-8 w-8 -rotate-6 items-center justify-center rounded-xl xl:float-none xl:m-0 xl:mb-3 xl:h-12 xl:w-12 xl:rounded-2xl [&_svg]:xl:h-6 [&_svg]:xl:w-6"
         style={hueVars(feature.sticker)}
       >
         <Icon aria-hidden className="h-4 w-4" strokeWidth={2.25} />
@@ -295,8 +298,11 @@ export function Hero({ t }: { t: TFunction }) {
 
           {/* Donguri at the iPad, with one sticker slapped on its corner —
             free to start, like the button — and the features as quiet
-            cards in a 2-column grid under it. */}
-          <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-6 lg:max-w-none">
+            cards in a 2-column grid under it. On wide screens this wrapper
+            steps aside (`contents`): the iPad takes the right column and
+            "Why learn with Donguri?" gets a full-width row of its own
+            under both, three cards across. */}
+          <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-6 lg:contents">
             <div className="relative w-full">
               <Image
                 src="/images/hero2.webp"
@@ -318,10 +324,10 @@ export function Hero({ t }: { t: TFunction }) {
                 </span>
               </span>
             </div>
-            <Text variant="display" className="mt-3 text-balance text-center">
+            <Text variant="display" className="mt-3 text-balance text-center lg:col-span-2 lg:mt-10">
               {t("home.hero.why_donguri", "Why Learn with Donguri?")}
             </Text>
-            <ul className="grid w-full grid-cols-2 gap-2">
+            <ul className="grid w-full grid-cols-2 gap-2 lg:col-span-2 lg:-mt-4 lg:grid-cols-3 lg:gap-3 xl:grid-cols-6">
               {features.map((feature) => (
                 <li key={feature.title}>
                   <FeatureChip feature={feature} />
@@ -345,7 +351,7 @@ export function Hero({ t }: { t: TFunction }) {
           className="profile-bob absolute bottom-full left-4 h-32 w-auto translate-y-[34%] sm:left-10 sm:h-40"
         /> */}
         {/* <Image
-          src="/images/charles.webp"
+          src="/images/charles-profile.svg"
           alt=""
           width={1254}
           height={1254}

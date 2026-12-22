@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1254 1254">
+  <title>Charles the duck — profile portrait</title>
+  <desc>A flat-colour vector portrait of Charles wearing his orange hat and rectangular glasses, on a transparent background.</desc>
+  <g stroke="#551b06" stroke-width="23" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Hat behind the head -->
+    <path fill="#dc671d" d="M425 422C381 389 391 303 454 263C497 178 581 141 682 151C789 158 895 225 945 330C991 367 1024 447 988 513C973 542 949 563 918 579L425 422Z"/>
+    <path fill="#e36b1d" d="M684 106C683 74 711 58 740 67C793 83 859 109 913 129C942 140 947 157 933 184C916 212 884 215 846 203L728 160C700 149 684 132 684 106Z"/>
+    <path fill="none" d="M455 263C597 221 821 262 946 330M407 325C568 273 850 344 988 474"/>
+    <!-- Continuous head, neck and torso -->
+    <path fill="#a2ad55" stroke="none" d="M196 1280C202 1156 266 1079 387 1026C417 929 424 850 415 779C390 677 376 583 392 501C405 436 431 398 465 389C557 365 766 402 895 522C932 591 922 681 882 779C858 856 865 949 889 1026C1025 1090 1052 1180 1064 1280Z"/>
+    <!-- Chest and collar -->
+    <path fill="#a34927" stroke="none" d="M196 1280C202 1156 266 1079 387 1026L405 995C537 1060 732 1068 875 994L889 1026C1025 1090 1052 1180 1064 1280Z"/>
+    <path fill="#fff2d6" stroke="none" d="M410 960C531 1007 728 1015 868 958L883 1008C751 1064 539 1067 394 1007Z"/>
+    <!-- Wings -->
+    <path fill="#fff2d6" d="M196 1280C203 1167 255 1100 362 1056C313 1101 293 1199 312 1280"/>
+    <path fill="#fff2d6" d="M848 1280C846 1175 892 1101 952 1077C1005 1113 1047 1184 1064 1280"/>
+    <!-- Main continuous contour -->
+    <path fill="none" d="M196 1280C202 1156 266 1079 387 1026C417 929 424 850 415 779C390 677 376 583 392 501C405 436 431 398 465 389C557 365 766 402 895 522C932 591 922 681 882 779C858 856 865 949 889 1026C1025 1090 1052 1180 1064 1280"/>
+    <!-- Bill -->
+    <path fill="#ffb932" d="M494 572C449 581 403 606 331 611C283 613 229 596 189 612C155 625 145 656 164 683C221 750 403 786 540 766C607 756 649 724 648 679C647 637 599 612 548 600C532 583 514 571 494 572Z"/>
+    <path fill="none" stroke-width="15" d="M280 682C355 704 467 710 573 690"/>
+    <!-- Cheek and eyeglasses -->
+    <ellipse cx="730" cy="657" rx="56" ry="54" fill="#ffaead" stroke="none"/>
+    <g fill="none" stroke-width="16">
+      <path d="M340 529L351 529M489 521C512 513 524 516 541 523M672 550L816 568"/>
+      <path d="M370 492Q359 492 355 508L352 558Q351 582 372 585L458 591Q479 591 483 570L488 522Q490 503 471 500Z"/>
+      <path d="M559 506L647 515Q671 518 671 540L666 588Q664 613 642 611L552 603Q533 601 535 581L540 529Q542 507 559 506Z"/>
+    </g>
+    <g fill="#461500" stroke="none">
+      <circle cx="441" cy="548" r="25"/>
+      <circle cx="586" cy="560" r="25"/>
+    </g>
+  </g>
+</svg>

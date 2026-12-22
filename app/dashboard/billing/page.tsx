@@ -289,7 +289,7 @@ export default async function BillingPage({ searchParams }: PageProps) {
 
               {/* Charles peeks up from the bottom corner of the band. */}
               <Image
-                src="/images/charles.webp"
+                src="/images/charles-profile.svg"
                 alt=""
                 width={1254}
                 height={1254}

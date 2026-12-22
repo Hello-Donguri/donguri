@@ -69,6 +69,10 @@ export type AvatarLayer = {
   flip?: boolean;
   flipVertical?: boolean;
   stackOrder?: number;
+  // Where the picture has something drawn, as [left, top, right, bottom]
+  // fractions of its square (see lib/avatar-content-box.ts) — missing or
+  // empty: the whole square.
+  contentBox?: number[];
 };
 
 // Everything a Donguri is wearing, in drawing order (see sortOutfit) —

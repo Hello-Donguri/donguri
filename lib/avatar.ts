@@ -57,6 +57,7 @@ export type AvatarItemRow = {
   flip: boolean;
   flipVertical: boolean;
   stackOrder: number;
+  contentBox: number[];
   active: boolean;
 };
 
@@ -78,6 +79,7 @@ function toLayer(item: AvatarItemRow): AvatarLayer {
     flip: item.flip,
     flipVertical: item.flipVertical,
     stackOrder: item.stackOrder,
+    contentBox: item.contentBox,
   };
 }
 
@@ -101,6 +103,7 @@ export async function getAvatarItems(): Promise<AvatarItemRow[]> {
       flip: true,
       flipVertical: true,
       stackOrder: true,
+      contentBox: true,
       active: true,
     },
   });

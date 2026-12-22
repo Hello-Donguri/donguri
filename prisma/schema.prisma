@@ -639,6 +639,9 @@ model AvatarItem {
   // 0 or more: drawn over Donguri; below 0: behind it. Higher on top (see
   // section 78 of supabase/schema.sql).
   stackOrder   Int              @default(0) @map("stack_order")
+  // Where the picture has something drawn: [left, top, right, bottom] as
+  // fractions of its square — empty when not measured (section 87).
+  contentBox   Float[]          @default([]) @map("content_box")
   active       Boolean          @default(true)
   createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime         @default(now()) @map("updated_at") @db.Timestamptz(6)
