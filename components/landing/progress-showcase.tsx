@@ -214,6 +214,7 @@ export function ProgressShowcase({ labels }: { labels: ProgressLabels }) {
               />
               <div className="rounded-3xl border border-card-border bg-washi p-4 shadow-lg sm:p-5 [&>section]:mt-0">
                 <LeaderboardList
+                  heading
                   entries={leaderboard(labels.you)}
                   selfTotalXp={null}
                   emptyMessage=""

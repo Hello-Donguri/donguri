@@ -3,11 +3,34 @@ import { useId, type SVGProps } from "react";
 type DonguriAcornProps = SVGProps<SVGSVGElement> & {
   /** Optional accessible name. Omit when the image is purely decorative. */
   title?: string;
+  /**
+   * Just his left paw, in the same place — laid over whatever he's peeking
+   * round (see AuthCard), so the paw grips its edge while the rest of him
+   * stays behind it.
+   */
+  pawOnly?: boolean;
 };
 
+const PAW_PATH = "M40 457C19 457 5 478 5 502C5 532 31 553 71 559M40 457C63 458 84 476 101 497";
+
 /** Scalable, transparent-background trace of the supplied acorn character. */
-export function DonguriAcorn({ title, ...props }: DonguriAcornProps) {
+export function DonguriAcorn({ title, pawOnly = false, ...props }: DonguriAcornProps) {
   const titleId = useId();
+
+  if (pawOnly) {
+    return (
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 434 834" width={434} height={834} fill="none" aria-hidden {...props}>
+        <path
+          d={PAW_PATH}
+          fill="#FEEAC8"
+          stroke="#3B2415"
+          strokeWidth={10}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
 
   return (
     <svg
@@ -113,7 +136,7 @@ export function DonguriAcorn({ title, ...props }: DonguriAcornProps) {
         fill="#3B2415"
       />
       <path
-        d="M40 457C19 457 5 478 5 502C5 532 31 553 71 559M40 457C63 458 84 476 101 497"
+        d={PAW_PATH}
         fill="#FEEAC8"
         stroke="#3B2415"
         strokeWidth={10}

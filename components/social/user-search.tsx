@@ -9,6 +9,7 @@ import { DonguriAvatar } from "@/components/icons/DonguriAvatar";
 import { FollowButton } from "@/components/social/follow-button";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { Text } from "@/components/ui/text";
+import { HUES, hueVars } from "@/components/ui/hue";
 
 const DEBOUNCE_MS = 250;
 
@@ -55,8 +56,10 @@ export function UserSearch() {
 
   return (
     <div>
-      <div className="relative">
-        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-sumi-soft" />
+      {/* In the sticker style (components/ui/hue.ts): an ocean-blue rim with
+          a hard offset shadow, like the header's chips. */}
+      <div className="relative" style={hueVars(HUES.oceanBlue)}>
+        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-(--sticker-ink) dark:text-(--sticker)" strokeWidth={2.5} />
         <input
           type="search"
           value={query}
@@ -64,7 +67,7 @@ export function UserSearch() {
           placeholder={t("user_search.placeholder", "Find friends by username or email")}
           aria-label={t("user_search.label", "Find people to follow")}
           autoComplete="off"
-          className="h-10 w-full rounded-full border border-sumi/15 bg-washi pr-10 pl-10 text-sm text-sumi outline-none transition focus:border-ai/50 [&::-webkit-search-cancel-button]:hidden"
+          className="h-10 w-full rounded-full border-2 border-(--sticker-line-strong) bg-raised pr-10 pl-10 text-sm font-semibold text-sumi shadow-[2px_3px_0_0_var(--sticker-line-strong)] outline-none transition placeholder:font-normal placeholder:text-sumi-soft focus:border-(--sticker) focus:shadow-[2px_3px_0_0_var(--sticker)] [&::-webkit-search-cancel-button]:hidden"
         />
         <span className="absolute top-1/2 right-3 -translate-y-1/2">
           {loading ? (
@@ -85,7 +88,10 @@ export function UserSearch() {
       </div>
 
       {results && (
-        <div className="mt-2 rounded-2xl border border-card-border bg-washi p-1.5">
+        <div
+          style={hueVars(HUES.oceanBlue)}
+          className="mt-2 rounded-2xl border-2 border-(--sticker-line) bg-raised p-1.5 shadow-[3px_4px_0_0_var(--sticker-line)]"
+        >
           {results.length === 0 ? (
             <Text variant="small" className="px-3 py-4 text-center">
               {t("user_search.none", "No one found — check the spelling, or try their email.")}
@@ -93,8 +99,8 @@ export function UserSearch() {
           ) : (
             <ul aria-live="polite">
               {results.map((person) => (
-                <li key={person.id} className="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-washi-soft">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-raised">
+                <li key={person.id} className="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-(--sticker-wash)">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-(--sticker-wash)">
                     <DonguriAvatar outfit={person.outfit} className="h-7 w-7" />
                   </span>
                   <div className="min-w-0 flex-1">

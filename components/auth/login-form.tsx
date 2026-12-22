@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { Text } from "@/components/ui/text";
 import { translateAuthMessage } from "@/lib/i18n/auth-messages";
+import { TextLink } from "@/components/ui/text-link";
 
 export function LoginForm() {
   const t = useTranslations();
@@ -42,9 +43,9 @@ export function LoginForm() {
         errors={state?.errors?.password}
       />
       <div className="-mt-1 text-right text-sm">
-        <a href="/forgot-password" className="text-ai hover:text-ai-dark">
+        <TextLink href="/forgot-password">
           {t("auth.forgot_password_link", "Forgot password?")}
-        </a>
+        </TextLink>
       </div>
       {state?.message && (
         <Text variant="small" tone="danger">

@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { Check, ListPlus, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { addLessonToReviewQueue } from "@/lib/actions/lessons";
 import type { LessonQueueStatus } from "@/lib/dal";
 import { Text } from "@/components/ui/text";
+import { TextLink } from "@/components/ui/text-link";
 
 // The public lesson page's call to action: add the word to the learner's
 // review queue, or — already there — a disabled note saying so. Visitors
@@ -70,9 +70,9 @@ export function AddToReviewButton({
       {problem === "limit_reached" && (
         <Text variant="small" className="text-center">
           {t("public_lesson.limit_reached", "You've reached your free word limit.")}{" "}
-          <Link href="/dashboard/billing" className="font-semibold text-ai underline-offset-2 hover:underline">
+          <TextLink href="/dashboard/billing">
             {t("public_lesson.become_member", "Become a member")}
-          </Link>
+          </TextLink>
         </Text>
       )}
       {problem === "error" && (

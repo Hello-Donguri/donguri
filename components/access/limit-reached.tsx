@@ -1,10 +1,10 @@
 import Image from "next/image";
-import Link from "next/link";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FREE_GRAMMAR_LIMIT, FREE_VOCAB_LIMIT, GUEST_ITEM_LIMIT, type Allowance } from "@/lib/access";
 import type { TFunction } from "@/lib/i18n/translate";
 import { Text } from "@/components/ui/text";
+import { TextLink } from "@/components/ui/text-link";
 
 // Shown in place of the learn session when someone's free allowance has
 // run out but there's more to learn (see getLearnQueueForCourse). A guest
@@ -95,9 +95,9 @@ export function LimitReached({
       {isGuest && (
         <Text variant="small" className="mt-5">
           {t("limit.have_account", "Already have an account?")}{" "}
-          <Link href="/login" className="font-semibold text-ai-dark underline-offset-2 hover:underline">
+          <TextLink href="/login">
             {t("nav.log_in", "Log in")}
-          </Link>
+          </TextLink>
         </Text>
       )}
     </div>

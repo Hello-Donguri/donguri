@@ -1,10 +1,10 @@
 import Image from "next/image";
-import Link from "next/link";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getTranslator } from "@/lib/i18n/server";
 import { FREE_GRAMMAR_LIMIT, FREE_VOCAB_LIMIT } from "@/lib/access";
 import { Text } from "@/components/ui/text";
+import { TextLink } from "@/components/ui/text-link";
 
 // Over the course page once a guest has learnt the starter words (see
 // lib/access.ts): to carry on they have to sign up, or log in — there's
@@ -57,9 +57,9 @@ export async function GuestLimitModal() {
         </Button>
         <Text variant="caption" className="mt-4">
           {t("limit.have_account", "Already have an account?")}{" "}
-          <Link href="/login" className="font-semibold text-ai-dark underline-offset-2 hover:underline">
+          <TextLink href="/login">
             {t("nav.log_in", "Log in")}
-          </Link>
+          </TextLink>
         </Text>
       </div>
     </div>

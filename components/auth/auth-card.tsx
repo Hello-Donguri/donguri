@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { LanguageSelector } from "@/components/i18n/language-selector";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
@@ -7,6 +6,7 @@ import PeeringDonguriAcorn from "@/components/auth/peering-donguri";
 import { Text } from "@/components/ui/text";
 import { HUES, hueVars } from "@/components/ui/hue";
 import { cn } from "@/lib/utils";
+import { TextLink } from "@/components/ui/text-link";
 
 type AuthCardProps = {
   title: string;
@@ -38,44 +38,41 @@ export function AuthCard({
         <Logo />
         <LanguageSelector />
       </div>
-      <div
-        style={hueVars(HUES.goldenOchre)}
-        className={cn(
-          "w-full rounded-4xl border-2 border-(--sticker-line) bg-raised p-5 shadow-[4px_6px_0_0_var(--sticker-line)] sm:p-8",
-          wide ? "max-w-lg" : "max-w-sm",
-        )}
-      >
-        <PageTitle className="font-black max-sm:text-xl">{title}</PageTitle>
-        {/* On a phone the sign-up steps say it themselves — the room goes
+      <div className={cn("relative w-full", wide ? "max-w-lg" : "max-w-sm")}>
+        {/* Donguri peeking out from behind the card — drawn before it, so
+            the card covers him, with his flat cut-off side (9px into the
+            drawing) at the outer edge of the card's 4px shadow, so he looks
+            round its edge. His paw is drawn again over the card, below.
+            Decorative: w-auto shrinks his box to the drawing (the SVG's own
+            width is 434). Not on phones or small tablets, where he'd be
+            half off the screen. */}
+        <PeeringDonguriAcorn
+          aria-hidden
+          className="pointer-events-none absolute top-28 left-[calc(100%-5px)] h-52 w-auto max-md:hidden"
+        />
+        <div
+          style={hueVars(HUES.goldenOchre)}
+          className="relative w-full rounded-4xl border-2 border-(--sticker-line) bg-raised p-5 shadow-[4px_6px_0_0_color-mix(in_srgb,var(--sticker)_35%,var(--washi))] sm:p-8"
+        >
+          <PageTitle className="font-black max-sm:text-xl">{title}</PageTitle>
+          {/* On a phone the sign-up steps say it themselves — the room goes
             to the form, so each step fits on one screen. */}
-        <PageSubtitle className={cn("text-sm", wide && "max-sm:hidden")}>
-          {subtitle}
-        </PageSubtitle>
-        <div className="relative mt-3 sm:mt-6">
-          {/* <img
-            src="/images/donguri-peering.webp"
-            alt="Coming Soon"
-            className="absolute h-52 -right-33"
-          /> 
-          <*/}
-          {/* Decorative, and it overlaps the first buttons: w-auto shrinks
-              its box to the drawing (the SVG's own width is 434), and
-              pointer-events-none lets clicks through to what's under it. */}
-          {/* Not on phones or small tablets, where it would sit half off the screen behind the card. */}
-          <PeeringDonguriAcorn className="pointer-events-none absolute h-52 w-auto -right-33 max-md:hidden" />
-
-          {children}
+          <PageSubtitle className={cn("text-sm", wide && "max-sm:hidden")}>
+            {subtitle}
+          </PageSubtitle>
+          <div className="relative mt-3 sm:mt-6">{children}</div>
         </div>
+        {/* His paw, drawn again after the card so it's over its edge —
+            gripping it — while the rest of him stays behind. */}
+        <PeeringDonguriAcorn
+          pawOnly
+          className="pointer-events-none absolute top-28 left-[calc(100%-5px)] h-52 w-auto max-md:hidden"
+        />
       </div>
       {footer && (
         <Text variant="small" className="mt-6">
           {footer.text}{" "}
-          <Link
-            href={footer.href}
-            className="font-medium text-ai hover:text-ai-dark"
-          >
-            {footer.linkText}
-          </Link>
+          <TextLink href={footer.href}>{footer.linkText}</TextLink>
         </Text>
       )}
     </div>
