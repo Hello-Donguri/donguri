@@ -5,6 +5,7 @@ import { CompletedStamp } from "@/components/vocab/completed-stamp";
 import type { TFunction } from "@/lib/i18n/translate";
 import type { LanguageDeckSummary } from "@/lib/definitions";
 import { Text } from "@/components/ui/text";
+import { plainTerm } from "@/lib/grammar-marks";
 
 type DeckPreviewProps = {
   deck: LanguageDeckSummary;
@@ -126,7 +127,7 @@ export function DeckPreview({
                     screen — a long translation used to make the page
                     scroll sideways. */}
                 <span className="min-w-0 break-words text-sumi">
-                  {word.term}
+                  {plainTerm(word.term)}
                   {word.romanization && (
                     <span className="text-sumi-soft">
                       {" ("}

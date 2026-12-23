@@ -47,6 +47,7 @@ import {
   NATIVE_LANGUAGES,
   SPELLING_PREFERENCES,
   TOEIC_LEVELS,
+  STUDY_TIMES,
   TOEIC_LEVEL_DECK_LEVEL,
   WORD_TYPES,
   parseCourseLevel,
@@ -54,6 +55,7 @@ import {
   type NativeLanguage,
   type SpellingPreference,
   type ToeicLevel,
+  type StudyTime,
 } from "@/lib/definitions";
 import {
   addDays,
@@ -77,7 +79,7 @@ import {
   romanizeFromExamples,
   type ClozeMatch,
 } from "@/lib/cloze";
-import { blankInputs, fillInputs, inputAnswers, stripGrammarMarks } from "@/lib/grammar-marks";
+import { blankInputs, fillInputs, inputAnswers, plainTerm, stripGrammarMarks } from "@/lib/grammar-marks";
 import { orderLearnCandidates } from "@/lib/learn-order";
 import { isLatinTypeable } from "@/lib/language";
 import { RELEASED_DECK, testDeckFilter } from "@/lib/deck-visibility";
@@ -170,6 +172,7 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
       learningReason: true,
       learningReasons: true,
       toeicLevel: true,
+      studyTimes: true,
       tourSeenAt: true,
       emailOvertaken: true,
       emailFollowed: true,
@@ -213,6 +216,7 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
       : [profile.learningReason]
     ).filter(isLearningReason),
     toeic_level: isToeicLevel(profile.toeicLevel) ? profile.toeicLevel : null,
+    study_times: profile.studyTimes.filter(isStudyTime),
     tour_seen: profile.tourSeenAt !== null,
     email_overtaken: profile.emailOvertaken,
     email_followed: profile.emailFollowed,
@@ -254,6 +258,10 @@ function isLearningReason(value: string | null): value is LearningReason {
 
 function isToeicLevel(value: string | null): value is ToeicLevel {
   return value !== null && (TOEIC_LEVELS as readonly string[]).includes(value);
+}
+
+function isStudyTime(value: string): value is StudyTime {
+  return (STUDY_TIMES as readonly string[]).includes(value);
 }
 
 function isNativeLanguage(value: string | null): value is NativeLanguage {
@@ -634,7 +642,7 @@ async function toRecordingItems(words: RecordingWordRow[], targetLanguage: strin
       target: "example" as const,
       id: example.id,
       text: englishIsTarget ? example.en : example.ja,
-      context: `${word.term} — ${englishIsTarget ? example.ja : example.en}`,
+      context: `${plainTerm(word.term)} — ${englishIsTarget ? example.ja : example.en}`,
       audio: { female: url(example.audioFemaleKey), male: url(example.audioMaleKey) },
       recordedBy: by(example.audioFemaleKey, example.audioMaleKey),
     })),
@@ -3140,7 +3148,7 @@ function buildMultipleChoiceQuestion(
   // matching it to an option's picture would give the answer away.
   const toOption = (candidate: QuestionWord): QuizOption =>
     showingTerm
-      ? { text: candidate.term, romanization: candidate.romanization, audio: wordAudio(candidate) }
+      ? { text: plainTerm(candidate.term), romanization: candidate.romanization, audio: wordAudio(candidate) }
       : { text: candidate.translation, romanization: null, audio: null };
 
   // The same word can sit in more than one deck (食 "eat" in Actions and
@@ -3202,7 +3210,7 @@ function buildMultipleChoiceQuestion(
     wordId: word.id,
     path: word.path,
     direction,
-    prompt: direction === "term-to-translation" ? word.term : word.translation,
+    prompt: direction === "term-to-translation" ? plainTerm(word.term) : word.translation,
     promptRomanization:
       direction === "term-to-translation" ? word.romanization : null,
     targetLanguage: course.targetLanguage,
@@ -3423,7 +3431,7 @@ function buildTypedQuestion(
     wordId: word.id,
     path: word.path,
     direction,
-    prompt: direction === "term-to-translation" ? word.term : word.translation,
+    prompt: direction === "term-to-translation" ? plainTerm(word.term) : word.translation,
     promptRomanization:
       direction === "term-to-translation" ? word.romanization : null,
     answerRomanized,

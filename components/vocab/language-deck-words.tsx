@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { LanguageDeckWordSummary } from "@/lib/definitions";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { Jyutping } from "@/components/vocab/jyutping";
+import { plainTerm } from "@/lib/grammar-marks";
 
 export function LanguageDeckWords({ words }: { words: LanguageDeckWordSummary[] }) {
   const t = useTranslations();
@@ -33,7 +34,7 @@ export function LanguageDeckWords({ words }: { words: LanguageDeckWordSummary[] 
               key={word.id}
               className="rounded-full bg-matcha-soft px-3 py-1 text-sm text-matcha-dark"
             >
-              {word.term}
+              {plainTerm(word.term)}
               {word.romanization && (
                 <span className="opacity-70">
                   {" ("}

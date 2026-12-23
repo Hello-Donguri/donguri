@@ -8,6 +8,10 @@ import {
   type LearningReason,
   NATIVE_LANGUAGES,
   SPELLING_PREFERENCES,
+  STUDY_TIMES,
+  TOEIC_LEVELS,
+  type StudyTime,
+  type ToeicLevel,
   type NativeLanguage,
   type SpellingPreference,
   UpdateNameFormSchema,
@@ -103,6 +107,7 @@ export async function setNativeLanguage(language: NativeLanguage): Promise<void>
     data: { nativeLanguage: language },
   });
   revalidatePath("/dashboard/settings");
+  revalidatePath("/dashboard/profile");
 }
 
 // UK or US spelling — from account settings, or the one-off prompt for
@@ -135,6 +140,39 @@ export async function setLearningReasons(reasons: LearningReason[]): Promise<voi
   await prisma.profile.update({
     where: { id: user.id },
     data: { learningReasons: unique, learningReason: unique[0] },
+  });
+  revalidatePath("/dashboard/profile");
+}
+
+// The profile page's English level — the one asked on sign-up. Only
+// what's stored changes: their decks stay as they are (the level picks the
+// first deck of a course they join after this — see getDefaultDeck).
+export async function setToeicLevel(level: ToeicLevel): Promise<void> {
+  const user = await requireUser();
+  if (!(TOEIC_LEVELS as readonly string[]).includes(level)) {
+    throw new Error("Unknown level.");
+  }
+
+  await prisma.profile.update({
+    where: { id: user.id },
+    data: { toeicLevel: level },
+  });
+  revalidatePath("/dashboard/profile");
+}
+
+// The profile page's "when do you study?" picker — as many as apply, but
+// at least one; `studyTime` keeps the first (see section 85 of
+// supabase/schema.sql).
+export async function setStudyTimes(times: StudyTime[]): Promise<void> {
+  const user = await requireUser();
+  const unique = [...new Set(times)];
+  if (unique.length === 0 || !unique.every((time) => (STUDY_TIMES as readonly string[]).includes(time))) {
+    throw new Error("Choose at least one known time.");
+  }
+
+  await prisma.profile.update({
+    where: { id: user.id },
+    data: { studyTimes: unique, studyTime: unique[0] },
   });
   revalidatePath("/dashboard/profile");
 }

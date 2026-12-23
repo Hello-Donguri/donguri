@@ -11,6 +11,7 @@ import { WordImage } from "@/components/ui/word-image";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { Text } from "@/components/ui/text";
+import { plainTerm } from "@/lib/grammar-marks";
 
 type LearnCompleteProps = {
   words: RevealWord[];
@@ -242,7 +243,7 @@ function WordTile({
 
   const initialLetter = (
     <span className="flex h-full w-full items-center justify-center font-nunito text-4xl font-bold text-ai-dark">
-      {word.term.charAt(0)}
+      {plainTerm(word.term).charAt(0)}
     </span>
   );
 
@@ -251,11 +252,11 @@ function WordTile({
       type="button"
       onClick={() => {
         if (recording) play(recording);
-        else speak(word.term, word.targetLanguage);
+        else speak(plainTerm(word.term), word.targetLanguage);
         countListen(word.id, !recording ? "speech" : recording === word.audio?.female ? "female" : "male");
       }}
       disabled={speaking || (recording !== null && playing === recording)}
-      aria-label={t("session_ui.listen_to", "Listen to {{text}}", { text: word.term })}
+      aria-label={t("session_ui.listen_to", "Listen to {{text}}", { text: plainTerm(word.term) })}
       initial={animate ? { opacity: 0, y: 16, scale: 0.94 } : false}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.35, delay, ease: "easeOut" }}
@@ -268,7 +269,7 @@ function WordTile({
       <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-ai-soft/60">
         {isGrammar ? (
           <span className="flex h-full w-full items-center justify-center px-3 font-nunito text-xl font-bold leading-tight text-matcha-dark">
-            {word.term}
+            {plainTerm(word.term)}
           </span>
         ) : (
           <WordImage
@@ -292,7 +293,7 @@ function WordTile({
       </div>
 
       <span className="mt-2 block truncate px-1 font-nunito text-lg font-bold text-sumi">
-        {isGrammar ? word.translation : word.term}
+        {isGrammar ? word.translation : plainTerm(word.term)}
       </span>
       {!isGrammar && (
         <span className="mb-1 block truncate px-1 text-xs text-sumi-soft">{word.translation}</span>

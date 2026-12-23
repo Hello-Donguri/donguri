@@ -1,5 +1,6 @@
 import "server-only";
 
+import { plainTerm } from "@/lib/grammar-marks";
 import OpenAI, { toFile } from "openai";
 import sharp from "sharp";
 import { prisma } from "@/lib/prisma";
@@ -114,7 +115,7 @@ export async function wordAndCharacters(
   });
   if (!word) throw new Error("Word not found.");
   const { targetLanguage } = word.languageDeck.course;
-  const english = targetLanguage === "en" ? word.term : word.translation;
+  const english = targetLanguage === "en" ? plainTerm(word.term) : word.translation;
   const characters = WORD_IMAGE_CHARACTERS.filter((character) =>
     characterIds.includes(character.id),
   );

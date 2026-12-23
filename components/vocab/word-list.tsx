@@ -12,6 +12,7 @@ import { LessonButton } from "@/components/vocab/word-lesson";
 import { Jyutping } from "@/components/vocab/jyutping";
 import { cn } from "@/lib/utils";
 import { Text } from "@/components/ui/text";
+import { plainTerm } from "@/lib/grammar-marks";
 
 // On the flagged list, past this many words a search box helps find one.
 // The learnt list always has its toolbar.
@@ -78,7 +79,7 @@ export function WordList(props: WordListProps) {
     .filter(
       (word) =>
         !needle ||
-        word.term.toLowerCase().includes(needle) ||
+        plainTerm(word.term).toLowerCase().includes(needle) ||
         word.translation.toLowerCase().includes(needle) ||
         (word.romanization?.toLowerCase().includes(needle) ?? false),
     );
@@ -242,7 +243,7 @@ function WordCard({
         </span>
 
         <span className="mt-1.5 block max-w-full truncate font-nunito text-xl font-extrabold leading-tight text-sumi">
-          {word.term}
+          {plainTerm(word.term)}
         </span>
         {word.romanization && (
           <span className="mt-0.5 block max-w-full truncate text-sm">
@@ -282,8 +283,8 @@ function WordCard({
         aria-pressed={flagged}
         aria-label={
           flagged
-            ? t("flag.unflag", "Remove flag from {{term}}", { term: word.term })
-            : t("flag.flag_term", "Flag {{term}} for later", { term: word.term })
+            ? t("flag.unflag", "Remove flag from {{term}}", { term: plainTerm(word.term) })
+            : t("flag.flag_term", "Flag {{term}} for later", { term: plainTerm(word.term) })
         }
         title={flagged ? t("flag.unflag_short", "Remove flag") : t("flag.flag", "Flag for later")}
         className={cn(

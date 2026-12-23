@@ -16,7 +16,9 @@ import {
 import { withStarMark } from "@/lib/star-mark";
 import { WordImage } from "@/components/ui/word-image";
 import { HintText } from "@/components/vocab/hint-text";
-import { fillInputs, grammarSegments, hasGrammarMarks, inputAnswers, stripGrammarMarks } from "@/lib/grammar-marks";
+import { fillInputs, grammarSegments, hasGrammarMarks, inputAnswers, plainTerm, stripGrammarMarks } from "@/lib/grammar-marks";
+import { parsePattern } from "@/lib/grammar-pattern";
+import { PatternChart } from "@/components/vocab/pattern-chart";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { useDevMode } from "@/components/dashboard/dev-mode-context";
 import { groupFormsByType, type FormGroup, type FormKind } from "@/lib/word-form-groups";
@@ -286,7 +288,7 @@ export const WordLesson = ({
             isGrammar ? "text-4xl sm:text-5xl" : "text-6xl sm:text-7xl",
           )}
         >
-          {word.term}
+          {plainTerm(word.term)}
         </Text>
       )}
 
@@ -302,7 +304,7 @@ export const WordLesson = ({
           {/* The recordings say the word itself, whatever listenText falls
               back to for a grammar pattern. */}
           <ListenButton
-            text={listenText ?? word.term}
+            text={listenText ?? plainTerm(word.term)}
             language={word.targetLanguage}
             audio={listenAudio}
             wordId={word.id}
@@ -500,13 +502,13 @@ function VocabLesson({
           then, set off by a short rule, the meaning. */}
       <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-5 text-center">
         <div className="flex flex-col items-center gap-3">
-          <ListenButton text={word.term} language={word.targetLanguage} audio={word.audio} wordId={word.id} />
+          <ListenButton text={plainTerm(word.term)} language={word.targetLanguage} audio={word.audio} wordId={word.id} />
           {/* The picture beside the word, wrapping above it if the word is
               too long to share the line. */}
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
             {wordImage}
             <Text variant="display" as="p" className="text-7xl leading-none sm:text-8xl">
-              {word.term}
+              {plainTerm(word.term)}
             </Text>
           </div>
           {word.romanization && (
@@ -576,101 +578,6 @@ function VocabLesson({
     </div>
   );
 }
-
-// The words in a grammar pattern that stand for something the learner
-// fills in ("noun", "base verb", "X") rather than words they actually say.
-const PLACEHOLDER_WORDS = new Set([
-  "noun",
-  "verb",
-  "adjective",
-  "adverb",
-  "subject",
-  "object",
-  "number",
-  "classifier",
-  "base",
-  "singular",
-  "plural",
-  "x",
-  "y",
-]);
-
-type PatternSlot = { alternatives: string[]; placeholder: boolean };
-
-// "There is / There are + noun" → two slots, the first with two
-// alternatives. Only for patterns built with " + " — anything else ("X 係
-// Y") stays as plain text. A trailing "...?" (question patterns) comes back
-// as `ending` to show after the last slot.
-function parsePattern(term: string): { slots: PatternSlot[]; ending: string } | null {
-  if (!term.includes(" + ")) return null;
-
-  let body = term.trim();
-  let ending = "";
-  if (body.endsWith("?")) {
-    ending = "?";
-    body = body.slice(0, -1);
-  }
-  body = body.replace(/\.{3}$/, "").trim();
-
-  const slots = body.split(/\s+\+\s+/).map((slot) => {
-    const alternatives = slot.split(/\s*\/\s*/).filter(Boolean);
-    // Placeholder only if nothing's left once its placeholder words are
-    // taken out — "X 想" still has 想 to say, so it's a word slot.
-    const placeholder = alternatives.every((alternative) => {
-      let sawPlaceholder = false;
-      const rest = alternative.toLowerCase().replace(/[a-z]+/g, (word) => {
-        if (!PLACEHOLDER_WORDS.has(word)) return word;
-        sawPlaceholder = true;
-        return "";
-      });
-      return sawPlaceholder && rest.replace(/[\s-]/g, "") === "";
-    });
-    return { alternatives, placeholder };
-  });
-
-  return slots.length > 1 ? { slots, ending } : null;
-}
-
-// A grammar pattern drawn as a chart: each slot a box, alternatives stacked
-// inside it, "+" between. Words the learner says sit in solid green boxes;
-// the parts they fill in ("noun") in dashed ones. The pattern as written is
-// kept for screen readers.
-const PatternChart = ({ term }: { term: string }) => {
-  const pattern = parsePattern(term);
-  if (!pattern) return null;
-
-  return (
-    <>
-      <Text variant="body" tone="inherit" className="sr-only">{term}</Text>
-      <div
-        aria-hidden
-        className="flex flex-wrap items-center justify-center gap-x-2 gap-y-3 sm:gap-x-3"
-      >
-        {pattern.slots.map((slot, index) => (
-          <div key={index} className="flex items-center gap-x-2 sm:gap-x-3">
-            {index > 0 && <span className="text-3xl font-bold text-sumi-soft">+</span>}
-            <div
-              className={`flex flex-col divide-y rounded-2xl border-2 text-2xl font-bold sm:text-3xl ${
-                slot.placeholder
-                  ? "divide-dashed divide-sumi/15 border-dashed border-sumi/25 bg-washi/60 italic text-sumi-soft dark:bg-transparent"
-                  : "divide-matcha/40 border-matcha/80 bg-matcha-soft text-sumi dark:divide-matcha/25 dark:border-matcha/40 dark:bg-matcha-soft/60"
-              }`}
-            >
-              {slot.alternatives.map((alternative) => (
-                <span key={alternative} className="px-4 py-1.5 sm:px-5">
-                  {alternative}
-                </span>
-              ))}
-            </div>
-            {index === pattern.slots.length - 1 && pattern.ending && (
-              <span className="text-3xl font-bold text-sumi">{pattern.ending}</span>
-            )}
-          </div>
-        ))}
-      </div>
-    </>
-  );
-};
 
 // Part-of-speech labels in the learner's UI language. Written out one by
 // one (not built from the type) so the i18n extractor can find each key.

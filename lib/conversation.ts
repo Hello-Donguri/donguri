@@ -1,6 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
+import { plainTerm } from "@/lib/grammar-marks";
 import { situationsFor } from "@/lib/conversation-situations";
 import {
   addDays,
@@ -258,7 +259,7 @@ export async function planConversation(
     return {
       id: word.id,
       path: word.path,
-      term: word.term,
+      term: plainTerm(word.term),
       translation: word.translation,
       romanization: word.romanization,
       explanation: word.explanation,
@@ -337,7 +338,7 @@ export async function planConversation(
   const targets: ConversationTarget[] = chosen.map((word) => ({
     wordId: word.id,
     kind: word.path === "grammar" ? "grammar" : "vocab",
-    term: word.term,
+    term: plainTerm(word.term),
     translation: word.translation,
     romanization: word.romanization,
     explanation: word.explanation,
@@ -356,8 +357,8 @@ export async function planConversation(
     .map((word) => {
       const reading = word.romanization ? ` (${word.romanization})` : "";
       return word.path === "grammar"
-        ? `pattern ${word.term}${reading} — ${word.translation}`
-        : `${word.term}${reading} — "${word.translation}"`;
+        ? `pattern ${plainTerm(word.term)}${reading} — ${word.translation}`
+        : `${plainTerm(word.term)}${reading} — "${word.translation}"`;
     });
 
   const pickFrom = <T,>(items: readonly T[]): T => items[Math.floor(random() * items.length)];

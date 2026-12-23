@@ -11,27 +11,7 @@ import {
 import {
   ArrowLeft,
   ArrowRight,
-  Bean,
-  Briefcase,
-  CircleHelp,
-  Clapperboard,
-  Crown,
-  GraduationCap,
-  Heart,
-  House,
-  Leaf,
-  Moon,
-  Plane,
-  Sandwich,
-  Shuffle,
-  Smile,
   Sparkles,
-  Sprout,
-  Sun,
-  Sunrise,
-  Sunset,
-  TreeDeciduous,
-  Users,
 } from "lucide-react";
 import {
   checkAccountStep,
@@ -41,7 +21,8 @@ import {
 import { TextField } from "@/components/ui/text-field";
 import { Button } from "@/components/ui/button";
 import { UsernameField, UsernameHint } from "@/components/auth/username-field";
-import { ChoiceField, type Choice } from "@/components/auth/choice-field";
+import { ChoiceField } from "@/components/auth/choice-field";
+import { useOnboardingChoices } from "@/components/settings/onboarding-choices";
 import { SpellingPreferenceField } from "@/components/settings/spelling-preference-field";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { HUES, hueVars } from "@/components/ui/hue";
@@ -58,8 +39,6 @@ import type {
 
 type Mode = "signup" | "onboarding";
 type Errors = Partial<Record<string, string[]>>;
-
-const ICON = "h-4 w-4";
 
 // Which step asks for each field — so an error from the final submit takes
 // the learner back to the step it's on.
@@ -104,6 +83,7 @@ export function AccountSteps({
   beforeAccount?: ReactNode;
 }) {
   const t = useTranslations();
+  const { reasons, levels, languages, times } = useOnboardingChoices();
   const [state, action, pending] = useActionState(
     mode === "signup" ? signup : completeOnboarding,
     undefined,
@@ -244,136 +224,6 @@ export function AccountSteps({
     },
   ];
 
-  const reasons: Choice<LearningReason>[] = [
-    {
-      value: "friends",
-      icon: <Users className={ICON} />,
-      label: t("learning_reason.friends", "Make new friends"),
-    },
-    {
-      value: "travel",
-      icon: <Plane className={ICON} />,
-      label: t("learning_reason.travel", "Travel"),
-    },
-    {
-      value: "work",
-      icon: <Briefcase className={ICON} />,
-      label: t("learning_reason.work", "Work and business"),
-    },
-    {
-      value: "study",
-      icon: <GraduationCap className={ICON} />,
-      label: t("learning_reason.study", "School or exams"),
-    },
-    {
-      value: "living_abroad",
-      icon: <House className={ICON} />,
-      label: t("learning_reason.living_abroad", "Living abroad"),
-    },
-    {
-      value: "culture",
-      icon: <Clapperboard className={ICON} />,
-      label: t("learning_reason.culture", "Films, music and games"),
-    },
-    {
-      value: "family",
-      icon: <Heart className={ICON} />,
-      label: t("learning_reason.family", "Family or a partner"),
-    },
-    {
-      value: "fun",
-      icon: <Smile className={ICON} />,
-      label: t("learning_reason.fun", "Just for fun"),
-    },
-    {
-      value: "other",
-      icon: <Sparkles className={ICON} />,
-      label: t("learning_reason.other", "Something else"),
-    },
-  ];
-
-  // ETS's TOEIC Listening & Reading cut scores for each CEFR level.
-  const levels: Choice<ToeicLevel>[] = [
-    {
-      value: "a1",
-      icon: <Bean className={ICON} />,
-      label: t("toeic_level.a1", "Just starting"),
-      hint: "TOEIC 0–220 · A1",
-    },
-    {
-      value: "a2",
-      icon: <Sprout className={ICON} />,
-      label: t("toeic_level.a2", "Elementary"),
-      hint: "TOEIC 225–545 · A2",
-    },
-    {
-      value: "b1",
-      icon: <Leaf className={ICON} />,
-      label: t("toeic_level.b1", "Intermediate"),
-      hint: "TOEIC 550–780 · B1",
-    },
-    {
-      value: "b2",
-      icon: <TreeDeciduous className={ICON} />,
-      label: t("toeic_level.b2", "Upper intermediate"),
-      hint: "TOEIC 785–940 · B2",
-    },
-    {
-      value: "c1",
-      icon: <Crown className={ICON} />,
-      label: t("toeic_level.c1", "Advanced"),
-      hint: "TOEIC 945–990 · C1",
-    },
-    {
-      value: "not_sure",
-      icon: <CircleHelp className={ICON} />,
-      label: t("toeic_level.not_sure", "Not sure"),
-      hint: t("toeic_level.not_sure_hint", "We'll help you find it"),
-    },
-  ];
-
-  const languages: Choice<NativeLanguage>[] = [
-    {
-      value: "ja",
-      icon: "あ",
-      label: t("native_language.ja", "Japanese"),
-    },
-    { value: "en", icon: "A", label: t("native_language.en", "English") },
-    { value: "other", icon: "…", label: t("native_language.other", "Other") },
-  ];
-
-  const times: Choice<StudyTime>[] = [
-    {
-      value: "morning",
-      icon: <Sunrise className={ICON} />,
-      label: t("study_time.morning", "Morning"),
-    },
-    {
-      value: "lunchtime",
-      icon: <Sandwich className={ICON} />,
-      label: t("study_time.lunchtime", "Lunchtime"),
-    },
-    {
-      value: "afternoon",
-      icon: <Sun className={ICON} />,
-      label: t("study_time.afternoon", "Afternoon"),
-    },
-    {
-      value: "evening",
-      icon: <Sunset className={ICON} />,
-      label: t("study_time.evening", "Evening"),
-    },
-    {
-      value: "late_night",
-      icon: <Moon className={ICON} />,
-      label: t("study_time.late_night", "Late night"),
-    },
-    {
-      value: "varies",
-      icon: <Shuffle className={ICON} />,
-      label: t("study_time.varies", "It varies"),
-    },
-  ];
 
   const last = step === steps.length - 1;
 

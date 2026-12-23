@@ -98,7 +98,7 @@ export function SpellingPreferenceField({
 }
 
 // The two choices side by side, each with its example words — used by
-// account settings and the one-off prompt. Saved as soon as one is picked.
+// the sign-up field and the one-off prompt.
 // Sticker cards, like the sign-up steps' choices (see ChoiceField): the
 // picked one solid in `hue`, with a dark rim and hard offset shadow.
 function SpellingChoice({
@@ -172,40 +172,6 @@ function SpellingChoice({
           </span>
         </button>
       ))}
-    </div>
-  );
-}
-
-// Account settings: the same choice, changeable any time.
-export function SpellingPreferenceSetting({
-  initial,
-}: {
-  initial: SpellingPreference | null;
-}) {
-  const t = useTranslations();
-  const [value, setValue] = useState(initial);
-  const [pending, startTransition] = useTransition();
-  const [saved, setSaved] = useState(false);
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <SpellingChoice
-        value={value}
-        disabled={pending}
-        onPick={(next) => {
-          setValue(next);
-          setSaved(false);
-          startTransition(async () => {
-            await setSpellingPreference(next);
-            setSaved(true);
-          });
-        }}
-      />
-      {saved && !pending && (
-        <Text variant="small" tone="success">
-          {t("spelling_preference.saved", "Saved.")}
-        </Text>
-      )}
     </div>
   );
 }

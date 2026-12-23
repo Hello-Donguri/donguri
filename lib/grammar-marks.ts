@@ -56,6 +56,15 @@ export function hintSegments(text: string): HintSegment[] {
   return segments.map((segment) => ({ ...segment, text: segment.text.replaceAll("$$", "") }));
 }
 
+// A word's term as learners see and hear it. On a grammar pattern "&&&"
+// marks what the pattern says and "$$" the parts they fill in
+// ("&&&There is&&& + $$noun$$" — drawn as the pattern chart's green and
+// dashed boxes, see lib/grammar-pattern.ts); everywhere else the marks are
+// dropped.
+export function plainTerm(term: string): string {
+  return stripGrammarMarks(term).replaceAll("&&&", "").replaceAll("$$", "");
+}
+
 // Whether the text has any grammar marks at all.
 export function hasGrammarMarks(text: string): boolean {
   return /&&&[^&]+?&&&|\$\$[^$]+?\$\$/.test(text);

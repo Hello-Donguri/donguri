@@ -9,6 +9,7 @@ import { AddToReviewButton } from "@/components/vocab/add-to-review-button";
 import { getLessonQueueStatus, getPublicLesson } from "@/lib/dal";
 import { getTranslator } from "@/lib/i18n/server";
 import { Text } from "@/components/ui/text";
+import { plainTerm } from "@/lib/grammar-marks";
 
 type PageProps = {
   params: Promise<{ slug: string; lesson: string }>;
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const lesson = await getPublicLesson(slug, lessonParam);
   if (!lesson) return {};
   return {
-    title: `${lesson.word.term} — ${lesson.course.title}`,
+    title: `${plainTerm(lesson.word.term)} — ${lesson.course.title}`,
     description: lesson.word.translation,
   };
 }

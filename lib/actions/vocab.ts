@@ -20,7 +20,7 @@ import { getLevelUpState } from "@/lib/avatar";
 import { scheduleWeeklyCrownCheck } from "@/lib/weekly-crown";
 import type { OptionMeaning, QuizDirection } from "@/lib/definitions";
 import { isLatinTypeable } from "@/lib/language";
-import { inputAnswers } from "@/lib/grammar-marks";
+import { inputAnswers, plainTerm } from "@/lib/grammar-marks";
 import { spellingVariants, usesUsSpelling, withPreferredSpelling } from "@/lib/spelling";
 
 // How loosely a typed answer is read. Vocab answers are lenient: slashes
@@ -504,7 +504,7 @@ export async function submitAnswer(
   }): OptionMeaning =>
     optionsAreTerms
       ? { text: option.translation, romanization: null }
-      : { text: withPreferredSpelling(option, useUs).term, romanization: option.romanization };
+      : { text: plainTerm(withPreferredSpelling(option, useUs).term), romanization: option.romanization };
 
   const optionWords =
     optionTexts.length > 0
@@ -522,7 +522,7 @@ export async function submitAnswer(
 
   const meanings: Record<string, OptionMeaning> = {};
   for (const option of optionWords) {
-    const text = optionsAreTerms ? withPreferredSpelling(option, useUs).term : option.translation;
+    const text = optionsAreTerms ? plainTerm(withPreferredSpelling(option, useUs).term) : option.translation;
     meanings[text] ??= meaningOf(option);
   }
   // Two words can share a translation — the right answer always shows its

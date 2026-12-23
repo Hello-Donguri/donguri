@@ -18,6 +18,7 @@ import {
   type LearningReason,
   type NativeLanguage,
   type SpellingPreference,
+  type StudyTime,
   type ToeicLevel,
   type WordType,
 } from "@/lib/options";
@@ -272,6 +273,8 @@ export type Profile = {
   // Their English level from sign-up — picks their first deck (see
   // getDefaultDeck in lib/dal.ts). Null until they've been asked.
   toeic_level: ToeicLevel | null;
+  // When they'd rather study, from sign-up — as many as apply.
+  study_times: StudyTime[];
   // Whether they've finished or dismissed the welcome tour (see
   // components/tour/app-tour.tsx).
   tour_seen: boolean;

@@ -1,4 +1,5 @@
 import { type CourseLevel } from "@/lib/definitions";
+import { plainTerm } from "@/lib/grammar-marks";
 import { isLatinTypeable } from "@/lib/language";
 
 // What a daily-challenge attempt asks the learner to use in their chat with
@@ -512,7 +513,7 @@ export function bareJyutping(text: string): string {
 //   in Jyutping — the word's Jyutping as whole syllables, with or without
 //   tone numbers.
 export function containsVocab(sentence: string, item: ChallengeItem): boolean {
-  const values = [item.term, ...item.forms]
+  const values = [plainTerm(item.term), ...item.forms]
     .map((value) => value.trim())
     .filter(Boolean);
 

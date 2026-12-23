@@ -16,7 +16,8 @@ type VisibilityToggleProps = {
   statusLabels?: { on: string; off: string };
 };
 
-// A switch, not a button-with-text: flips instantly via `useOptimistic` while
+// A switch, not a button-with-text — on, it takes the sticker hue of the
+// card it sits on (see StickerCard), green elsewhere: flips instantly via `useOptimistic` while
 // the server action runs in the background, then reconciles with whatever
 // the server actually persisted once `revalidatePath` refreshes this page's
 // data (or reverts on failure, since the base `active` prop never changed).
@@ -59,7 +60,7 @@ export function VisibilityToggle({
         onClick={handleClick}
         disabled={pending}
         className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-          optimisticActive ? "bg-matcha" : "bg-sumi/25"
+          optimisticActive ? "bg-(--sticker,var(--color-matcha))" : "bg-sumi/25"
         }`}
       >
         <span
