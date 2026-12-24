@@ -11,7 +11,8 @@ import type { RecordingItem } from "@/lib/definitions";
 import { Text } from "@/components/ui/text";
 
 // Recording words and sentences from every live and upcoming deck in the
-// course at once (test decks left out), shuffled together — the same
+// course at once (test decks left out), shuffled together — those with
+// neither voice yet first, so every word gets one before any gets both — the same
 // recording windows as a deck page's (see RecordDeckAudio), one per voice.
 // The items load when first asked for.
 export function CourseRecording({ courseSlug, courseTitle }: { courseSlug: string; courseTitle: string }) {
@@ -62,8 +63,8 @@ export function CourseRecording({ courseSlug, courseTitle }: { courseSlug: strin
           <Text variant="small">{t("course_recording.empty", "Nothing to record yet.")}</Text>
         ) : (
           <>
-            <RecordDeckAudio items={items} voice="female" deckTitle={title} />
-            <RecordDeckAudio items={items} voice="male" deckTitle={title} />
+            <RecordDeckAudio items={items} voice="female" deckTitle={title} unrecordedFirst />
+            <RecordDeckAudio items={items} voice="male" deckTitle={title} unrecordedFirst />
           </>
         )}
       </div>

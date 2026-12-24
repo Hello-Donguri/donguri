@@ -78,6 +78,16 @@ function shuffled<T>(items: T[]): T[] {
   return result;
 }
 
+// Shuffled, then — with `unrecordedFirst` — those with no recording in
+// either voice brought to the front (still shuffled among themselves), so
+// every word gets one voice before any gets its second.
+function ordered(items: RecordingItem[], unrecordedFirst: boolean): RecordingItem[] {
+  const result = shuffled(items);
+  if (!unrecordedFirst) return result;
+  const unrecorded = (item: RecordingItem) => !item.audio.female && !item.audio.male;
+  return [...result.filter(unrecorded), ...result.filter((item) => !unrecorded(item))];
+}
+
 function concat(chunks: Float32Array[]) {
   const out = new Float32Array(chunks.reduce((total, chunk) => total + chunk.length, 0));
   let offset = 0;
@@ -107,10 +117,14 @@ export function RecordDeckAudio({
   items,
   voice,
   deckTitle,
+  unrecordedFirst = false,
 }: {
   items: RecordingItem[];
   voice: RecordingVoice;
   deckTitle: string;
+  // Words and sentences with neither voice yet go first (see ordered) —
+  // for recording across a whole course.
+  unrecordedFirst?: boolean;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -193,7 +207,12 @@ export function RecordDeckAudio({
 
   const choose = (onlyMissing: boolean) => {
     setMissingOnly(onlyMissing);
-    setList(shuffled(unflagged(onlyMissing ? items.filter((item) => !item.audio[voice] && !takes[itemKey(item)]) : items)));
+    setList(
+      ordered(
+        unflagged(onlyMissing ? items.filter((item) => !item.audio[voice] && !takes[itemKey(item)]) : items),
+        unrecordedFirst,
+      ),
+    );
     setIndex(0);
   };
 
@@ -555,7 +574,7 @@ export function RecordDeckAudio({
     } catch {}
     const onlyMissing = missing.length > 0;
     setMissingOnly(onlyMissing);
-    setList(shuffled(unflagged(onlyMissing ? items.filter((item) => !item.audio[voice]) : items)));
+    setList(ordered(unflagged(onlyMissing ? items.filter((item) => !item.audio[voice]) : items), unrecordedFirst));
     setIndex(0);
     setNotice(null);
     dialogRef.current?.showModal();
