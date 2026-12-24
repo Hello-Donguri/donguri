@@ -1085,21 +1085,21 @@ const WordFieldsSchema = {
     .string()
     .trim()
     .min(1, { error: "Term is required." })
-    .max(200, { error: "Keep it under 200 characters." }),
+    .max(1000, { error: "Keep it under 1000 characters." }),
   translation: z
     .string()
     .trim()
     .min(1, { error: "Translation is required." })
-    .max(200, { error: "Keep it under 200 characters." }),
+    .max(1000, { error: "Keep it under 1000 characters." }),
   romanization: z
     .string()
     .trim()
-    .max(200, { error: "Keep it under 200 characters." })
+    .max(1000, { error: "Keep it under 1000 characters." })
     .optional(),
   usSpelling: z
     .string()
     .trim()
-    .max(200, { error: "Keep it under 200 characters." })
+    .max(1000, { error: "Keep it under 1000 characters." })
     .optional(),
   exampleSentence: z
     .string()
@@ -1156,7 +1156,7 @@ export const WordFormInputSchema = z.object({
     .trim()
     .min(1, { error: "Japanese label is required." })
     .max(100),
-  value: z.string().trim().min(1, { error: "Value is required." }).max(200),
+  value: z.string().trim().min(1, { error: "Value is required." }).max(1000),
 });
 
 export const WordExampleInputSchema = z.object({
@@ -1172,8 +1172,8 @@ export const WordExampleInputSchema = z.object({
     .max(500),
   romanization: z.string().trim().max(500).optional(),
   // Blank means "highlight automatically" — see WordExample.enHighlight.
-  enHighlight: z.string().trim().max(200).optional(),
-  jaHighlight: z.string().trim().max(200).optional(),
+  enHighlight: z.string().trim().max(1000).optional(),
+  jaHighlight: z.string().trim().max(1000).optional(),
   // Empty string means "not tied to a form" — the browser <select> submits
   // "" for its blank option, so this stays a string rather than an optional.
   formClientId: z.string(),
@@ -1188,7 +1188,7 @@ export type WordExampleInput = z.infer<typeof WordExampleInputSchema>;
 // lib/actions/vocab.ts. No clientId: unlike forms, nothing else references
 // a specific alternate-answer row.
 export const WordAlternateAnswerInputSchema = z.object({
-  value: z.string().trim().min(1, { error: "Value is required." }).max(200),
+  value: z.string().trim().min(1, { error: "Value is required." }).max(1000),
 });
 
 export type WordAlternateAnswerInput = z.infer<typeof WordAlternateAnswerInputSchema>;
@@ -1347,14 +1347,14 @@ export type ImportWordsFromSpreadsheetFormState =
 // does with it.
 export const WordImportRowSchema = z.object({
   wordNumber: z.string().trim().max(50).optional(),
-  term: z.string().trim().min(1, { error: "Term is required." }).max(200, { error: "Keep it under 200 characters." }),
+  term: z.string().trim().min(1, { error: "Term is required." }).max(1000, { error: "Keep it under 1000 characters." }),
   translation: z
     .string()
     .trim()
     .min(1, { error: "Translation is required." })
-    .max(200, { error: "Keep it under 200 characters." }),
-  romanization: z.string().trim().max(200, { error: "Keep it under 200 characters." }).optional(),
-  usSpelling: z.string().trim().max(200, { error: "Keep it under 200 characters." }).optional(),
+    .max(1000, { error: "Keep it under 1000 characters." }),
+  romanization: z.string().trim().max(1000, { error: "Keep it under 1000 characters." }).optional(),
+  usSpelling: z.string().trim().max(1000, { error: "Keep it under 1000 characters." }).optional(),
   exampleSentence: z.string().trim().max(500, { error: "Keep it under 500 characters." }).optional(),
   explanation: z.string().trim().max(500, { error: "Keep it under 500 characters." }).optional(),
   explanationJa: z.string().trim().max(500, { error: "Keep it under 500 characters." }).optional(),

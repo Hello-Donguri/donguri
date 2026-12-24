@@ -74,3 +74,20 @@ export function orderLearnCandidates<T extends LearnCandidate>(
   const leftover = candidates.filter((candidate) => !chosen.has(candidate.id));
   return [...batch, ...pending.filter((c) => !chosen.has(c.id)), ...shuffle(leftover.filter((c) => !isPending(c)))];
 }
+
+// Grammar points are taught in order — each builds on the ones before —
+// while vocab stays random. Where a grammar point lands among the vocab is
+// still left to chance: whichever places `ordered` gave to grammar points
+// (at random, like any word) are refilled with them in course order —
+// deck by deck, then their place in the deck. So a batch still mixes
+// vocab and grammar as before; only which grammar point comes next is
+// fixed.
+export function keepGrammarInOrder<T extends { path: string; deckPosition: number; position: number }>(
+  ordered: T[],
+): T[] {
+  const grammar = ordered
+    .filter((word) => word.path === "grammar")
+    .toSorted((a, b) => a.deckPosition - b.deckPosition || a.position - b.position);
+  let next = 0;
+  return ordered.map((word) => (word.path === "grammar" ? grammar[next++] : word));
+}

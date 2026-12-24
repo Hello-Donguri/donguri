@@ -80,7 +80,7 @@ import {
   type ClozeMatch,
 } from "@/lib/cloze";
 import { blankInputs, fillInputs, inputAnswers, plainTerm, stripGrammarMarks } from "@/lib/grammar-marks";
-import { orderLearnCandidates } from "@/lib/learn-order";
+import { keepGrammarInOrder, orderLearnCandidates } from "@/lib/learn-order";
 import { isLatinTypeable } from "@/lib/language";
 import { RELEASED_DECK, testDeckFilter } from "@/lib/deck-visibility";
 import { levelForXp, type Outfit } from "@/lib/levels";
@@ -2273,8 +2273,8 @@ async function getLastActiveAt(userId: string): Promise<Date | null> {
 
 // Picks up to SET_SIZE new words pooled from *every currently active deck*,
 // vocab and grammar together (see `getActiveDeckIds`) — "you can have more
-// than one activated deck," and the words are drawn at random from across
-// all of them, not in position order from a single one, so a batch can mix
+// than one activated deck," and vocab words are drawn at random from across
+// all of them, grammar points in course order (see keepGrammarInOrder), so a batch can mix
 // vocab words and grammar points (each `RevealWord` carries its own `path`
 // so the UI can label which is which). Read-only, so the page can be
 // prefetched without introducing words the user never opens: LearnSession
@@ -2306,7 +2306,7 @@ export const getLearnQueueForCourse = cache(
       include: {
         forms: { orderBy: { position: "asc" } },
         examples: { orderBy: { position: "asc" } },
-        languageDeck: { select: { title: true } },
+        languageDeck: { select: { title: true, position: true } },
         links: { select: { linkedWordId: true, linkedWord: { select: { term: true } } } },
         linkedFrom: { select: { wordId: true, word: { select: { term: true } } } },
       },
@@ -2316,6 +2316,7 @@ export const getLearnQueueForCourse = cache(
     // orderLearnCandidates. A link counts both ways, whichever word set it.
     const withLinks = candidates.map((word) => ({
       ...word,
+      deckPosition: word.languageDeck.position,
       linkedIds: [
         ...word.links.map((link) => link.linkedWordId),
         ...word.linkedFrom.map((link) => link.wordId),
@@ -2332,7 +2333,11 @@ export const getLearnQueueForCourse = cache(
     // The starter words always in the order they were written.
     const ordered = starterWordIds
       ? withLinks.toSorted((a, b) => starterWordIds.indexOf(a.id) - starterWordIds.indexOf(b.id))
-      : orderLearnCandidates(withLinks, new Set(learnt.map((row) => row.wordId)), SET_SIZE, shuffle);
+      : // Vocab at random, grammar points in course order wherever they
+        // fall among it (see keepGrammarInOrder).
+        keepGrammarInOrder(
+          orderLearnCandidates(withLinks, new Set(learnt.map((row) => row.wordId)), SET_SIZE, shuffle),
+        );
 
     const newWords = withinAllowance(ordered, allowance).slice(0, SET_SIZE);
 
