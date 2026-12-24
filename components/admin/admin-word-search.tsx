@@ -6,6 +6,7 @@ import { EyeOff, Loader2, Search, X } from "lucide-react";
 import { searchCourseWords, type AdminWordSearchResult } from "@/lib/actions/admin-word-search";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { HUES, hueVars } from "@/components/ui/hue";
 import { Text } from "@/components/ui/text";
 
 // How long typing has to pause before searching.
@@ -62,9 +63,9 @@ export function AdminWordSearch({ courseSlug }: { courseSlug: string }) {
   const showResults = query.trim() !== "" && searched !== null;
 
   return (
-    <section className="flex flex-col gap-2">
+    <section style={hueVars(HUES.oceanBlue)} className="flex flex-col gap-2">
       <div className="relative">
-        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-sumi-soft" />
+        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-(--sticker-ink) dark:text-(--sticker)" />
         <input
           type="search"
           value={query}
@@ -77,7 +78,7 @@ export function AdminWordSearch({ courseSlug }: { courseSlug: string }) {
           }}
           placeholder={t("admin_word_search.placeholder", "Search words in this course…")}
           aria-label={t("admin_word_search.label", "Search words")}
-          className="w-full rounded-2xl border border-card-border bg-washi-soft py-2.5 pr-10 pl-10 text-sm text-sumi outline-none transition placeholder:text-sumi-soft/70 focus:border-ai focus:ring-2 focus:ring-ai-soft [&::-webkit-search-cancel-button]:hidden"
+          className="w-full rounded-full border-2 border-(--sticker-line) bg-raised py-3 pr-10 pl-11 font-nunito text-sm font-bold text-sumi shadow-[3px_4px_0_0_var(--sticker-line)] outline-none transition placeholder:font-semibold placeholder:text-sumi-soft/70 focus:border-(--sticker-line-strong) focus:ring-4 focus:ring-(--sticker-band) [&::-webkit-search-cancel-button]:hidden"
         />
         {loading ? (
           <Loader2 aria-hidden className="absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 animate-spin text-ai" />
@@ -96,14 +97,14 @@ export function AdminWordSearch({ courseSlug }: { courseSlug: string }) {
       </div>
 
       {showResults && (
-        <div className="rounded-2xl border border-card-border bg-washi-soft">
+        <div className="overflow-hidden rounded-3xl border-2 border-(--sticker-line) bg-raised shadow-[3px_4px_0_0_var(--sticker-line)]">
           {searched.results.length === 0 ? (
             <Text variant="small" className="px-4 py-3">
               {t("admin_word_search.no_results", "No words match “{{query}}”.", { query: searched.query })}
             </Text>
           ) : (
             <>
-              <ul className="flex max-h-96 flex-col divide-y divide-card-border overflow-y-auto">
+              <ul className="flex max-h-96 flex-col divide-y-2 divide-dashed divide-(--sticker-line) overflow-y-auto">
                 {searched.results.map((word) => {
                   const hidden = !word.active || !word.deck.active;
                   const stage = stageLabel[word.deck.stage];
@@ -112,7 +113,7 @@ export function AdminWordSearch({ courseSlug }: { courseSlug: string }) {
                       <Link
                         href={`/dashboard/admin/courses/${courseSlug}/categories/${word.deck.id}#word-${word.id}`}
                         className={cn(
-                          "flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm transition hover:bg-ghost-hover",
+                          "flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm transition hover:bg-(--sticker-wash)",
                           hidden && "opacity-60",
                         )}
                       >
@@ -123,12 +124,12 @@ export function AdminWordSearch({ courseSlug }: { courseSlug: string }) {
                         <span className="flex shrink-0 items-center gap-1.5 text-xs text-sumi-soft">
                           {hidden && <EyeOff aria-hidden className="h-3 w-3" />}
                           {word.path === "grammar" && (
-                            <span className="rounded-full bg-matcha-soft px-2 py-0.5 font-medium text-matcha-dark">
+                            <span style={hueVars(HUES.lavender)} className="rounded-full border-2 border-(--sticker-line) bg-(--sticker-wash) px-2 py-px font-nunito font-extrabold text-(--sticker-ink) dark:text-(--sticker)">
                               {t("admin_word_search.grammar", "Grammar")}
                             </span>
                           )}
                           {stage && (
-                            <span className="rounded-full bg-neutral-soft px-2 py-0.5 font-medium">{stage}</span>
+                            <span className="rounded-full border-2 border-dashed border-sumi/25 px-2 py-px font-nunito font-extrabold">{stage}</span>
                           )}
                           <span className="font-medium text-sumi">{word.deck.title}</span>
                         </span>
@@ -138,7 +139,7 @@ export function AdminWordSearch({ courseSlug }: { courseSlug: string }) {
                 })}
               </ul>
               {searched.more && (
-                <Text variant="caption" className="border-t border-card-border px-4 py-2">
+                <Text variant="caption" className="border-t-2 border-dashed border-(--sticker-line) px-4 py-2">
                   {t("admin_word_search.more", "Showing the first 50 — type more to narrow it down.")}
                 </Text>
               )}

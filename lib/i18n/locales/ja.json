@@ -344,6 +344,7 @@
   "admin_category_words.use_as_image": "{{label}}を画像として使用",
   "admin_course_decks.complete": "完了",
   "admin_course_decks.confirm_delete": "「{{label}}」と、その中にある{{count}}個すべての単語を完全に削除しますか？削除すると、すべての学習者のそれらの単語の学習進捗も削除されます。この操作は取り消せません。非表示にしたいだけの場合は、表示／非表示の切り替えを使ってください。",
+  "admin_course_decks.deck_count": "{{count}} 個のデッキ",
   "admin_course_decks.edit_deck": "デッキを編集",
   "admin_course_decks.empty": "空",
   "admin_course_decks.grammar_count": "{{count}}個の文法項目",

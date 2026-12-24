@@ -22,7 +22,7 @@ import { useDeleteDeck } from "@/components/admin/use-delete-deck";
 import { ReadinessRing, deckReadiness } from "@/components/admin/readiness-ring";
 import { VisibilityToggle } from "@/components/ui/visibility-toggle";
 import { WordImage } from "@/components/ui/word-image";
-import { Button } from "@/components/ui/button";
+import { HUES, hueVars } from "@/components/ui/hue";
 import { useDismissableMenu } from "@/components/ui/use-dismissable-menu";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import type { TFunction } from "@/lib/i18n/translate";
@@ -31,6 +31,19 @@ import type { AdminCategorySummary } from "@/lib/definitions";
 import { Text } from "@/components/ui/text";
 
 type Media = AdminCategorySummary["media"];
+
+// A sticker card's rim and hard shadow, in its hue (set with hueVars).
+const CARD = "rounded-3xl border-2 border-(--sticker-line) shadow-[3px_4px_0_0_var(--sticker-line)]";
+
+// A card's actions, outlined in its hue — "Edit deck", "Media", ⋯.
+const OUTLINE_PILL =
+  "inline-flex h-9 items-center gap-1.5 rounded-full border-2 border-(--sticker-line-strong) bg-raised px-3.5 font-nunito text-sm font-extrabold text-(--sticker-ink) transition hover:-translate-y-0.5 hover:bg-(--sticker-wash) dark:text-(--sticker)";
+
+// Each stage's hue: live decks blue, upcoming golden, test a plain grey.
+const TEST_GREY = "#8a8580";
+function deckHue(category: AdminCategorySummary) {
+  return hueVars(category.isTest ? TEST_GREY : category.isUpcoming ? HUES.goldenOchre : HUES.oceanBlue);
+}
 
 // Which section of the page a deck is in (the starter deck aside).
 function stageOf(category: AdminCategorySummary): DeckStage {
@@ -43,9 +56,10 @@ function Pill({ complete, children }: { complete: boolean; children: React.React
   return (
     <span
       className={cn(
-        "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums",
-        complete ? "bg-matcha-soft text-matcha-dark" : "bg-neutral-soft text-sumi-soft",
+        "shrink-0 rounded-full px-2.5 py-0.5 font-nunito text-xs font-extrabold tabular-nums",
+        complete ? "sticker" : "bg-neutral-soft text-sumi-soft",
       )}
+      style={complete ? hueVars(HUES.jadeGreen) : undefined}
     >
       {children}
     </span>
@@ -83,14 +97,19 @@ function MediaOverview({ media }: { media: Media }) {
   const imagesComplete = media.total > 0 && media.svgImages === media.total;
 
   return (
-    <section className="grid gap-5 rounded-2xl border border-card-border bg-washi-soft p-4 sm:p-5 md:grid-cols-3 md:gap-0 md:divide-x md:divide-card-border">
+    <section
+      style={hueVars(HUES.lavender)}
+      className={cn(
+        CARD,
+        "grid gap-5 bg-raised p-5 sm:p-6 md:grid-cols-3 md:gap-0 md:divide-x-2 md:divide-dashed md:divide-(--sticker-line)",
+      )}
+    >
       <div className="flex flex-col gap-2 md:pr-5">
-        <Text variant="title" className="flex items-center gap-2 font-bold">
-          <ImageIcon className="h-4 w-4 text-sumi-soft" aria-hidden />
+        <MediaHeading Icon={ImageIcon} hue={HUES.goldenOchre}>
           {t("admin_course_decks.media_images", "Images")}
-        </Text>
+        </MediaHeading>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Text variant="h1" as="p" className="tabular-nums">
+          <Text variant="h1" as="p" className="font-nunito font-black tabular-nums">
             {media.svgImages} / {media.total}{" "}
             <span className="text-sm font-semibold text-sumi-soft">{t("admin_course_decks.unit_words", "words")}</span>
           </Text>
@@ -107,6 +126,7 @@ function MediaOverview({ media }: { media: Media }) {
       <AudioGroup
         title={t("admin_course_decks.media_word_audio", "Word audio")}
         Icon={Volume2}
+        hue={HUES.oceanBlue}
         female={media.femaleVoice}
         male={media.maleVoice}
         total={media.total}
@@ -116,6 +136,7 @@ function MediaOverview({ media }: { media: Media }) {
       <AudioGroup
         title={t("admin_course_decks.media_sentence_audio", "Example sentence audio")}
         Icon={MessageCircle}
+        hue={HUES.raspberry}
         female={media.sentenceFemaleVoice}
         male={media.sentenceMaleVoice}
         total={media.sentences}
@@ -126,9 +147,25 @@ function MediaOverview({ media }: { media: Media }) {
   );
 }
 
+// A media column's heading: its icon in a small tilted sticker.
+function MediaHeading({ Icon, hue, children }: { Icon: LucideIcon; hue: string; children: React.ReactNode }) {
+  return (
+    <Text variant="title" className="flex items-center gap-2.5 font-nunito font-black">
+      <span
+        style={hueVars(hue)}
+        className="sticker flex h-7 w-7 shrink-0 -rotate-6 items-center justify-center rounded-lg"
+      >
+        <Icon className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+      </span>
+      {children}
+    </Text>
+  );
+}
+
 function AudioGroup({
   title,
   Icon,
+  hue,
   female,
   male,
   total,
@@ -137,6 +174,7 @@ function AudioGroup({
 }: {
   title: string;
   Icon: LucideIcon;
+  hue: string;
   female: number;
   male: number;
   total: number;
@@ -151,10 +189,9 @@ function AudioGroup({
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <Text variant="title" className="flex items-center gap-2 font-bold">
-        <Icon className="h-4 w-4 text-sumi-soft" aria-hidden />
+      <MediaHeading Icon={Icon} hue={hue}>
         {title}
-      </Text>
+      </MediaHeading>
       {total === 0 ? (
         <Text variant="small">{t("admin_course_decks.no_sentences", "No example sentences yet.")}</Text>
       ) : (
@@ -190,10 +227,8 @@ function VoicePill({ voice, count, total }: { voice: "female" | "male"; count: n
           ? t("admin_course_decks.media_female", "Female voice")
           : t("admin_course_decks.media_male", "Male voice")
       }
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
-        voice === "female" ? "bg-sakura-soft text-sakura-dark" : "bg-ai-soft text-ai-dark",
-      )}
+      style={hueVars(voice === "female" ? HUES.raspberry : HUES.oceanBlue)}
+      className="inline-flex items-center gap-1 rounded-full border-2 border-(--sticker-line) bg-(--sticker-wash) px-2 py-px font-nunito text-xs font-extrabold tabular-nums text-(--sticker-ink) dark:text-(--sticker)"
     >
       <VoiceIcon aria-hidden className="h-3 w-3" />
       {count}
@@ -254,7 +289,7 @@ function DeckMediaRows({ media }: { media: Media }) {
   ];
 
   return (
-    <ul className="flex flex-col divide-y divide-card-border border-y border-card-border">
+    <ul className="flex flex-col divide-y-2 divide-dashed divide-(--sticker-line,var(--color-card-border)) border-y-2 border-dashed border-(--sticker-line,var(--color-card-border))">
       {rows.map(({ key, label, Icon, complete, value, voices }) => (
         <li key={key} className="flex items-center justify-between gap-2 py-2 text-sm text-sumi">
           <span className="flex min-w-0 items-center gap-2">
@@ -310,12 +345,17 @@ function contentCount(category: AdminCategorySummary, t: TFunction) {
 
 function DeckCover({ category, className }: { category: AdminCategorySummary; className: string }) {
   const initial = (
-    <div className="flex h-full w-full items-center justify-center bg-ai-soft font-nunito text-2xl font-bold text-ai-dark">
+    <div className="flex h-full w-full items-center justify-center bg-(--sticker-wash,var(--color-neutral-soft)) font-nunito text-2xl font-black text-(--sticker-ink,var(--color-sumi-soft))">
       {category.title.charAt(0)}
     </div>
   );
   return (
-    <div className={cn("shrink-0 overflow-hidden rounded-xl", className)}>
+    <div
+      className={cn(
+        "shrink-0 -rotate-3 overflow-hidden rounded-2xl border-2 border-(--sticker-ink,var(--color-card-border)) bg-raised shadow-[2px_3px_0_0_var(--sticker-ink,var(--color-card-border))]",
+        className,
+      )}
+    >
       {category.coverImage ? (
         <WordImage src={category.coverImage} alt="" className="h-full w-full object-contain" fallback={initial} />
       ) : (
@@ -355,14 +395,14 @@ function DeckActionsMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={t("admin_course_decks.more_actions", "More actions for {{label}}", { label: category.title })}
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-ghost-border text-ghost-text transition hover:bg-ghost-hover"
+        className={cn(OUTLINE_PILL, "w-9 justify-center px-0")}
       >
         <MoreHorizontal className="h-4 w-4" aria-hidden />
       </button>
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-20 mt-2 w-52 rounded-2xl border border-card-border bg-washi p-1.5 shadow-xl"
+          className="absolute right-0 top-full z-20 mt-2 w-52 rounded-2xl border-2 border-(--sticker-line,var(--color-card-border)) bg-washi p-1.5 shadow-[3px_4px_0_0_var(--sticker-line,var(--color-card-border))]"
         >
           <button
             type="button"
@@ -438,13 +478,10 @@ function DeckCard({
 
   return (
     <article
+      style={deckHue(category)}
       className={cn(
-        "flex flex-col gap-3 rounded-2xl border bg-washi-soft p-4 shadow-sm",
-        category.isTest
-          ? "border-dashed border-sumi/25"
-          : category.isUpcoming
-            ? "border-kin/50"
-            : "border-card-border",
+        "flex flex-col gap-3 bg-raised p-4",
+        category.isTest ? "rounded-3xl border-2 border-dashed border-sumi/25" : CARD,
       )}
     >
       {/* Title, then size, then tags — so every card reads the same way
@@ -454,8 +491,8 @@ function DeckCard({
           <DeckCover category={category} className="h-20 w-20" />
         </Link>
         <div className="min-w-0 flex-1">
-          <Text variant="h3" className="leading-snug">
-            <Link href={href} className="transition hover:text-ai hover:underline">
+          <Text variant="h3" className="font-nunito leading-snug font-black">
+            <Link href={href} className="transition hover:text-(--sticker-ink,var(--color-ai)) hover:underline">
               {category.title}
             </Link>
           </Text>
@@ -463,13 +500,13 @@ function DeckCard({
           {(category.isTest || category.isUpcoming || category.tags.length > 0) && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {category.isUpcoming && (
-                <span className="flex items-center gap-1 rounded-full bg-kin/15 px-2 py-0.5 text-xs font-medium text-acorn">
+                <span className="sticker flex -rotate-2 items-center gap-1 rounded-full px-2.5 py-0.5 font-nunito text-xs font-extrabold">
                   <Hourglass className="h-3 w-3" aria-hidden />
                   {t("admin_course_decks.upcoming_badge", "Upcoming")}
                 </span>
               )}
               {category.isTest && (
-                <span className="flex items-center gap-1 rounded-full bg-neutral-soft px-2 py-0.5 text-xs font-medium text-sumi-soft">
+                <span className="flex items-center gap-1 rounded-full border-2 border-dashed border-sumi/25 px-2.5 py-0.5 font-nunito text-xs font-extrabold text-sumi-soft">
                   <FlaskConical className="h-3 w-3" aria-hidden />
                   {t("admin_course_decks.test_badge", "Test")}
                 </span>
@@ -477,7 +514,8 @@ function DeckCard({
               {category.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-full border border-sumi/15 bg-washi px-2 py-0.5 text-xs font-medium text-sumi-soft"
+                  style={hueVars(HUES.lavender)}
+                  className="rounded-full border-2 border-(--sticker-line) bg-(--sticker-wash) px-2.5 py-0.5 font-nunito text-xs font-extrabold text-(--sticker-ink) dark:text-(--sticker)"
                 >
                   {tag}
                 </span>
@@ -496,10 +534,10 @@ function DeckCard({
           toggleAction={setCategoryActive.bind(null, category.id)}
           label={category.title}
         />
-        <Button href={href} size="sm" variant="outline" className="ml-auto">
+        <Link href={href} className={cn(OUTLINE_PILL, "ml-auto")}>
           {t("admin_course_decks.edit_deck", "Edit deck")}
           <ArrowRight className="h-4 w-4" aria-hidden />
-        </Button>
+        </Link>
         <DeckActionsMenu category={category} onSetStage={onSetStage} />
       </div>
     </article>
@@ -523,14 +561,14 @@ function StarterDeckPanel({
   const href = `/dashboard/admin/courses/${courseSlug}/categories/${category.id}`;
 
   return (
-    <section className="rounded-2xl border border-card-border bg-washi-soft shadow-sm">
+    <section style={hueVars(HUES.jadeGreen)} className={cn(CARD, "bg-(--sticker-wash)")}>
       <div className="flex flex-wrap items-center gap-3 p-3 sm:px-4">
         <Link href={href} tabIndex={-1} aria-hidden>
           <DeckCover category={category} className="h-14 w-14" />
         </Link>
-        <div className="min-w-0 flex-1">
-          <Text variant="h3" as="h2" className="leading-snug">
-            <Link href={href} className="transition hover:text-ai hover:underline">
+        <div className="min-w-40 flex-1">
+          <Text variant="h3" as="h2" className="font-nunito leading-snug font-black">
+            <Link href={href} className="transition hover:text-(--sticker-ink) hover:underline">
               {category.title}
             </Link>
           </Text>
@@ -540,24 +578,27 @@ function StarterDeckPanel({
             })}
           </Text>
         </div>
-        <VisibilityToggle
-          active={category.active}
-          toggleAction={setCategoryActive.bind(null, category.id)}
-          label={category.title}
-        />
-        <button
-          type="button"
-          onClick={() => setExpanded((current) => !current)}
-          aria-expanded={expanded}
-          className="flex h-9 items-center gap-1 rounded-full px-3 text-sm font-medium text-ghost-text transition hover:bg-ghost-hover"
-        >
-          {t("admin_course_decks.media", "Media")}
-          <ChevronDown className={cn("h-4 w-4 transition-transform", expanded && "rotate-180")} aria-hidden />
-        </button>
-        <DeckActionsMenu category={category} onSetStage={onSetStage} />
+        {/* Its controls, together — on their own line on a phone. */}
+        <div className="ml-auto flex items-center gap-2">
+          <VisibilityToggle
+            active={category.active}
+            toggleAction={setCategoryActive.bind(null, category.id)}
+            label={category.title}
+          />
+          <button
+            type="button"
+            onClick={() => setExpanded((current) => !current)}
+            aria-expanded={expanded}
+            className={OUTLINE_PILL}
+          >
+            {t("admin_course_decks.media", "Media")}
+            <ChevronDown className={cn("h-4 w-4 transition-transform", expanded && "rotate-180")} aria-hidden />
+          </button>
+          <DeckActionsMenu category={category} onSetStage={onSetStage} />
+        </div>
       </div>
       {expanded && (
-        <div className="flex items-center gap-4 border-t border-card-border px-4 py-3">
+        <div className="flex items-center gap-4 border-t-2 border-dashed border-(--sticker-line) px-4 py-3">
           <div className="min-w-0 flex-1">
             <DeckMediaRows media={category.media} />
           </div>
@@ -573,6 +614,7 @@ function StarterDeckPanel({
 // (the same measure as each card's ring; see deckReadiness).
 function DeckSection({
   title,
+  hue,
   subtitle,
   empty,
   categories,
@@ -580,6 +622,8 @@ function DeckSection({
   onSetStage,
 }: {
   title: string;
+  // The section's cards' hue (none for test decks).
+  hue?: string;
   subtitle?: string;
   empty: string;
   categories: AdminCategorySummary[];
@@ -593,8 +637,17 @@ function DeckSection({
     <section className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <Text variant="h2">
-            {title} <span className="text-base font-semibold text-sumi-soft">{categories.length}</span>
+          <Text variant="h2" className="flex items-center gap-2.5 font-nunito font-black">
+            {title}
+            <span
+              style={hue ? hueVars(hue) : undefined}
+              className={cn(
+                "-rotate-3 rounded-full px-2.5 py-0.5 text-sm tabular-nums",
+                hue ? "sticker" : "border-2 border-dashed border-sumi/25 text-sumi-soft",
+              )}
+            >
+              {categories.length}
+            </span>
           </Text>
           {subtitle && <Text variant="small">{subtitle}</Text>}
         </div>
@@ -615,7 +668,7 @@ function DeckSection({
         )}
       </div>
       {categories.length === 0 ? (
-        <Text variant="small" className="rounded-2xl border border-dashed border-card-border px-4 py-6 text-center">
+        <Text variant="small" className="rounded-3xl border-2 border-dashed border-card-border px-4 py-6 text-center">
           {empty}
         </Text>
       ) : (
@@ -676,7 +729,7 @@ export function AdminDeckGrid({
     <>
       {liveDecks.length > 0 && (
         <section className="flex flex-col gap-2">
-          <Text variant="h2">
+          <Text variant="h2" className="font-nunito font-black">
             {t("admin_course_decks.media_overview", "Media across live decks")}
           </Text>
           <MediaOverview media={sumMedia(liveDecks)} />
@@ -693,7 +746,7 @@ export function AdminDeckGrid({
           />
         ))
       ) : categories.length > 0 ? (
-        <Text variant="small" className="rounded-2xl border border-dashed border-card-border px-4 py-3">
+        <Text variant="small" className="rounded-3xl border-2 border-dashed border-card-border px-4 py-3">
           {t(
             "admin_course_decks.starter_deck_empty",
             "No starter deck yet — use “Make starter” in a deck's ⋯ menu below. Until there is one, guests can't start this course.",
@@ -703,6 +756,7 @@ export function AdminDeckGrid({
 
       <DeckSection
         title={t("admin_course_decks.live_decks", "Live decks")}
+        hue={HUES.oceanBlue}
         empty={t("admin_course_decks.live_decks_empty", "No live decks yet.")}
         categories={liveDecks}
         courseSlug={courseSlug}
@@ -710,6 +764,7 @@ export function AdminDeckGrid({
       />
       <DeckSection
         title={t("admin_course_decks.upcoming_decks", "Upcoming decks")}
+        hue={HUES.goldenOchre}
         subtitle={t(
           "admin_course_decks.upcoming_decks_subtitle",
           "Going live once they're finished — only admins can see them until then.",

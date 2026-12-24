@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { Loader2, Mic } from "lucide-react";
 import { RecordDeckAudio } from "@/components/admin/record-deck-audio";
-import { Button } from "@/components/ui/button";
+import { HUES, hueVars } from "@/components/ui/hue";
+import { STICKER_PILL, StickerCard } from "@/components/ui/sticker-card";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { loadCourseRecordingItems } from "@/lib/actions/course-recording";
 import type { RecordingItem } from "@/lib/definitions";
@@ -30,26 +31,33 @@ export function CourseRecording({ courseSlug, courseTitle }: { courseSlug: strin
   const title = t("course_recording.title", "{{course}} — live and upcoming decks", { course: courseTitle });
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-card-border bg-washi-soft p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <Text variant="title" as="h2" className="flex items-center gap-1.5">
-          <Mic aria-hidden className="h-4 w-4 text-sumi-soft" />
-          {t("course_recording.heading", "Record across the course")}
-        </Text>
-        <Text variant="small" className="mt-0.5">
+    <StickerCard
+      hue={HUES.raspberry}
+      icon={Mic}
+      title={t("course_recording.heading", "Record across the course")}
+      description={
+        <>
           {t(
             "course_recording.description",
             "Words and sentences from every live and upcoming deck, shuffled together. Test decks are left out.",
           )}
-        </Text>
-        {error && <Text variant="small" className="mt-1 text-shu-dark">{error}</Text>}
-      </div>
+          {error && <span className="mt-1 block text-shu-dark">{error}</span>}
+        </>
+      }
+      className="sm:flex-row sm:items-center sm:justify-between"
+    >
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         {items === null ? (
-          <Button type="button" variant="outline" size="sm" onClick={load} disabled={pending}>
+          <button
+            type="button"
+            onClick={load}
+            disabled={pending}
+            style={hueVars(HUES.raspberry)}
+            className={`${STICKER_PILL} disabled:opacity-60`}
+          >
             {pending ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Mic aria-hidden className="h-4 w-4" />}
             {t("course_recording.load", "Start recording")}
-          </Button>
+          </button>
         ) : items.length === 0 ? (
           <Text variant="small">{t("course_recording.empty", "Nothing to record yet.")}</Text>
         ) : (
@@ -59,6 +67,6 @@ export function CourseRecording({ courseSlug, courseTitle }: { courseSlug: strin
           </>
         )}
       </div>
-    </section>
+    </StickerCard>
   );
 }

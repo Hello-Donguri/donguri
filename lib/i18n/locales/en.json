@@ -344,6 +344,7 @@
   "admin_category_words.use_as_image": "Use {{label}} as the image",
   "admin_course_decks.complete": "Complete",
   "admin_course_decks.confirm_delete": "Permanently delete \"{{label}}\" and all {{count}} of its words? This also deletes every learner's progress on them. This can't be undone — use the show/hide toggle instead if you just want to hide it.",
+  "admin_course_decks.deck_count": "{{count}} decks",
   "admin_course_decks.edit_deck": "Edit deck",
   "admin_course_decks.empty": "Empty",
   "admin_course_decks.grammar_count": "{{count}} grammar points",
