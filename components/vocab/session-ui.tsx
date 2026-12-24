@@ -11,6 +11,14 @@ import { HintText } from "@/components/vocab/hint-text";
 import type { MultipleChoiceQuestion, OptionMeaning, QuizOption, WordAudio } from "@/lib/definitions";
 import type { RetryReason } from "@/lib/actions/vocab";
 import { Text } from "@/components/ui/text";
+import { HUE_VAR_CLASSES } from "@/components/ui/hue";
+// The listen buttons, in Donguri's blue sticker style wherever they sit:
+// a tinted pill with a darker rim and small hard shadow that it presses
+// into when tapped.
+const LISTEN_BASE = `${HUE_VAR_CLASSES.oceanBlue} border-2 border-(--sticker-line-strong) bg-(--sticker-wash) text-(--sticker-ink) shadow-[2px_3px_0_0_var(--sticker-line)] transition hover:-translate-y-0.5 hover:bg-(--sticker-band) active:translate-y-0.5 active:shadow-none disabled:opacity-60 dark:text-(--sticker)`;
+const LISTEN_PILL = `${LISTEN_BASE} inline-flex h-9 items-center justify-center gap-2 rounded-full px-4 font-nunito text-sm font-extrabold`;
+const LISTEN_ICON = `${LISTEN_BASE} relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full`;
+
 
 // The word's uploaded recordings, one button each — female, then male —
 // in place of the read-through. "icon" is SpeakButton's round button with
@@ -54,12 +62,12 @@ function RecordingButtons({
               countListen(wordId, voice.source);
             }}
             aria-label={ariaLabel}
-            className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ai-soft text-ai transition hover:scale-105 hover:bg-ai/15"
+            className={LISTEN_ICON}
           >
             <Volume2 aria-hidden className={`h-5 w-5 ${active ? "animate-pulse" : ""}`} strokeWidth={2.5} />
             <span
               aria-hidden
-              className="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-washi bg-ai text-[11px] font-bold leading-none text-washi"
+              className="absolute -right-1.5 -bottom-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-raised bg-(--sticker) text-[11px] font-bold leading-none text-white"
             >
               {voice.symbol}
             </span>
@@ -73,7 +81,7 @@ function RecordingButtons({
               countListen(wordId, voice.source);
             }}
             aria-label={ariaLabel}
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-ai/25 bg-ai-soft/60 px-4 text-sm font-semibold text-ai transition hover:bg-ai/15"
+            className={LISTEN_PILL}
           >
             <Volume2 aria-hidden className={`h-4 w-4 ${active ? "animate-pulse" : ""}`} strokeWidth={2.5} />
             {voice.label}
@@ -115,7 +123,7 @@ const ReadThroughSpeakButton = ({ text, language, wordId }: { text: string; lang
       }}
       aria-label={t("session_ui.listen_to", "Listen to {{text}}", { text })}
       disabled={speaking}
-      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ai-soft text-ai transition hover:scale-105 hover:bg-ai/15 disabled:opacity-60"
+      className={LISTEN_ICON}
     >
       <Volume2
         aria-hidden
@@ -156,7 +164,7 @@ const ReadThroughListenButton = ({ text, language, wordId }: { text: string; lan
       }}
       aria-label={t("session_ui.listen_to", "Listen to {{text}}", { text })}
       disabled={speaking}
-      className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-ai/25 bg-ai-soft/60 px-4 text-sm font-semibold text-ai transition hover:bg-ai/15 disabled:opacity-60"
+      className={LISTEN_PILL}
     >
       <Volume2 aria-hidden className={`h-4 w-4 ${speaking ? "animate-pulse" : ""}`} strokeWidth={2.5} />
       {t("session_ui.listen", "Listen")}
@@ -166,29 +174,44 @@ const ReadThroughListenButton = ({ text, language, wordId }: { text: string; lan
 
 // Segmented progress (the learn card) — one bar per word, filled up to the
 // current one.
+// How far through the batch, as a row of little sticker bars. Done ones
+// filled in the hue (--sticker, from the card it sits on — blue
+// elsewhere), the rest outlined. `onSticker`: drawn on a solid sticker of
+// that hue (the learn card's progress pill), so done ones go white.
 export const ProgressSegments = ({
   current,
   total,
+  onSticker = false,
 }: {
   current: number;
   total: number;
+  onSticker?: boolean;
 }) => (
   <div
-    className="flex w-full max-w-sm items-center justify-center gap-2"
+    className="flex w-full max-w-sm items-center justify-center gap-1.5"
     role="progressbar"
     aria-valuemin={1}
     aria-valuemax={total}
     aria-valuenow={current}
   >
     {/* Full-width bars for a short batch, shrinking to fit a long quiz. */}
-    {Array.from({ length: total }).map((_, index) => (
-      <span
-        key={index}
-        className={`h-2 max-w-11 min-w-1.5 flex-1 rounded-full transition-colors ${
-          index + 1 <= current ? "bg-ai" : "bg-sumi/10"
-        }`}
-      />
-    ))}
+    {Array.from({ length: total }).map((_, index) => {
+      const done = index + 1 <= current;
+      return (
+        <span
+          key={index}
+          className={`h-2.5 max-w-11 min-w-1.5 flex-1 rounded-full border-[1.5px] transition-colors ${
+            onSticker
+              ? done
+                ? "border-white bg-white"
+                : "border-white/60 bg-transparent"
+              : done
+                ? "border-(--sticker-ink,var(--color-ai-dark)) bg-(--sticker,var(--color-ai))"
+                : "border-(--sticker-line,rgb(0_0_0/0.12)) bg-raised"
+          }`}
+        />
+      );
+    })}
   </div>
 );
 

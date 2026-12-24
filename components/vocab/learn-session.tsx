@@ -15,8 +15,8 @@ import {
   useEnterToContinue,
 } from "@/components/vocab/session-ui";
 import { DeckPill, WordLesson, lessonAccent } from "@/components/vocab/word-lesson";
-import { LinkedWordsDebug } from "@/components/vocab/linked-words-debug";
 import { Button } from "@/components/ui/button";
+import { LinkedWordsDebug } from "@/components/vocab/linked-words-debug";
 import { LearnComplete } from "@/components/vocab/learn-complete";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { useStudyTime } from "@/lib/study-time";
@@ -148,7 +148,7 @@ export const LearnSession = ({ words, courseSlug }: LearnSessionProps) => {
   return (
     <section
       // Room at the bottom for the action bar.
-      className={`mx-auto w-full overflow-x-clip pb-32 sm:pb-28 ${isGrammar ? "max-w-2xl" : ""}`}
+      className="mx-auto w-full overflow-x-clip pb-32 sm:pb-28"
     >
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
@@ -157,16 +157,18 @@ export const LearnSession = ({ words, courseSlug }: LearnSessionProps) => {
           initial="enter"
           animate="center"
           exit="exit"
-          className={`relative mt-4 rounded-4xl border-[1.5px] bg-raised-bright p-4 pt-6 shadow-sm sm:p-6 sm:pt-7 dark:border ${lessonAccent(word.path).card}`}
+          className={`relative mt-4 rounded-4xl bg-raised-bright p-4 pt-6 sm:p-6 sm:pt-7 ${lessonAccent(word.path).card}`}
         >
           {/* How far through the batch, in a pill sitting across the card's
               top border. */}
           <div
-            className={`absolute top-0 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-3 rounded-full border-[1.5px] bg-raised-bright px-4 py-1.5 whitespace-nowrap shadow-sm dark:border ${lessonAccent(word.path).card}`}
+            className={`sticker absolute top-0 left-1/2 flex -translate-x-1/2 -translate-y-1/2 -rotate-1 items-center gap-3 rounded-full px-4 py-1.5 whitespace-nowrap ${lessonAccent(word.path).vars}`}
           >
-            <Text variant="eyebrow" className="font-medium tracking-[0.18em]">{progressLabel}</Text>
+            <span className="font-nunito text-xs font-black tracking-[0.16em] text-white uppercase">
+              {progressLabel}
+            </span>
             <div className="w-16 sm:w-24">
-              <ProgressSegments current={index + 1} total={words.length} />
+              <ProgressSegments current={index + 1} total={words.length} onSticker />
             </div>
           </div>
           <WordLesson word={word} header={<DeckPill word={word} />} />

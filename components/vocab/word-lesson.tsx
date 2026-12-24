@@ -24,6 +24,7 @@ import { useDevMode } from "@/components/dashboard/dev-mode-context";
 import { groupFormsByType, type FormGroup, type FormKind } from "@/lib/word-form-groups";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
+import { HUE_VAR_CLASSES } from "@/components/ui/hue";
 
 // The card's accents. Light mode uses the theme's sage green for every
 // card — green border, sage example panel, green highlights — on cream.
@@ -32,26 +33,18 @@ import { cn } from "@/lib/utils";
 // read too close to a competitor's look. `card` carries the border colour
 // in full, so callers shouldn't add their own.
 export function lessonAccent(path: RevealWord["path"]) {
-  const light = {
-    highlight: "rounded bg-matcha/20 px-1 text-matcha-dark",
-    panel: "bg-matcha-soft/80 ring-1 ring-matcha/60",
-    label: "bg-matcha/20 text-matcha-dark",
-    card: "border-matcha/80",
+  // A sticker card in the home page's style — vocab blue, grammar lavender —
+  // with a rim and hard offset shadow in a lighter shade of its hue. `vars`
+  // carries the hue to everything inside (the example panel, chips,
+  // dividers), which read --sticker-*.
+  const vars = path === "grammar" ? HUE_VAR_CLASSES.lavender : HUE_VAR_CLASSES.oceanBlue;
+  return {
+    vars,
+    highlight: "rounded bg-(--sticker-band) px-1 text-(--sticker-ink) dark:text-(--sticker)",
+    panel: "border-2 border-(--sticker-line) bg-(--sticker-wash)",
+    label: `sticker -rotate-2 text-white ${HUE_VAR_CLASSES.raspberry}`,
+    card: `${vars} border-2 border-(--sticker-line) shadow-[4px_6px_0_0_var(--sticker-line)]`,
   };
-
-  return path === "grammar"
-    ? {
-        highlight: `${light.highlight} dark:bg-matcha-soft`,
-        panel: `${light.panel} dark:bg-matcha-soft/50 dark:ring-matcha/25`,
-        label: `${light.label} dark:bg-matcha-soft`,
-        card: `${light.card} dark:border-matcha/40`,
-      }
-    : {
-        highlight: `${light.highlight} dark:bg-ai-soft dark:text-ai-dark`,
-        panel: `${light.panel} dark:bg-ai-soft/50 dark:ring-ai/25`,
-        label: `${light.label} dark:bg-ai-soft dark:text-ai-dark`,
-        card: `${light.card} dark:border-ai/40`,
-      };
 }
 
 // Everything the learn card shows about one word — term, romanization,
@@ -256,7 +249,7 @@ export const WordLesson = ({
       {wordTypes.map((type) => (
         <span
           key={type}
-          className="rounded-full bg-sumi/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-sumi-soft"
+          className={`rounded-full border-2 border-(--sticker-line) bg-(--sticker-wash) px-3 py-0.5 font-nunito text-[11px] font-extrabold uppercase tracking-[0.14em] text-(--sticker-ink) dark:text-(--sticker) ${HUE_VAR_CLASSES.goldenOchre}`}
         >
           {wordTypeLabel(type, t)}
         </span>
@@ -314,7 +307,7 @@ export const WordLesson = ({
 
       {/* The meaning, set apart from the word and its sound so it reads as the
           answer — the biggest thing on the card after the word itself. */}
-      <div className="mt-7 flex w-full flex-col items-center border-t border-sumi/10 pt-6">
+      <div className="mt-7 flex w-full flex-col items-center border-t-2 border-dashed border-(--sticker-line) pt-6">
         <Text variant="h1" as="p"
           lang={englishIsTarget ? otherLang : "en"}
           className="text-3xl font-black leading-tight tracking-tight sm:text-4xl"
@@ -369,7 +362,7 @@ export const WordLesson = ({
 
   const formsBlock = hasForms && (
     <div>
-      <Text variant="h2" as="h3" className="mb-3 font-extrabold">{t("learn_session.forms", "Forms")}</Text>
+      <Text variant="h2" as="h3" className="mb-3 font-nunito font-black">{t("learn_session.forms", "Forms")}</Text>
       {splitForms ? (
         <div className="flex flex-col gap-4">
           {formGroups.map((group) => (
@@ -395,12 +388,12 @@ export const WordLesson = ({
 
   const moreExamplesBlock = hasMoreExamples && (
     <div>
-      <Text variant="eyebrow" className="mb-3 font-medium tracking-[0.14em]">
+      <Text variant="h2" as="h3" className="mb-3 font-nunito font-black">
         {t("learn_session.more_examples", "More examples")}
       </Text>
-      <ul className="flex flex-col divide-y divide-card-border/70">
+      <ul className="flex flex-col gap-2.5">
         {moreExamples.map((example) => (
-          <li key={example.id} className="py-3 first:pt-0 last:pb-0">
+          <li key={example.id} className="rounded-2xl border-2 border-(--sticker-line) bg-raised-bright px-4 py-3">
             {renderExample(example)}
           </li>
         ))}
@@ -408,13 +401,21 @@ export const WordLesson = ({
     </div>
   );
 
-  // A grammar point has no picture: one column, everything below it.
+  // A grammar point has no picture: one column, everything below it —
+  // kept to a readable width, centred, however wide the card is (like the
+  // vocab card's column).
   if (isGrammar) {
     return (
       <>
         {topRow}
-        <div className="px-2 pt-4 sm:px-6">{wordPanel}</div>
-        {hasMoreExamples && <div className="mt-6 border-t border-card-border pt-6">{moreExamplesBlock}</div>}
+        <div className="mx-auto w-full max-w-3xl">
+          <div className="px-2 pt-4 sm:px-6">{wordPanel}</div>
+          {hasMoreExamples && (
+            <div className="mt-6 border-t-2 border-dashed border-(--sticker-line) pt-6">
+              {moreExamplesBlock}
+            </div>
+          )}
+        </div>
       </>
     );
   }
@@ -518,7 +519,7 @@ function VocabLesson({
           )}
         </div>
 
-        <div className="flex w-full flex-col items-center gap-2 border-t border-sumi/10 pt-5">
+        <div className="flex w-full flex-col items-center gap-2 border-t-2 border-dashed border-(--sticker-line) pt-5">
           <Text variant="display" as="p"
             lang={translationLang}
             className="leading-tight"
@@ -528,8 +529,8 @@ function VocabLesson({
           {explanation && <Text variant="lead">{explanation.lead}</Text>}
           {word.explanationJa && <Text variant="body" tone="muted">{word.explanationJa}</Text>}
           {explanation?.tip && (
-            <Text variant="small" tone="default" className="mt-1 inline-flex items-start gap-2 rounded-xl bg-sumi/5 px-3.5 py-2.5 text-left">
-              <Lightbulb aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-acorn" />
+            <Text variant="small" tone="default" className={`mt-1 inline-flex items-start gap-2 rounded-2xl border-2 border-(--sticker-line) bg-(--sticker-wash) px-3.5 py-2.5 text-left ${HUE_VAR_CLASSES.goldenOchre}`}>
+              <Lightbulb aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-(--sticker-ink) dark:text-(--sticker)" />
               {explanation.tip}
             </Text>
           )}
@@ -541,16 +542,16 @@ function VocabLesson({
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
         {mainExampleCard}
 
-        {formsBlock && <div className="border-t border-card-border pt-5 text-left">{formsBlock}</div>}
+        {formsBlock && <div className="border-t-2 border-dashed border-(--sticker-line) pt-5 text-left">{formsBlock}</div>}
 
         {moreExamples.length > 0 && (
-          <section className="border-t border-card-border pt-5">
-            <Text variant="h2" as="h3" className="mb-3 font-extrabold">
+          <section className="border-t-2 border-dashed border-(--sticker-line) pt-5">
+            <Text variant="h2" as="h3" className="mb-3 font-nunito font-black">
               {t("learn_session.more_examples_title", "More examples")}
             </Text>
             <ul className="flex flex-col gap-3">
               {shown.map((example) => (
-                <li key={example.id} className="rounded-2xl border border-card-border bg-raised-bright p-4">
+                <li key={example.id} className="rounded-2xl border-2 border-(--sticker-line) bg-raised-bright p-4">
                   {example.node}
                 </li>
               ))}
@@ -561,7 +562,7 @@ function VocabLesson({
                   type="button"
                   onClick={() => setShowAll((current) => !current)}
                   aria-expanded={showAll}
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-ai-dark transition hover:bg-ai-soft"
+                  className="inline-flex items-center gap-1.5 rounded-full border-2 border-(--sticker-line) px-3.5 py-1.5 font-nunito text-sm font-extrabold text-(--sticker-ink) transition hover:-translate-y-0.5 hover:bg-(--sticker-wash) dark:text-(--sticker)"
                 >
                   {showAll
                     ? t("learn_session.show_fewer_examples", "Show fewer examples")
@@ -661,9 +662,7 @@ const Highlighted = ({
 // right — see WordLesson).
 export const DeckPill = ({ word }: { word: Pick<RevealWord, "path" | "deckTitle"> }) => (
   <span
-    className={`rounded-full px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] ${
-      word.path === "grammar" ? "bg-matcha-soft text-matcha-dark" : "bg-ai-soft text-ai-dark"
-    }`}
+    className={`sticker inline-block -rotate-2 rounded-full px-3.5 py-0.5 font-nunito text-[11px] font-black uppercase tracking-[0.14em] ${HUE_VAR_CLASSES.tangerine}`}
   >
     {word.deckTitle}
   </span>
@@ -717,7 +716,7 @@ export const InlineLesson = ({ courseSlug, wordId }: { courseSlug: string; wordI
   return (
     <section
       aria-label={t("lesson_modal.inline_label", "Lesson")}
-      className={`mt-6 w-full animate-[lesson-in_250ms_ease-out] rounded-4xl border bg-raised p-4 shadow-sm motion-reduce:animate-none sm:p-6 ${lessonAccent(lesson.word.path).card}`}
+      className={`mt-6 w-full animate-[lesson-in_250ms_ease-out] rounded-4xl bg-raised p-4 motion-reduce:animate-none sm:p-6 ${lessonAccent(lesson.word.path).card}`}
     >
       <WordLesson word={lesson.word} />
     </section>
@@ -811,8 +810,8 @@ export const LessonButton = ({
           event.preventDefault();
           close();
         }}
-        className={`m-auto max-h-[90vh] w-[calc(100%_-_2rem)] max-w-6xl overflow-y-auto rounded-4xl border bg-raised p-0 shadow-2xl backdrop:bg-sumi/40 backdrop:backdrop-blur-[2px] ${
-          lesson ? lessonAccent(lesson.path).card : "border-card-border"
+        className={`m-auto max-h-[90vh] w-[calc(100%_-_2rem)] max-w-6xl overflow-y-auto rounded-4xl bg-raised p-0 backdrop:bg-sumi/40 backdrop:backdrop-blur-[2px] ${
+          lesson ? lessonAccent(lesson.path).card : "border-2 border-card-border shadow-2xl"
         }`}
       >
         <div className="relative p-4 sm:p-6">

@@ -11,7 +11,7 @@ export function PublicLesson({ word }: { word: RevealWord }) {
   return (
     <DevModeProvider>
       <section
-        className={`rounded-4xl border bg-raised p-4 shadow-sm sm:p-6 ${lessonAccent(word.path).card}`}
+        className={`rounded-4xl bg-raised p-4 sm:p-6 ${lessonAccent(word.path).card}`}
       >
         <WordLesson word={word} />
       </section>

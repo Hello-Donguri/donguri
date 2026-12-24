@@ -805,7 +805,7 @@ export const TestSession = ({
           initial="enter"
           animate="center"
           exit="exit"
-          className={`relative rounded-4xl border-[1.5px] bg-raised px-5 pb-5 pt-6 shadow-sm sm:px-10 sm:pb-8 sm:pt-8 dark:border ${
+          className={`relative rounded-4xl bg-raised px-5 pb-5 pt-6 sm:px-10 sm:pb-8 sm:pt-8 ${
             lessonAccent(question.path).card
           }`}
         >
