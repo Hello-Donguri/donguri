@@ -98,7 +98,12 @@ export function prepareInlineSvg(text: string, prefix: string): InlineSvg | null
     );
   svg = svg.replace(root, newRoot);
 
-  return { viewBox, markup: svg };
+  // The wrapper only needs the picture's shape: the inner root keeps its
+  // own viewBox and fills the wrapper from 0,0. Passing the original
+  // viewBox up as well would offset the inner one when it doesn't start at
+  // 0 ("219 0 458 512"), cutting off the left (or top) of the picture.
+  const [, , width, height] = viewBox.split(/[\s,]+/).map(Number);
+  return { viewBox: width > 0 && height > 0 ? `0 0 ${width} ${height}` : viewBox, markup: svg };
 }
 
 // A picture's markup, ready to inline — fetched from bunny.net once and
