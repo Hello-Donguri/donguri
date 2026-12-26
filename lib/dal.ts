@@ -2468,22 +2468,38 @@ function publicLessonWhere(courseSlug: string) {
 // Every public lesson's URL slug in a course, by word id (see
 // assignLessonSlugs) — words in course order (deck, then word position),
 // so where a term is taught twice the first gets the plain slug. Only ids
-// and terms, so it's a light query even for a big course.
-export const getCourseLessonSlugs = cache(async (courseSlug: string): Promise<Map<string, string>> => {
+// and terms, so it's a light query even for a big course. Cached for a few
+// minutes across visitors (it's the same for everyone), as it's every word
+// in the course — so a new or renamed word's link can take a minute or two
+// to appear.
+export const getCourseLessonSlugs = cache(
+  async (courseSlug: string): Promise<Map<string, string>> => new Map(await courseLessonSlugEntries(courseSlug)),
+);
+
+async function courseLessonSlugEntries(courseSlug: string): Promise<[string, string][]> {
+  "use cache";
+  cacheLife("minutes");
+
   const words = await prisma.word.findMany({
     where: publicLessonWhere(courseSlug),
     select: { id: true, term: true },
     orderBy: [{ languageDeck: { position: "asc" } }, { position: "asc" }],
   });
-  return assignLessonSlugs(words);
-});
+  return [...assignLessonSlugs(words)];
+}
 
 // The public lesson page (/courses/[slug]/lessons/[lesson]): `lesson` is
 // the word's slug (see getCourseLessonSlugs), or its id — older links, and
 // words with no usable slug. `slug` in the result is the canonical one, for
 // redirecting id links to it. Shown in its base (UK) spelling, like the
-// public deck page.
-export const getPublicLesson = cache(async (courseSlug: string, lesson: string) => {
+// public deck page. Public, so cached for a few minutes across visitors
+// (an edit shows within a minute or two) rather than read on every visit.
+export const getPublicLesson = cache((courseSlug: string, lesson: string) => loadPublicLesson(courseSlug, lesson));
+
+async function loadPublicLesson(courseSlug: string, lesson: string) {
+  "use cache";
+  cacheLife("minutes");
+
   const slugs = await getCourseLessonSlugs(courseSlug);
   let wordId: string | null = null;
   const decoded = safeDecode(lesson).normalize("NFKC").toLowerCase();
@@ -2515,7 +2531,7 @@ export const getPublicLesson = cache(async (courseSlug: string, lesson: string) 
     course: word.languageDeck.course,
     word: await withInlineSvgs(toRevealWord(word, word.languageDeck.course)),
   };
-});
+}
 
 function safeDecode(value: string): string {
   try {

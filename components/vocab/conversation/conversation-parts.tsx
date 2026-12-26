@@ -65,7 +65,7 @@ export function TargetLessonButton({ courseSlug, target }: { courseSlug: string;
     <LessonButton
       courseSlug={courseSlug}
       wordId={target.wordId}
-      className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-washi text-matcha-dark shadow-sm ring-1 ring-card-border transition hover:ring-2 hover:ring-matcha/40"
+      className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-(--sticker-line,var(--color-card-border)) bg-raised text-(--sticker-ink,var(--color-matcha-dark)) transition hover:-translate-y-0.5 hover:bg-(--sticker-wash,var(--color-washi-soft)) dark:text-(--sticker,var(--color-matcha))"
     >
       <BookOpen aria-hidden className="h-4 w-4" />
       <span className="sr-only">

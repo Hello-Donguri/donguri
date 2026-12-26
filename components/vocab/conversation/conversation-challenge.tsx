@@ -49,6 +49,10 @@ import {
 } from "@/components/vocab/conversation/conversation-parts";
 import { ConversationReportCard } from "@/components/vocab/conversation/conversation-report";
 import { Text } from "@/components/ui/text";
+import { HUES, hueVars } from "@/components/ui/hue";
+
+// A sticker card's rim and hard shadow, in its hue (set with hueVars).
+const STICKER_CARD = "rounded-4xl border-2 border-(--sticker-line) bg-raised shadow-[3px_4px_0_0_var(--sticker-line)]";
 
 // The daily challenge's conversation (version 2, on trial): one longer
 // chat a day with Charles around a topic and a few learnt words to work in
@@ -123,9 +127,29 @@ export function ConversationChallenge({
       <div className="flex flex-col gap-6">
         {heading}
         {plan ? (
-          <StartCard courseSlug={courseSlug} plan={plan} factCount={facts.length} starting={starting} onStart={() => start()} />
+          // The start card as a modal over a still picture of the chat it
+          // opens — so it's clear what's about to happen.
+          <div className="grid">
+            <ChatBackdrop courseSlug={courseSlug} plan={plan} />
+            <div
+              role="dialog"
+              aria-labelledby="conversation-start-title"
+              className="z-10 flex items-start justify-center rounded-4xl bg-sumi/25 p-3 [grid-area:1/1] sm:p-8 lg:items-center dark:bg-black/50"
+            >
+              <StartCard
+                courseSlug={courseSlug}
+                plan={plan}
+                factCount={facts.length}
+                starting={starting}
+                onStart={() => start()}
+              />
+            </div>
+          </div>
         ) : (
-          <div className="flex flex-col items-center gap-4 rounded-3xl border border-card-border bg-washi-soft px-6 py-16 text-center">
+          <div
+            style={hueVars(HUES.tangerine)}
+            className={cn(STICKER_CARD, "flex flex-col items-center gap-4 px-6 py-16 text-center")}
+          >
             <Text variant="small" className="max-w-sm">
               {t("daily_challenge.nothing_learnt", "Learn some words first to unlock the daily challenge.")}
             </Text>
@@ -197,16 +221,28 @@ function StartCard({
   const scoreLabel = useScoreLabels();
 
   return (
-    <section className="flex flex-col gap-6 rounded-3xl border border-card-border bg-washi p-6 shadow-sm sm:p-8">
-      <div className="flex items-start gap-4">
-        <CharlesAvatar className="h-14 w-14" />
-        <div className="flex min-w-0 flex-col gap-1">
-          <Text variant="eyebrow" tone="success">
+    <section
+      style={hueVars(HUES.tangerine)}
+      className={cn(
+        STICKER_CARD,
+        "flex w-full max-w-3xl flex-col gap-6 p-5 shadow-[4px_6px_0_0_var(--sticker-line)] sm:p-8",
+      )}
+    >
+      {/* Charles in a tilted sticker frame, today's topic as a chip. */}
+      <div className="flex flex-col items-start gap-4 sm:flex-row">
+        <span className="shrink-0 -rotate-3 rounded-full border-2 border-(--sticker-ink) bg-(--sticker-wash) p-1 shadow-[2px_3px_0_0_var(--sticker-ink)]">
+          <CharlesAvatar className="h-16 w-16 shadow-none ring-0 sm:h-20 sm:w-20" />
+        </span>
+        <div className="flex min-w-0 flex-col items-start gap-2">
+          <span
+            style={hueVars(HUES.raspberry)}
+            className="sticker -rotate-2 rounded-full px-3.5 py-0.5 font-nunito text-xs font-black tracking-[0.12em] uppercase"
+          >
             {plan.topic
               ? t("conversation.topic", "Today's topic: {{topic}}", { topic: plan.topic })
               : t("conversation.topic_mixed", "Today: a bit of everything")}
-          </Text>
-          <Text variant="h1" as="h2" className="font-bold">
+          </span>
+          <Text variant="h1" as="h2" id="conversation-start-title" className="font-nunito font-black">
             {t("conversation.start_title", "Charles wants to catch up")}
           </Text>
           <Text variant="body" tone="muted">
@@ -218,25 +254,41 @@ function StartCard({
         </div>
       </div>
 
+      <HowItWorks />
+
       <div>
-        <Text variant="title" className="text-sm">{t("conversation.words_today", "Words to try using")}</Text>
-        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-          {plan.targets.map((target) => (
+        <Text variant="title" as="h3" className="font-nunito font-black">
+          {t("conversation.words_today", "Words to try using")}
+        </Text>
+        {/* Each word a card in its own hue: vocab blue, grammar lavender,
+            as on their lessons. */}
+        <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+          {plan.targets.map((target, index) => (
             <li
               key={target.wordId}
-              className="flex items-center gap-3 rounded-2xl border border-card-border bg-washi-soft px-3 py-2.5"
+              style={hueVars(target.kind === "grammar" ? HUES.lavender : HUES.oceanBlue)}
+              className={cn(
+                "flex items-center gap-3 rounded-3xl border-2 border-(--sticker-line) bg-(--sticker-wash) px-4 py-3 shadow-[2px_3px_0_0_var(--sticker-line)]",
+                index % 2 === 0 ? "sm:-rotate-[0.6deg]" : "sm:rotate-[0.6deg]",
+              )}
             >
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-semibold text-sumi">
+                <span className="font-nunito text-lg font-black text-sumi">
                   {target.term}
                   {target.romanization && (
                     <span className="ml-1.5 text-xs font-normal text-sumi-soft">{target.romanization}</span>
                   )}
                 </span>
                 <span className="truncate text-sm text-sumi-soft">{target.translation}</span>
-                <span className="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-matcha-dark">
-                  {target.kind === "grammar" ? `${t("conversation.grammar", "Grammar")} · ` : ""}
-                  {reasonLabel(target.reason)}
+                <span className="mt-1.5 flex flex-wrap gap-1.5">
+                  {target.kind === "grammar" && (
+                    <span className="sticker rounded-full px-2.5 py-px font-nunito text-[10px] font-black tracking-[0.12em] uppercase">
+                      {t("conversation.grammar", "Grammar")}
+                    </span>
+                  )}
+                  <span className="rounded-full border-2 border-(--sticker-line) bg-raised px-2.5 py-px font-nunito text-[10px] font-extrabold tracking-[0.12em] text-(--sticker-ink) uppercase dark:text-(--sticker)">
+                    {reasonLabel(target.reason)}
+                  </span>
                 </span>
               </span>
               <TargetLessonButton courseSlug={courseSlug} target={target} />
@@ -246,16 +298,26 @@ function StartCard({
       </div>
 
       {(plan.focus || factCount > 0) && (
-        <ul className="flex flex-col gap-1.5 text-sm text-sumi-soft">
+        <ul className="flex flex-col gap-2 text-sm font-semibold text-sumi">
           {plan.focus && (
-            <li className="flex items-center gap-2">
-              <Sparkles aria-hidden className="h-4 w-4 text-kin" />
+            <li className="flex items-center gap-2.5">
+              <span
+                style={hueVars(HUES.goldenOchre)}
+                className="sticker flex h-7 w-7 shrink-0 -rotate-6 items-center justify-center rounded-lg"
+              >
+                <Sparkles aria-hidden className="h-4 w-4" strokeWidth={2.5} />
+              </span>
               {t("conversation.focus_today", "Today's focus: {{focus}}", { focus: scoreLabel(plan.focus).toLowerCase() })}
             </li>
           )}
           {factCount > 0 && (
-            <li className="flex items-center gap-2">
-              <MessageCircle aria-hidden className="h-4 w-4 text-ai" />
+            <li className="flex items-center gap-2.5">
+              <span
+                style={hueVars(HUES.oceanBlue)}
+                className="sticker flex h-7 w-7 shrink-0 rotate-6 items-center justify-center rounded-lg"
+              >
+                <MessageCircle aria-hidden className="h-4 w-4" strokeWidth={2.5} />
+              </span>
               {t("conversation.remembers_count", "Charles remembers {{n}} things from your earlier chats", { n: factCount })}
             </li>
           )}
@@ -268,6 +330,129 @@ function StartCard({
         </Button>
       </div>
     </section>
+  );
+}
+
+// What a chat with Charles is like, in four steps, on the start card.
+function HowItWorks() {
+  const t = useTranslations();
+  const steps = [
+    {
+      hue: HUES.tangerine,
+      Icon: MessageCircle,
+      title: t("conversation.how_chat_title", "Charles texts first"),
+      body: t(
+        "conversation.how_chat_body",
+        "Reply in your own words, like texting a friend. Short answers are fine — it's a conversation, not a test.",
+      ),
+    },
+    {
+      hue: HUES.jadeGreen,
+      Icon: Check,
+      title: t("conversation.how_check_title", "A quick check on each message"),
+      body: t(
+        "conversation.how_check_body",
+        "See what worked, and a more natural way to say it. Save any sentence you like for later.",
+      ),
+    },
+    {
+      hue: HUES.goldenOchre,
+      Icon: LifeBuoy,
+      title: t("conversation.how_help_title", "Stuck? Ask for help"),
+      body: t(
+        "conversation.how_help_body",
+        "Help comes a step at a time — an idea, the start of a sentence, then replies to pick from.",
+      ),
+    },
+    {
+      hue: HUES.lavender,
+      Icon: Sparkles,
+      title: t("conversation.how_report_title", "Your report card"),
+      body: t(
+        "conversation.how_report_body",
+        "After {{max}} messages (or wrap up any time after {{min}}), see how you did and what to work on.",
+        { max: CONVERSATION_LENGTH, min: MIN_TURNS_TO_FINISH },
+      ),
+    },
+  ];
+
+  return (
+    <div>
+      <Text variant="title" as="h3" className="font-nunito font-black">
+        {t("conversation.how_title", "How it works")}
+      </Text>
+      <ol className="mt-3 grid gap-3 sm:grid-cols-2">
+        {steps.map(({ hue, Icon, title, body }, index) => (
+          <li key={title} style={hueVars(hue)} className="flex items-start gap-3 rounded-3xl bg-(--sticker-wash) p-3.5">
+            <span
+              className={cn(
+                "sticker flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
+                index % 2 === 0 ? "-rotate-6" : "rotate-6",
+              )}
+            >
+              <Icon aria-hidden className="h-4.5 w-4.5" strokeWidth={2.5} />
+            </span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="font-nunito text-sm font-black text-sumi">
+                <span className="text-(--sticker-ink) dark:text-(--sticker)">{index + 1}.</span> {title}
+              </span>
+              <span className="text-sm leading-snug text-sumi-soft">{body}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+// A still, unusable picture of the chat — its window, with Charles's first
+// message on its way, and today's words beside it — for the start card to
+// sit over. Hidden from screen readers and out of the tab order.
+function ChatBackdrop({ courseSlug, plan }: { courseSlug: string; plan: ConversationPlan }) {
+  const t = useTranslations();
+  return (
+    <div
+      aria-hidden
+      inert
+      className="pointer-events-none grid gap-6 select-none [grid-area:1/1] lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+    >
+      {/* At least the chat's usual height, and as tall as the card over it. */}
+      <section
+        style={hueVars(HUES.tangerine)}
+        className="flex min-h-144 flex-col overflow-hidden rounded-4xl border-2 border-(--sticker-line) bg-raised shadow-[3px_4px_0_0_var(--sticker-line)] lg:min-h-168"
+      >
+        <header className="flex items-center gap-3 border-b-2 border-dashed border-(--sticker-line) bg-(--sticker-wash) px-4 py-3">
+          <CharlesAvatar className="h-11 w-11" />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Text variant="body" translate="no" className="font-nunito font-black leading-tight">
+              Charles Duck
+            </Text>
+            <Text variant="caption">{plan.topic ?? t("daily_challenge.online", "Online now")}</Text>
+          </div>
+        </header>
+        <div className="flex flex-1 flex-col gap-3 bg-washi-soft px-4 py-4">
+          <div className="flex items-end gap-2">
+            <CharlesAvatar />
+            <span className="flex items-center gap-1 rounded-[1.25rem] rounded-bl-md bg-washi px-4 py-3.5 ring-1 ring-card-border">
+              {[0, 1, 2].map((dot) => (
+                <span key={dot} className="h-2 w-2 rounded-full bg-sumi-soft/60" />
+              ))}
+            </span>
+          </div>
+        </div>
+        <div className="flex items-end gap-2 border-t border-card-border bg-washi px-3 py-3">
+          <span className="flex h-11 min-w-0 flex-1 items-center rounded-full border border-card-border bg-washi-soft px-4 text-sumi-soft/70">
+            {t("chat.type_a_message", "Type a message")}
+          </span>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neutral-soft text-sumi-soft">
+            <Send className="h-5 w-5" />
+          </span>
+        </div>
+      </section>
+      <aside className="hidden flex-col gap-6 self-start lg:flex">
+        <TargetsCard courseSlug={courseSlug} plan={plan} statuses={targetStatuses(plan, [])} />
+      </aside>
+    </div>
   );
 }
 
@@ -434,11 +619,14 @@ function ConversationChat({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start xl:grid-cols-[26rem_minmax(0,1fr)_18rem]">
-      <section className="relative flex h-144 flex-col overflow-hidden rounded-3xl border border-card-border bg-washi shadow-sm lg:h-168">
-        <header className="flex items-center gap-3 border-b border-card-border bg-washi px-4 py-3">
+      <section
+        style={hueVars(HUES.tangerine)}
+        className="relative flex h-144 flex-col overflow-hidden rounded-4xl border-2 border-(--sticker-line) bg-raised shadow-[3px_4px_0_0_var(--sticker-line)] lg:h-168"
+      >
+        <header className="flex items-center gap-3 border-b-2 border-dashed border-(--sticker-line) bg-(--sticker-wash) px-4 py-3">
           <CharlesAvatar className="h-11 w-11" />
           <div className="flex min-w-0 flex-1 flex-col">
-            <Text variant="body" translate="no" className="font-semibold leading-tight">
+            <Text variant="body" translate="no" className="font-nunito font-black leading-tight">
               Charles Duck
             </Text>
             <Text variant="caption" className={cn(replying ? "text-ai" : "text-sumi-soft")}>
@@ -927,10 +1115,10 @@ function TargetsCard({
   const used = statuses.filter((status) => status.used).length;
 
   return (
-    <section className="rounded-3xl border border-card-border bg-washi p-5 shadow-sm">
-      <div className="flex items-baseline justify-between gap-3">
-        <Text variant="h3" as="h2" className="font-semibold">{t("conversation.todays_words", "Today's words")}</Text>
-        <span className="text-sm tabular-nums text-sumi-soft">
+    <section style={hueVars(HUES.jadeGreen)} className={cn(STICKER_CARD, "p-5")}>
+      <div className="flex items-center justify-between gap-3">
+        <Text variant="h3" as="h2" className="font-nunito font-black">{t("conversation.todays_words", "Today's words")}</Text>
+        <span className="sticker -rotate-2 rounded-full px-2.5 py-0.5 font-nunito text-xs font-black tabular-nums">
           {t("conversation.used_count", "{{used}} of {{total}} used", { used, total: plan.targets.length })}
         </span>
       </div>
@@ -945,13 +1133,13 @@ function TargetsCard({
               key={target.wordId}
               className={cn(
                 "flex items-center gap-3 rounded-2xl border px-3 py-2 transition-colors",
-                status.used ? "border-matcha/30 bg-matcha-soft" : "border-card-border bg-washi-soft",
+                status.used ? "border-2 border-(--sticker-line) bg-(--sticker-wash)" : "border-2 border-dashed border-card-border bg-raised",
               )}
             >
               <span
                 className={cn(
                   "flex h-6 w-6 shrink-0 items-center justify-center rounded-full",
-                  status.used ? "bg-matcha text-washi" : "border-2 border-card-border",
+                  status.used ? "sticker" : "border-2 border-card-border",
                 )}
                 aria-hidden
               >
@@ -1000,13 +1188,18 @@ function HelpCard({
   const atTop = step >= HELP_STEPS;
 
   return (
-    <section className="rounded-3xl border border-kin/30 bg-kin/10 p-5">
+    <section
+      style={hueVars(HUES.goldenOchre)}
+      className="rounded-4xl border-2 border-(--sticker-line) bg-(--sticker-wash) p-5 shadow-[3px_4px_0_0_var(--sticker-line)]"
+    >
       <div className="flex items-center gap-3">
-        <LifeBuoy aria-hidden className="h-5 w-5 shrink-0 text-kin" />
-        <Text variant="title" as="h2" className="flex-1">{t("conversation.stuck", "Stuck?")}</Text>
+        <span className="sticker flex h-8 w-8 shrink-0 -rotate-6 items-center justify-center rounded-lg">
+          <LifeBuoy aria-hidden className="h-4 w-4" strokeWidth={2.5} />
+        </span>
+        <Text variant="title" as="h2" className="flex-1 font-nunito font-black">{t("conversation.stuck", "Stuck?")}</Text>
         <span className="flex gap-1" aria-label={t("conversation.help_step", "Help step {{n}} of {{max}}", { n: step, max: HELP_STEPS })}>
           {Array.from({ length: HELP_STEPS }, (_, i) => (
-            <span key={i} className={cn("h-1.5 w-4 rounded-full", i < step ? "bg-kin" : "bg-sumi/10")} />
+            <span key={i} className={cn("h-1.5 w-4 rounded-full", i < step ? "bg-(--sticker)" : "bg-sumi/10")} />
           ))}
         </span>
       </div>
@@ -1019,7 +1212,7 @@ function HelpCard({
               key={option.text}
               type="button"
               onClick={() => onUse(option.text)}
-              className="rounded-2xl border border-card-border bg-washi px-3 py-2 text-left transition hover:border-matcha"
+              className="rounded-2xl border-2 border-(--sticker-line) bg-raised px-3 py-2 text-left transition hover:-translate-y-0.5 hover:border-(--sticker-line-strong)"
             >
               <span className="block font-medium text-sumi">{option.text}</span>
               {option.romanization && <span className="block text-xs text-sumi-soft">{option.romanization}</span>}
@@ -1035,7 +1228,7 @@ function HelpCard({
           type="button"
           onClick={onAsk}
           disabled={helping || disabled}
-          className="mt-3 rounded-full bg-washi px-4 py-2 text-sm font-semibold text-sumi shadow-sm ring-1 ring-card-border transition hover:ring-kin disabled:opacity-60"
+          className="sticker mt-3 rounded-full px-4 py-2 font-nunito text-sm font-extrabold transition hover:-translate-y-0.5 disabled:opacity-60"
         >
           {helping
             ? t("conversation.help_loading", "Thinking…")
@@ -1075,15 +1268,17 @@ function MemoryCard({
     });
 
   return (
-    <details className="group rounded-3xl border border-card-border bg-washi shadow-sm">
+    <details style={hueVars(HUES.oceanBlue)} className={cn(STICKER_CARD, "group")}>
       <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
-        <MessageCircle aria-hidden className="h-5 w-5 shrink-0 text-ai" />
-        <span className="flex-1 text-sm font-medium text-sumi">
+        <span className="sticker flex h-8 w-8 shrink-0 -rotate-6 items-center justify-center rounded-lg">
+          <MessageCircle aria-hidden className="h-4 w-4" strokeWidth={2.5} />
+        </span>
+        <span className="flex-1 font-nunito text-sm font-extrabold text-sumi">
           {t("conversation.remembers", "What Charles remembers")} · {facts.length}
         </span>
         <ChevronDown aria-hidden className="h-4 w-4 text-sumi-soft transition-transform group-open:rotate-180" />
       </summary>
-      <div className="border-t border-card-border px-5 pb-5 pt-3">
+      <div className="border-t-2 border-dashed border-(--sticker-line) px-5 pb-5 pt-3">
         <Text variant="caption">
           {t("conversation.remembers_hint", "Small things from your chats, so he can ask how they went. Remove anything you'd rather he forgot.")}
         </Text>
@@ -1130,15 +1325,17 @@ function SavedSentencesCard({
   if (saved.length === 0) return null;
 
   return (
-    <details className="group rounded-3xl border border-card-border bg-washi shadow-sm">
+    <details style={hueVars(HUES.raspberry)} className={cn(STICKER_CARD, "group")}>
       <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
-        <Sparkles aria-hidden className="h-5 w-5 shrink-0 text-matcha" />
-        <span className="flex-1 text-sm font-medium text-sumi">
+        <span className="sticker flex h-8 w-8 shrink-0 rotate-6 items-center justify-center rounded-lg">
+          <Sparkles aria-hidden className="h-4 w-4" strokeWidth={2.5} />
+        </span>
+        <span className="flex-1 font-nunito text-sm font-extrabold text-sumi">
           {t("conversation.saved_sentences", "Saved sentences")} · {saved.length}
         </span>
         <ChevronDown aria-hidden className="h-4 w-4 text-sumi-soft transition-transform group-open:rotate-180" />
       </summary>
-      <ul className="flex flex-col divide-y divide-card-border border-t border-card-border px-5">
+      <ul className="flex flex-col divide-y-2 divide-dashed divide-(--sticker-line) border-t-2 border-dashed border-(--sticker-line) px-5">
         {saved.map((sentence) => (
           <li key={sentence.id} className="flex items-start gap-2 py-3">
             <span className="flex min-w-0 flex-1 flex-col">

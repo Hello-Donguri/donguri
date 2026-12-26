@@ -7,6 +7,7 @@ import { getConversationPage } from "@/lib/conversation";
 import { ConversationChallenge } from "@/components/vocab/conversation/conversation-challenge";
 import { getTranslator } from "@/lib/i18n/server";
 import { Text } from "@/components/ui/text";
+import { HUES, hueVars } from "@/components/ui/hue";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -60,11 +61,14 @@ export default async function DailyChallengePage({ params }: PageProps) {
         unlimited={data.unlimited}
         heading={
           <div className="flex items-center gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-matcha-soft text-3xl font-bold leading-none text-matcha-dark shadow-sm">
+            <span
+              style={hueVars(HUES.tangerine)}
+              className="sticker flex h-14 w-14 shrink-0 -rotate-6 items-center justify-center rounded-2xl text-3xl font-black leading-none"
+            >
               話
             </span>
             <div className="flex flex-col gap-0.5">
-              <Text variant="h1" className="font-bold sm:text-3xl">
+              <Text variant="h1" className="font-nunito font-black sm:text-3xl">
                 {t("conversation.title", "Chat with Charles")}
               </Text>
               <Text variant="small">
