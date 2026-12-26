@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { setAudioSession } from "@/lib/audio-session";
+import { soundEffectsOn } from "@/lib/sound-preference";
 
 // A quick chime for each answer in a test or review: success.mp3 when it's
 // right, fail.mp3 when it's wrong. Like Charles's quack in the daily
@@ -11,6 +13,8 @@ let sounds: { success: HTMLAudioElement; fail: HTMLAudioElement } | null = null;
 
 function loadSounds() {
   if (!sounds) {
+    // Mixed in over the learner's own music rather than stopping it.
+    setAudioSession("ambient");
     const load = (src: string, volume: number) => {
       const audio = new Audio(src);
       audio.preload = "auto";
@@ -27,7 +31,10 @@ function loadSounds() {
 }
 
 function playAnswerSound(correct: boolean) {
+  // Turned off on the settings page.
+  if (!soundEffectsOn()) return;
   const audio = correct ? loadSounds().success : loadSounds().fail;
+  setAudioSession("ambient");
   audio.currentTime = 0;
   audio.play().catch(() => {});
 }

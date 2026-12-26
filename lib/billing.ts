@@ -97,7 +97,7 @@ export async function getMembershipDisplayPrice(): Promise<{
   };
 }
 
-// "¥850/month" — the membership price as shown to learners, in their
+// "¥800/month" — the membership price as shown to learners, in their
 // locale. `perMonth` is the translated word for "month".
 export async function getMembershipPriceLabel(locale: string, perMonth: string): Promise<string> {
   const price = await getMembershipDisplayPrice();

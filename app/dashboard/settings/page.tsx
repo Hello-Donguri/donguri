@@ -20,6 +20,7 @@ import {
   SectionHeading,
 } from "@/components/ui/page-heading";
 import { NameForm } from "@/components/settings/name-form";
+import { SoundSetting } from "@/components/settings/sound-setting";
 import { VisibilityToggle } from "@/components/ui/visibility-toggle";
 import {
   setFollowedEmails,
@@ -263,6 +264,7 @@ export default async function SettingsPage() {
         <div className="grid gap-5 md:grid-cols-2">
           <NativeLanguageAnswer initial={profile.native_language} />
           <SpellingAnswer initial={profile.spelling_preference} />
+          <SoundSetting />
         </div>
       </div>
     </div>

@@ -6,10 +6,10 @@ import { WordImage } from "@/components/ui/word-image";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import type { LanguageDeckSummary } from "@/lib/definitions";
 import { getContrastTextClass } from "@/lib/utils";
+import { deckLevelLabel } from "@/lib/options";
 import { ArrowRight, Layers, X } from "lucide-react";
 import { HUES, hueVars } from "@/components/ui/hue";
 import { PANEL_CLASS, SectionHeading } from "@/components/ui/page-heading";
-import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 
@@ -113,29 +113,16 @@ export function FindDeckModal({
         data-tour="decks"
         className={`flex flex-col gap-4 p-4 sm:p-5 ${PANEL_CLASS}`}
       >
-        <SectionHeading
-          icon={Layers}
-          hue={HUES.jadeGreen}
-          className="w-full"
-          action={
-            <Button
-              type="button"
-              size="sm"
-              onClick={openDialog}
-              className="group shrink-0 cursor-pointer"
-            >
-              {t("find_deck.browse", "Browse decks")}
-              <ArrowRight
-                aria-hidden
-                className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-              />
-            </Button>
-          }
-        >
-          {t("find_deck.your_active_decks", "Your active decks")}
+        <SectionHeading icon={Layers} hue={HUES.jadeGreen} className="w-full">
+          {t("find_deck.your_learning_decks", "Your learning decks")}
         </SectionHeading>
 
-        <div className="flex w-full flex-1 flex-col gap-4">
+        <LevelFinder decks={decks} targetLanguage={targetLanguage} onOpen={openDialog} />
+
+        <div className="flex w-full flex-1 flex-col gap-3">
+          <Text variant="title" as="h3" className="font-nunito font-black">
+            {t("find_deck.active_heading", "Active decks")}
+          </Text>
           {activeDecks.length > 0 ? (
             <div className="flex w-full flex-col gap-4">
               {activeDecks.map((deck) => (
@@ -147,7 +134,7 @@ export function FindDeckModal({
               <Text variant="small" className="max-w-xs">
                 {t(
                   "find_deck.no_active",
-                  "No decks active yet — browse decks to activate one.",
+                  "No decks active yet — explore the difficulty levels to pick one.",
                 )}
               </Text>
             </div>
@@ -192,6 +179,72 @@ export function FindDeckModal({
         </div>
       </dialog>
     </>
+  );
+}
+
+// Where to change difficulty: a panel that reads as a level picker —
+// steps rising from easy to hard, the course's range ("TOEIC 100–900"),
+// and a big button into the deck library's Explore tab, which is sorted
+// by level. Feedback was that a plain "Browse decks" didn't say this.
+function LevelFinder({
+  decks,
+  targetLanguage,
+  onOpen,
+}: {
+  decks: LanguageDeckSummary[];
+  targetLanguage: string;
+  onOpen: () => void;
+}) {
+  const t = useTranslations();
+  const levels = decks.flatMap((deck) => deck.levels);
+  const lowest = levels.length > 0 ? Math.min(...levels) : null;
+  const highest = levels.length > 0 ? Math.max(...levels) : null;
+  const range =
+    lowest === null || highest === null
+      ? null
+      : lowest === highest
+        ? deckLevelLabel(lowest, targetLanguage)
+        : `${deckLevelLabel(lowest, targetLanguage)}–${targetLanguage === "en" ? highest * 100 : highest}`;
+  // The steps, coloured easy to hard.
+  const steps = [HUES.jadeGreen, HUES.oceanBlue, HUES.goldenOchre, HUES.tangerine, HUES.raspberry];
+
+  return (
+    <div
+      style={hueVars(HUES.jadeGreen)}
+      className="flex flex-col gap-3.5 rounded-3xl border-2 border-(--sticker-line) bg-(--sticker-wash) p-4"
+    >
+      <div className="flex items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <Text variant="title" as="h3" className="font-nunito font-black text-(--sticker-ink) dark:text-(--sticker)">
+            {targetLanguage === "en"
+              ? t("find_deck.level_title_en", "Find decks for your English level")
+              : t("find_deck.level_title", "Find decks for your level")}
+          </Text>
+          <Text variant="small" className="mt-0.5">
+            {t("find_deck.level_range_start", "Beginner through to advanced")}
+            {range && ` · ${range}`}
+          </Text>
+        </div>
+        {/* Easy to hard, like a difficulty meter. */}
+        <span aria-hidden className="flex shrink-0 items-end gap-1">
+          {steps.map((hue, index) => (
+            <span
+              key={hue}
+              style={{ ...hueVars(hue), height: `${10 + index * 6}px` }}
+              className="sticker w-2.5 rounded-sm"
+            />
+          ))}
+        </span>
+      </div>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="sticker group flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 py-3 font-nunito text-base font-black transition hover:-translate-y-0.5"
+      >
+        {t("find_deck.explore_levels", "Explore difficulty levels")}
+        <ArrowRight aria-hidden className="h-4 w-4 transition-transform group-hover:translate-x-0.5" strokeWidth={2.5} />
+      </button>
+    </div>
   );
 }
 

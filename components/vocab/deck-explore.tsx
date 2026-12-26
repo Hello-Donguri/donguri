@@ -10,15 +10,26 @@ import type { LanguageDeckSummary } from "@/lib/definitions";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
+import { HUES, hueVars } from "@/components/ui/hue";
 
-// The deck library's Explore tab: pick a level, see its core decks (the
-// main ones for that level) as a list, then the extra decks to explore
-// more as cards. A search looks across every level.
+// The deck library's Explore tab: pick a difficulty — beginner,
+// intermediate or advanced — see its core decks (the main ones for it),
+// then the extra decks to explore more. A search looks across them all.
 
-// A deck is listed under each of its levels; decks not sorted into one yet
-// sit under their own "Other" chip.
+// The decks' levels (1–9, TOEIC 100–900 on English courses) in three
+// bands, each with its hue and how many bars its difficulty meter fills.
+const BANDS = [
+  { key: "beginner", min: 1, max: 3, hue: HUES.jadeGreen, bars: 1 },
+  { key: "intermediate", min: 4, max: 6, hue: HUES.goldenOchre, bars: 2 },
+  { key: "advanced", min: 7, max: 9, hue: HUES.raspberry, bars: 3 },
+] as const;
+type Band = (typeof BANDS)[number];
+
+// A deck is listed under each band its levels reach. NO_LEVEL is for decks
+// not sorted into a level yet: they have no chip (only a search finds
+// them), but with no bands at all they're what the tab shows.
 const NO_LEVEL = "none";
-type LevelKey = number | typeof NO_LEVEL;
+type LevelKey = Band["key"] | typeof NO_LEVEL;
 
 // Tile colours for decks without their own background colour — the app's
 // soft tints, taken in turn by the deck's position so neighbours differ.
@@ -29,7 +40,9 @@ function tileTint(deck: LanguageDeckSummary): string | undefined {
 }
 
 function inLevel(deck: LanguageDeckSummary, level: LevelKey): boolean {
-  return level === NO_LEVEL ? deck.levels.length === 0 : deck.levels.includes(level);
+  if (level === NO_LEVEL) return deck.levels.length === 0;
+  const band = BANDS.find((entry) => entry.key === level)!;
+  return deck.levels.some((n) => n >= band.min && n <= band.max);
 }
 
 function isComplete(deck: LanguageDeckSummary) {
@@ -53,23 +66,35 @@ export function DeckExplore({
 }) {
   const t = useTranslations();
 
-  const levelLabel = (level: LevelKey) =>
-    level === NO_LEVEL
-      ? t("deck_explore.level_other", "Other")
-      : targetLanguage === "en"
-        ? `TOEIC ${level * 100}`
-        : t("deck_explore.level_n", "Level {{n}}", { n: level });
+  // A single level, as on the deck cards ("TOEIC 300", "Level 3").
+  const levelLabel = (level: number) =>
+    targetLanguage === "en" ? `TOEIC ${level * 100}` : t("deck_explore.level_n", "Level {{n}}", { n: level });
+  // A level's span ("TOEIC 100–300", "Level 1–3").
+  const spanLabel = (from: number, to: number) =>
+    from === to ? levelLabel(from) : `${levelLabel(from)}–${targetLanguage === "en" ? to * 100 : to}`;
+  const bandLabel = (level: LevelKey) => {
+    switch (level) {
+      case "beginner":
+        return t("deck_explore.band_beginner", "Beginner");
+      case "intermediate":
+        return t("deck_explore.band_intermediate", "Intermediate");
+      case "advanced":
+        return t("deck_explore.band_advanced", "Advanced");
+      default:
+        return t("deck_explore.level_other", "Other");
+    }
+  };
 
-  // Only the levels that have decks, lowest first, then "Other".
-  const levels: LevelKey[] = [
-    ...[...new Set(decks.flatMap((deck) => deck.levels))].sort((a, b) => a - b),
-    ...(decks.some((deck) => deck.levels.length === 0) ? [NO_LEVEL as LevelKey] : []),
-  ];
+  // Only the bands that have decks, easiest first. Decks not given a level
+  // yet have no chip — a search, or My decks, still finds them.
+  const levels: LevelKey[] = BANDS.filter((band) => decks.some((deck) => inLevel(deck, band.key))).map(
+    (band) => band.key,
+  );
   // Start on the first level that still has an unfinished core deck.
   const startLevel =
     levels.find((level) =>
       decks.some((deck) => inLevel(deck, level) && deck.tier === "core" && !isComplete(deck)),
-    ) ?? levels[0];
+    ) ?? levels[0] ?? NO_LEVEL;
   const [chosen, setChosen] = useState<LevelKey | undefined>(startLevel);
   const level = chosen !== undefined && levels.includes(chosen) ? chosen : startLevel;
 
@@ -93,23 +118,63 @@ export function DeckExplore({
         <div
           role="tablist"
           aria-label={t("deck_explore.levels", "Levels")}
-          className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
+          className="grid auto-cols-fr grid-flow-col gap-1.5 sm:gap-3"
         >
-          {levels.map((key) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={key === level}
-              onClick={() => setChosen(key)}
-              className={cn(
-                "shrink-0 rounded-2xl px-4 py-2.5 text-base font-semibold whitespace-nowrap transition",
-                key === level ? "bg-matcha text-washi shadow-sm" : "bg-washi-soft text-sumi hover:bg-sumi/5",
-              )}
-            >
-              {levelLabel(key)}
-            </button>
-          ))}
+          {levels.map((key) => {
+            const band = BANDS.find((entry) => entry.key === key);
+            const selected = key === level;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setChosen(key)}
+                style={hueVars(band?.hue ?? "#8a8580")}
+                className={cn(
+                  "flex min-w-0 flex-col items-start gap-1.5 rounded-2xl px-2 py-2.5 text-left transition sm:px-4",
+                  selected
+                    ? "sticker -rotate-1"
+                    : "border-2 border-(--sticker-line) bg-(--sticker-wash) text-sumi hover:-translate-y-0.5",
+                )}
+              >
+                {/* Its difficulty: one bar lit for beginner, up to three. */}
+                {band && (
+                  <span aria-hidden className="flex items-end gap-0.5">
+                    {[0, 1, 2].map((bar) => (
+                      <span
+                        key={bar}
+                        style={{ height: `${6 + bar * 4}px` }}
+                        className={cn(
+                          "w-1.5 rounded-sm",
+                          bar < band.bars
+                            ? selected
+                              ? "bg-white"
+                              : "bg-(--sticker)"
+                            : selected
+                              ? "bg-white/35"
+                              : "bg-(--sticker-line)",
+                        )}
+                      />
+                    ))}
+                  </span>
+                )}
+                <span className="max-w-full font-nunito text-xs leading-tight font-black sm:text-base">
+                  {bandLabel(key)}
+                </span>
+                {band && (
+                  <span
+                    className={cn(
+                      "text-[11px] leading-tight font-semibold sm:text-xs",
+                      selected ? "text-white/85" : "text-sumi-soft",
+                    )}
+                  >
+                    {spanLabel(band.min, band.max)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -125,7 +190,7 @@ export function DeckExplore({
             {search
               ? t("deck_explore.core_heading", "Essential learning")
               : showChips
-                ? t("deck_explore.core_heading_level", "{{level}} — Essential learning", { level: levelLabel(level) })
+                ? t("deck_explore.core_heading_level", "{{level}} — Essential learning", { level: bandLabel(level) })
                 : t("deck_explore.core_heading", "Essential learning")}
           </Text>
           <Text variant="small" className="mt-1">
@@ -179,9 +244,7 @@ export function DeckExplore({
   function levelsText(deck: LanguageDeckSummary): string | null {
     const { levels } = deck;
     if (levels.length === 0) return null;
-    if (levels.length === 1) return levelLabel(levels[0]);
-    const last = levels[levels.length - 1];
-    return `${levelLabel(levels[0])}–${targetLanguage === "en" ? last * 100 : last}`;
+    return spanLabel(levels[0], levels[levels.length - 1]);
   }
 }
 

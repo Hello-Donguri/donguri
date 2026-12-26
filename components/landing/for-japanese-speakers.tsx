@@ -6,7 +6,7 @@ import { Text } from "@/components/ui/text";
 
 // "Made for Japanese speakers" beside the membership card — the two
 // questions a visitor has left once they've seen how it works.
-// `priceLabel` is the membership price ("¥850/month"), or null when it
+// `priceLabel` is the membership price ("¥800/month"), or null when it
 // couldn't be fetched from Stripe — then the price line is just left out.
 export function ForJapaneseSpeakers({ t, priceLabel }: { t: TFunction; priceLabel: string | null }) {
   const icon = "h-5 w-5";

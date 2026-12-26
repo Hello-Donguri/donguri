@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { setAudioSession } from "@/lib/audio-session";
 
 // Maps this app's plain language codes (as stored on `courses`) to the
 // BCP-47 tags the browser's SpeechSynthesis API expects.
@@ -123,6 +124,8 @@ export function useRecording() {
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     stopRecording();
 
+    // The learner's music dips while it plays, then carries on.
+    setAudioSession("transient");
     const audio = new Audio(url);
     currentRecording = audio;
     const done = () => {

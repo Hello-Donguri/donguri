@@ -14,6 +14,10 @@ type VisibilityToggleProps = {
   // "Inactive"} for a different meaning of "on" (see the course home
   // page's deck-activation toggle).
   statusLabels?: { on: string; off: string };
+  // For a switch that isn't show/hide (e.g. the settings page's sound
+  // effects): `label` itself names it, as a switch's checked state says
+  // whether it's on.
+  plainLabel?: boolean;
 };
 
 // A switch, not a button-with-text — on, it takes the sticker hue of the
@@ -26,6 +30,7 @@ export function VisibilityToggle({
   toggleAction,
   label,
   statusLabels,
+  plainLabel = false,
 }: VisibilityToggleProps) {
   const t = useTranslations();
   const resolvedStatusLabels = statusLabels ?? {
@@ -53,7 +58,9 @@ export function VisibilityToggle({
         role="switch"
         aria-checked={optimisticActive}
         aria-label={
-          optimisticActive
+          plainLabel
+            ? label
+            : optimisticActive
             ? t("visibility_toggle.hide_aria", "Hide {{label}}", { label })
             : t("visibility_toggle.show_aria", "Show {{label}}", { label })
         }

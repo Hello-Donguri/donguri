@@ -49,6 +49,8 @@ import {
 } from "@/components/vocab/conversation/conversation-parts";
 import { ConversationReportCard } from "@/components/vocab/conversation/conversation-report";
 import { Text } from "@/components/ui/text";
+import { setAudioSession } from "@/lib/audio-session";
+import { soundEffectsOn } from "@/lib/sound-preference";
 import { HUES, hueVars } from "@/components/ui/hue";
 
 // A sticker card's rim and hard shadow, in its hue (set with hueVars).
@@ -502,6 +504,8 @@ function ConversationChat({
   const busy = replying || finishing;
 
   useEffect(() => {
+    // Over the learner's own music, not instead of it.
+    setAudioSession("ambient");
     const audio = new Audio("/audio/quack.mp3");
     audio.preload = "auto";
     audio.volume = 0.6;
@@ -574,7 +578,10 @@ function ConversationChat({
         );
         return;
       }
-      quackRef.current?.play().catch(() => {});
+      if (soundEffectsOn()) {
+        setAudioSession("ambient");
+        quackRef.current?.play().catch(() => {});
+      }
       await new Promise((resolve) => setTimeout(resolve, QUACK_LEAD_MS));
       setTurns((current) => [...current.filter((turn) => turn !== pending), ...result.turns]);
       // The last message: let them read Charles's goodbye, then the report.

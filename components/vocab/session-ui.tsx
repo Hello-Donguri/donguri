@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useRef } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef } from "react";
 import { Check, Volume2, X } from "lucide-react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { useRecording, useSpeech } from "@/lib/speech";
@@ -710,6 +710,20 @@ export const ClozeCard = ({
   const blankCount = sentence.split(BLANK).length - 1;
   // Each blank's box, for Space to move on to the next one.
   const blankRefs = useRef<(HTMLInputElement | null)[]>([]);
+  // Each box's ref callback, made once per question rather than inline:
+  // an inline callback is a new function every render, so React detaches
+  // and re-attaches it on each keystroke — and the first box's goes on to
+  // `inputRef` (see useAnswerFocus), which focuses it, pulling the cursor
+  // back from the second box after one letter.
+  const inputRef = inputs?.inputRef;
+  const slotRefs = useMemo(
+    () =>
+      Array.from({ length: blankCount }, (_, index) => (element: HTMLInputElement | null) => {
+        blankRefs.current[index] = element;
+        if (index === 0) setRef(inputRef, element);
+      }),
+    [blankCount, inputRef],
+  );
   const highlightIndex = highlight ? translation.indexOf(highlight) : -1;
   // Once answered, the right answer fills the boxes a word each — or all of
   // it in one box, if it's an accepted answer with a different word count.
@@ -748,10 +762,7 @@ export const ClozeCard = ({
     return (
       <input
         key={key}
-        ref={(element) => {
-          blankRefs.current[index] = element;
-          if (index === 0) setRef(inputs?.inputRef, element);
-        }}
+        ref={slotRefs[index]}
         type="text"
         value={value}
         onChange={(event) => inputs?.onChange(index, event.target.value)}
