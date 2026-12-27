@@ -4,6 +4,7 @@ import * as z from "zod";
 export * from "@/lib/options";
 import type { AccessTier } from "@/lib/access";
 import type { Outfit } from "@/lib/levels";
+import type { AnswerSpec } from "@/lib/answer-check";
 import {
   LEARNING_REASONS,
   NATIVE_LANGUAGES,
@@ -608,13 +609,19 @@ export type TypeAnswerQuestion = {
   promptAudio: WordAudio | null;
 };
 
-export type QuizQuestion =
+export type QuizQuestion = (
   | MultipleChoiceQuestion
   | TypeFormQuestion
   | FormChoiceQuestion
   | CustomChoiceQuestion
   | CustomTypeQuestion
-  | TypeAnswerQuestion;
+  | TypeAnswerQuestion
+) & {
+  // What the answer is checked against, on the review's questions (see
+  // getReviewQueue) — so it's graded in the browser the moment Check is
+  // pressed, while the server records it in the background.
+  answerSpec?: AnswerSpec;
+};
 
 // Deck-page summary of what's due in the scheduled review queue (see the
 // STAGES table in lib/srs.ts) — deliberately just a count/next-due hint, not

@@ -86,6 +86,15 @@ import { RELEASED_DECK, testDeckFilter } from "@/lib/deck-visibility";
 import { levelForXp, type Outfit } from "@/lib/levels";
 import { getLevelThresholds, getOutfits } from "@/lib/avatar";
 import { usesUsSpelling, withPreferredSpelling } from "@/lib/spelling";
+import {
+  choiceSpec,
+  formClozeSpec,
+  markedClozeSpec,
+  termClozeSpec,
+  typedAnswerSpec,
+  type AnswerSpec,
+  type SpecWord,
+} from "@/lib/answer-check";
 
 // The daily challenge is one conversation a day (see
 // lib/actions/conversation.ts, which allows one conversation per course per
@@ -3011,6 +3020,7 @@ export const getReviewQueue = cache(
           include: {
             forms: { orderBy: { position: "asc" } },
             examples: { orderBy: { position: "asc" } },
+            alternateAnswers: { select: { value: true } },
           },
         },
       },
@@ -3026,20 +3036,56 @@ export const getReviewQueue = cache(
 
     return withInlineSvgs(
       shuffle(
-        dueProgress.map((progress) =>
-          buildTypedQuestion(
+        dueProgress.map((progress) => {
+          const question = buildTypedQuestion(
             {
               ...withPreferredSpelling(progress.word, useUs),
               path: progress.word.path as "vocab" | "grammar",
             },
             course,
             grammarPool,
-          ),
-        ),
+          );
+          // What it's checked against, so the review can grade it in the
+          // browser straight away (see AnswerSpec) — from the word as
+          // stored, as the action recording the answer reads it.
+          const answerSpec = reviewAnswerSpec(
+            question,
+            { ...progress.word, targetLanguage: course.targetLanguage },
+            useUs,
+          );
+          return answerSpec ? { ...question, answerSpec } : question;
+        }),
       ),
     );
   },
 );
+
+// The spec a review question is graded against (see AnswerSpec), matching
+// the action that records it: submitMarkedClozeAnswer, submitFormAnswer,
+// submitTypedAnswer or submitAnswer. Null for anything else.
+function reviewAnswerSpec(
+  question: QuizQuestion,
+  word: SpecWord & { examples: { id: string; en: string; ja: string }[] },
+  useUs: boolean,
+): AnswerSpec | null {
+  switch (question.kind) {
+    case "type-form":
+    case "form-choice": {
+      if (question.kind === "type-form" && question.clozeExampleId) {
+        const example = word.examples.find((entry) => entry.id === question.clozeExampleId);
+        if (!example) return null;
+        return markedClozeSpec(word.targetLanguage === "en" ? example.en : example.ja);
+      }
+      return question.formId === null ? termClozeSpec(word, useUs) : formClozeSpec(word, question.formId, useUs);
+    }
+    case "type-answer":
+      return typedAnswerSpec(word, question.direction, useUs);
+    case "multiple-choice":
+      return choiceSpec(word, question.direction, useUs);
+    default:
+      return null;
+  }
+}
 
 export async function bumpStreak(userId: string, courseId: string, now: Date) {
   const enrollment = await prisma.courseEnrollment.findUniqueOrThrow({

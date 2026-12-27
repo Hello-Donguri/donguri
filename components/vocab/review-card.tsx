@@ -103,7 +103,7 @@ const CARD_STYLE = todayCardStyle(HUES.raspberry);
 const PICTURE = (
   // eslint-disable-next-line @next/next/no-img-element -- decorative, fitted to the card's picture band like the other Today cards.
   <img
-    src="/images/rabbit-flash.webp"
+    src="/images/review-rabbits.svg"
     alt=""
     aria-hidden="true"
     className="h-full w-full select-none object-contain"

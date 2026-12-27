@@ -19,310 +19,21 @@ import { parseDonguriConfig } from "@/lib/levels";
 import { getLevelUpState } from "@/lib/avatar";
 import { scheduleWeeklyCrownCheck } from "@/lib/weekly-crown";
 import type { OptionMeaning, QuizDirection } from "@/lib/definitions";
-import { isLatinTypeable } from "@/lib/language";
-import { inputAnswers, plainTerm } from "@/lib/grammar-marks";
-import { spellingVariants, usesUsSpelling, withPreferredSpelling } from "@/lib/spelling";
+import { plainTerm } from "@/lib/grammar-marks";
+import { usesUsSpelling, withPreferredSpelling } from "@/lib/spelling";
+import {
+  RETRY_XP,
+  choiceSpec,
+  formClozeSpec,
+  gradeAnswer,
+  markedClozeSpec,
+  termClozeSpec,
+  typedAnswerSpec,
+  type RetryReason,
+  type SpecWord,
+} from "@/lib/answer-check";
 
-// How loosely a typed answer is read. Vocab answers are lenient: slashes
-// separate alternatives ("they / them") and a bracketed note is optional
-// ("you (plural)"). Grammar keeps both — they're part of the pattern
-// ("You / We / They + are + adjective/noun"), so "noun" mustn't count.
-type AnswerLeniency = { vocab: boolean };
-
-// The separate readings packed into one stored answer: a comma-separated
-// list ("こんにちは, もしもし") or, for vocab, slash-separated alternatives.
-// Any one of them on its own is a correct answer.
-function answerReadings(stored: string, { vocab }: AnswerLeniency): string[] {
-  return stored
-    .split(vocab ? /[,/]/ : ",")
-    .map((segment) => segment.trim())
-    .filter((segment) => segment !== "");
-}
-
-// A bracketed note on a reading — "(plural)", or full-width "（に）".
-const READING_NOTE = /\s*[(（][^()（）]*[)）]/g;
-
-type TypedAnswerMatch = {
-  correct: boolean;
-  // The reading in full when the learner left its bracketed note off
-  // ("you" for "you (plural)") — still correct, but worth showing them.
-  fullAnswer: string | null;
-};
-
-// English contractions written out in full, so "She isn't" matches "She is
-// not" (and "I'm" matches "I am") either way round. Irregular ones first,
-// before the general "-n't". Only pronoun + 's is expanded — "Tom's" could
-// be possessive — and 'd is left alone, being either "had" or "would".
-const CONTRACTIONS: [RegExp, string][] = [
-  [/\bcan't\b/g, "can not"],
-  [/\bcannot\b/g, "can not"],
-  [/\bwon't\b/g, "will not"],
-  [/\bshan't\b/g, "shall not"],
-  [/\b([a-z]+)n't\b/g, "$1 not"],
-  [/\bi'm\b/g, "i am"],
-  [/\b(you|we|they)'re\b/g, "$1 are"],
-  [/\b(he|she|it|that|what|where|who|there|here)'s\b/g, "$1 is"],
-  [/\b(i|you|we|they)'ve\b/g, "$1 have"],
-  [/\b(i|you|he|she|it|we|they)'ll\b/g, "$1 will"],
-];
-
-// Lower-cased and trimmed, with the spacing around slashes and between
-// words evened out — so "he/she/it" and "He / she / it" compare equal —
-// curly apostrophes (as phone keyboards type them) made straight,
-// contractions written out in full (see CONTRACTIONS), and an English
-// verb's leading "to" dropped, so "eat" and "to eat" are the same answer
-// whichever one the word stores.
-function normaliseAnswer(text: string): string {
-  let normalised = text
-    .trim()
-    .toLowerCase()
-    .replace(/[’‘]/g, "'")
-    .replace(/\s*\/\s*/g, "/")
-    .replace(/\s+/g, " ")
-    .replace(/^to (?=\S)/, "");
-  for (const [pattern, expansion] of CONTRACTIONS) {
-    normalised = normalised.replace(pattern, expansion);
-  }
-  return normalised;
-}
-
-// Whether `guess` (already normalised) is one reading, as-is or — for
-// vocab — with its bracketed note taken off.
-function matchReading(guess: string, readings: string[], leniency: AnswerLeniency): TypedAnswerMatch {
-  if (readings.some((reading) => normaliseAnswer(reading) === guess)) {
-    return { correct: true, fullAnswer: null };
-  }
-
-  if (leniency.vocab) {
-    const noteless = readings.find((reading) => {
-      const bare = reading.replace(READING_NOTE, "").trim();
-      return bare !== "" && bare !== reading && normaliseAnswer(bare) === guess;
-    });
-    if (noteless) return { correct: true, fullAnswer: noteless };
-  }
-
-  return { correct: false, fullAnswer: null };
-}
-
-// Case-insensitive match against any one reading of the stored answer (see
-// answerReadings), ignoring spacing around slashes, then — for vocab —
-// against each reading with its bracketed note taken off. A vocab answer
-// typed as several alternatives at once ("he/she/it" for "he / she / it",
-// or just "she/he") is right when every part is. Shared by every
-// typed-answer check.
-function matchTypedAnswer(typed: string, stored: string, leniency: AnswerLeniency): TypedAnswerMatch {
-  const guess = normaliseAnswer(typed);
-  const readings = answerReadings(stored, leniency);
-
-  const single = matchReading(guess, readings, leniency);
-  if (single.correct || !leniency.vocab || !guess.includes("/")) return single;
-
-  const parts = guess.split("/");
-  const allAccepted =
-    parts.length > 1 &&
-    parts.every((part) => part !== "" && matchReading(part.trim(), readings, leniency).correct);
-  return { correct: allAccepted, fullAnswer: null };
-}
-
-// Every reading of the answer, when there's more than one — so a learner
-// who typed "they" for "they / them" is told "them" would have been fine
-// too. Empty for a single-reading answer.
-function alternativeReadings(stored: string, leniency: AnswerLeniency): string[] {
-  const readings = answerReadings(stored, leniency);
-  return readings.length > 1 ? readings : [];
-}
-
-// Jyutping typed with its syllables run together ("gam1go3sing1") split
-// at each tone number ("gam1 go3 sing1"), so it compares equal to the
-// stored, spaced reading. Only where the tone number is followed by
-// another syllable — a lone "4" or "kei4" is left as it is.
-function spaceJyutpingSyllables(typed: string): string {
-  return typed.replace(/([1-6])(?=[a-z])/gi, "$1 ");
-}
-
-// Jyutping with its tone digits taken out ("nei5 hou2" → "nei hou"), for
-// telling a tone slip apart from a wrong word.
-function withoutTones(jyutping: string): string {
-  return jyutping.toLowerCase().replace(/[1-6]/g, "").replace(/\s+/g, " ").trim();
-}
-
-// Whether a wrong romanized answer has every syllable right and only the
-// tones wrong (or missing) — see RETRY_XP.
-function isToneMiss(typed: string, stored: string, leniency: AnswerLeniency): boolean {
-  const guess = withoutTones(typed);
-  return (
-    guess !== "" &&
-    answerReadings(stored, leniency).some((reading) => withoutTones(reading) === guess)
-  );
-}
-
-// The fewest single-letter fixes — add, remove, change, or swap two
-// neighbours — that turn one string into the other ("freind" → "friend"
-// is 1). Optimal string alignment distance, which handles missing or extra
-// letters, unlike comparing letter by letter.
-function spellingDistance(a: string, b: string): number {
-  const rows = Array.from({ length: a.length + 1 }, (_, i) =>
-    Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)),
-  );
-  for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      rows[i][j] = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + cost);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
-        rows[i][j] = Math.min(rows[i][j], rows[i - 2][j - 2] + 1);
-      }
-    }
-  }
-  return rows[a.length][b.length];
-}
-
-// Accents taken off ("élève" → "eleve", "cœur" → "coeur"), for telling a
-// missing or wrong accent apart from a real misspelling.
-function withoutAccents(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/œ/g, "oe")
-    .replace(/æ/g, "ae");
-}
-
-// The accepted reading a wrong Latin-script answer was nearly spelt as, or
-// null. "Nearly" means the same first letter and 1 slip for a 4-7 letter
-// answer, up to 2 from 8 letters ("recieve", "beautful", "accomodation").
-// Answers under 4 letters never count — one change there is usually a
-// different word (cat / cut). A word whose only slip is its accents
-// ("eleve" for "élève", "a" for "à") is a near miss at any length. Checked
-// against each reading with its bracketed note off, since that's the part
-// people type.
-function nearMissReading(typed: string, stored: string, leniency: AnswerLeniency): string | null {
-  const guess = normaliseAnswer(typed);
-  if (!guess) return null;
-  const guessWords = guess.split(" ");
-
-  // A near miss is one misspelt word: same number of words, every word
-  // but one exactly right, and that one close enough. So "She is nto"
-  // counts for "She is not", but a different phrasing never does — that's
-  // grammar, not spelling.
-  for (const reading of answerReadings(stored, leniency)) {
-    const answer = reading.replace(READING_NOTE, "").trim();
-    const targetWords = normaliseAnswer(answer).split(" ");
-    if (targetWords.length !== guessWords.length) continue;
-
-    const differing = targetWords.flatMap((word, index) =>
-      word === guessWords[index] ? [] : [[guessWords[index], word] as const],
-    );
-    if (differing.length === 0) continue;
-    const accentOnly = differing.filter(([guessWord, word]) => withoutAccents(guessWord) === withoutAccents(word));
-    const misspelt = differing.filter((pair) => !accentOnly.includes(pair));
-    if (misspelt.length === 0) return answer;
-    if (misspelt.length === 1 && isNearMissWord(...misspelt[0])) return answer;
-  }
-  return null;
-}
-
-// One word nearly spelt right: the same first letter, and 1 slip for a
-// 4-7 letter word, up to 2 from 8 letters, not counting accents. Words
-// under 4 letters never count (cat / cut).
-function isNearMissWord(guess: string, target: string): boolean {
-  [guess, target] = [withoutAccents(guess), withoutAccents(target)];
-  if (target.length < 4 || guess[0] !== target[0]) return false;
-  const distance = spellingDistance(guess, target);
-  return distance > 0 && distance <= (target.length >= 8 ? 2 : 1);
-}
-
-// The accepted Jyutping reading a wrong romanized answer was nearly spelt
-// as, or null: the same syllables bar one, and that one a single letter off
-// — an extra, missing, changed or swapped letter ("gaam1" for "gam1"),
-// whatever its tone. Tones are judged separately (see isToneMiss), so
-// they're ignored here; the retry shows the right tones either way.
-function jyutpingSpellingMiss(typed: string, stored: string, leniency: AnswerLeniency): string | null {
-  const guess = withoutTones(typed).split(" ").filter(Boolean);
-  if (guess.length === 0) return null;
-
-  for (const reading of answerReadings(stored, leniency)) {
-    const target = withoutTones(reading).split(" ").filter(Boolean);
-    if (target.length !== guess.length) continue;
-
-    const differing = target.flatMap((syllable, index) =>
-      syllable === guess[index] ? [] : [[guess[index], syllable] as const],
-    );
-    if (differing.length === 1 && spellingDistance(...differing[0]) === 1) return reading;
-  }
-  return null;
-}
-
-// A typed answer that's nearly right isn't marked wrong straight away:
-// the learner is shown the right answer and types it again. "tone" is a
-// Cantonese answer with only its tones wrong; "spelling" is a small
-// spelling slip — in an English or French answer (see nearMissReading), or one letter
-// in one syllable of a Jyutping answer (see jyutpingSpellingMiss). Getting it on
-// that second go counts as correct, for half the usual XP. "synonym" is
-// one of the word's alternate answers (see synonymFor) — close, but not
-// the word we're after — so the learner is asked for another word, with
-// nothing recorded and no XP lost. "form" is the same for another form of
-// the word ("going" when it's "went" — see otherFormFor). Those two can be
-// tried as often as needed, and the full XP is earned on getting it.
-//
-// An empty answer is the learner pressing Skip (Check needs something
-// typed): it's simply marked wrong, with no retry of any kind.
-export type RetryReason = "tone" | "spelling" | "synonym" | "form";
-const RETRY_XP = 0.5;
-
-// Whether a wrong typed answer gets a second go, and why. Latin-script
-// answers in the English and French courses (French or English typed in
-// the French course), never Japanese being typed back.
-function retryFor(
-  typed: string,
-  stored: string,
-  leniency: AnswerLeniency,
-  targetLanguage: string,
-  romanized: boolean,
-): { reason: RetryReason; answer: string } | null {
-  if (romanized && targetLanguage === "yue") {
-    if (isToneMiss(typed, stored, leniency)) {
-      return { reason: "tone", answer: stored.split(",")[0].trim() };
-    }
-    const answer = jyutpingSpellingMiss(typed, stored, leniency);
-    if (answer) return { reason: "spelling", answer };
-  }
-  if ((targetLanguage === "en" || targetLanguage === "fr") && isLatinTypeable(stored)) {
-    const answer = nearMissReading(typed, stored, leniency);
-    if (answer) return { reason: "spelling", answer };
-  }
-  return null;
-}
-
-// A wrong typed answer that's one of the word's alternate answers (see
-// WordAlternateAnswer) — it isn't accepted, but the learner is told
-// they're nearly there and asked for another word. Comes back as a
-// "synonym" retry with what they typed, so the note can show it; checked
-// every time, so typing it again just asks again.
-function synonymFor(
-  typed: string,
-  alternates: { value: string }[],
-  leniency: AnswerLeniency,
-): { reason: RetryReason; answer: string } | null {
-  if (alternates.length === 0) return null;
-  const stored = alternates.map((alt) => alt.value).join(",");
-  return matchTypedAnswer(typed, stored, leniency).correct
-    ? { reason: "synonym", answer: typed.trim() }
-    : null;
-}
-
-// A wrong typed answer that's another form of the same word — "going" or
-// "goes" when the blank wants "went", or the term itself — comes back as a
-// "form" retry with what they typed, like a synonym. `others` are the
-// word's forms (and term) other than the one being asked for.
-function otherFormFor(
-  typed: string,
-  others: string[],
-): { reason: RetryReason; answer: string } | null {
-  const guess = normaliseAnswer(typed);
-  if (!guess) return null;
-  return others.some((value) => normaliseAnswer(value) === guess)
-    ? { reason: "form", answer: typed.trim() }
-    : null;
-}
+export type { RetryReason } from "@/lib/answer-check";
 
 // The response for an answer being offered a retry — nothing is recorded
 // yet, so the XP is just the learner's current total.
@@ -488,11 +199,10 @@ export async function submitAnswer(
   // withPreferredSpelling); either spelling of the word is still it.
   const useUs = usesUsSpelling(user.spelling_preference, word.languageDeck.course.targetLanguage);
   const optionsAreTerms = direction === "translation-to-term";
-  const termVariants = spellingVariants(word.term, word, useUs);
-  const correctAnswer = optionsAreTerms ? termVariants[0] : word.translation;
-  const correct = optionsAreTerms
-    ? termVariants.includes(selectedAnswer)
-    : selectedAnswer === correctAnswer;
+  const { correct, correctAnswer } = gradeAnswer(
+    choiceSpec({ ...word, path: "vocab", alternateAnswers: [], forms: [], targetLanguage: word.languageDeck.course.targetLanguage }, direction, useUs),
+    selectedAnswer,
+  );
 
   const { xp } = await recordAnswer(user.id, wordId, correct, advancesStage);
 
@@ -562,7 +272,25 @@ export async function submitTypedAnswer(
   fullAnswer: string | null;
 }> {
   const user = await requireLearner();
+  const word = await loadSpecWord(wordId);
+  // Graded exactly as the review does in the browser (see gradeAnswer).
+  const useUs = usesUsSpelling(user.spelling_preference, word.targetLanguage);
+  const result = gradeAnswer(typedAnswerSpec(word, direction, useUs), typedAnswer, isRetry);
+  if (result.retry) return retryResponse(user.id, result.retry);
 
+  const { xp } = await recordAnswer(user.id, wordId, result.correct, advancesStage, isRetry ? RETRY_XP : 1);
+  return {
+    correct: result.correct,
+    retry: null,
+    correctAnswer: result.correctAnswer,
+    xp,
+    alternatives: result.alternatives,
+    fullAnswer: result.fullAnswer,
+  };
+}
+
+// A word as the answer specs need it (see SpecWord in lib/answer-check.ts).
+async function loadSpecWord(wordId: string): Promise<SpecWord & { courseId: string }> {
   const word = await prisma.word.findUniqueOrThrow({
     where: { id: wordId },
     select: {
@@ -572,79 +300,12 @@ export async function submitTypedAnswer(
       romanization: true,
       path: true,
       alternateAnswers: { select: { value: true } },
-      forms: { select: { value: true } },
-      languageDeck: { select: { course: { select: { targetLanguage: true } } } },
+      forms: { select: { id: true, value: true }, orderBy: { position: "asc" } },
+      languageDeck: { select: { course: { select: { id: true, targetLanguage: true } } } },
     },
   });
-  const skipped = typedAnswer.trim() === "";
-
-  // Mirrors the direction/answer logic in buildTypedQuestion (lib/dal.ts):
-  // a non-Latin-typeable vocab term is checked against its romanization
-  // instead, since that's the only typeable form of the correct answer.
-  const useRomanizedAnswer =
-    direction === "translation-to-term" &&
-    !isLatinTypeable(word.term) &&
-    word.path === "vocab" &&
-    Boolean(word.romanization);
-
-  // A typed term may be in either spelling, UK or US (see
-  // spellingVariants); the learner's own comes first, as the one shown.
-  const useUs = usesUsSpelling(user.spelling_preference, word.languageDeck.course.targetLanguage);
-  const termVariants = spellingVariants(word.term, word, useUs);
-  const storedAnswer =
-    direction === "term-to-translation"
-      ? word.translation
-      : useRomanizedAnswer
-        ? word.romanization!
-        : termVariants[0];
-  // Where the Jyutping is asked for, the characters themselves count too —
-  // a learner who can write 今日 shouldn't be marked wrong for not typing
-  // gam1 jat6. (Characters can't be a near miss, so no retry for them.)
-  const acceptedAnswers = [
-    storedAnswer,
-    ...(useRomanizedAnswer ? [word.term] : []),
-    ...(direction === "translation-to-term" && !useRomanizedAnswer ? termVariants.slice(1) : []),
-  ].join(",");
-  const leniency = { vocab: word.path === "vocab" };
-  // Jyutping may come in with no spaces between syllables — the tone
-  // numbers already mark where each one ends.
-  const answer = useRomanizedAnswer ? spaceJyutpingSyllables(typedAnswer) : typedAnswer;
-  const { correct, fullAnswer } = matchTypedAnswer(answer, acceptedAnswers, leniency);
-  const synonym = correct || skipped ? null : synonymFor(answer, word.alternateAnswers, leniency);
-  if (synonym) return retryResponse(user.id, synonym);
-  // Another form of the term ("went" for "go") — only when the term itself
-  // is what's being typed.
-  const otherForm =
-    correct || skipped || direction !== "translation-to-term" || useRomanizedAnswer
-      ? null
-      : otherFormFor(answer, word.forms.map((form) => form.value));
-  if (otherForm) return retryResponse(user.id, otherForm);
-  // A comma list shows just its first reading; slash alternatives
-  // ("they / them") are shown whole, since they're one answer.
-  const correctAnswer = storedAnswer.split(",")[0].trim();
-
-  const retry =
-    correct || isRetry || skipped
-      ? null
-      : retryFor(
-          answer,
-          acceptedAnswers,
-          leniency,
-          word.languageDeck.course.targetLanguage,
-          useRomanizedAnswer,
-        );
-  if (retry) return retryResponse(user.id, retry);
-
-  const { xp } = await recordAnswer(user.id, wordId, correct, advancesStage, isRetry ? RETRY_XP : 1);
-
-  return {
-    correct,
-    retry: null,
-    correctAnswer,
-    xp,
-    alternatives: alternativeReadings(storedAnswer, leniency),
-    fullAnswer,
-  };
+  const { languageDeck, ...rest } = word;
+  return { ...rest, targetLanguage: languageDeck.course.targetLanguage, courseId: languageDeck.course.id };
 }
 
 // Checks a typed answer against a word form's value — trimmed and
@@ -674,124 +335,23 @@ export async function submitFormAnswer(
   meanings?: Record<string, OptionMeaning>;
 }> {
   const user = await requireLearner();
-  const skipped = typedAnswer.trim() === "";
-  const courseSelect = {
-    languageDeck: { select: { course: { select: { id: true, targetLanguage: true } } } },
-  };
+  const word = await loadSpecWord(wordId);
+  const useUs = usesUsSpelling(user.spelling_preference, word.targetLanguage);
+  // The term itself (formId null), or one of its forms — either spelling
+  // counts, case, spacing and contractions don't matter (see gradeAnswer).
+  const spec = formId === null ? termClozeSpec(word, useUs) : formClozeSpec(word, formId, useUs);
+  if (!spec) throw new Error("Form does not belong to the given word.");
+  const result = gradeAnswer(spec, typedAnswer, isRetry);
+  if (result.retry) return retryResponse(user.id, result.retry);
 
-  if (formId === null) {
-    const word = await prisma.word.findUniqueOrThrow({
-      where: { id: wordId },
-      select: {
-        term: true,
-        usSpelling: true,
-        path: true,
-        alternateAnswers: { select: { value: true } },
-        forms: { select: { value: true } },
-        ...courseSelect,
-      },
-    });
-    const leniency = { vocab: word.path === "vocab" };
-    // Either spelling, UK or US — the learner's own first, as the one shown.
-    const targetLanguage = word.languageDeck.course.targetLanguage;
-    const [shownTerm, ...otherSpellings] = spellingVariants(
-      word.term,
-      word,
-      usesUsSpelling(user.spelling_preference, targetLanguage),
-    );
-    const { correct, fullAnswer } = matchTypedAnswer(
-      typedAnswer,
-      [shownTerm, ...otherSpellings].join(","),
-      leniency,
-    );
-    const synonym = correct || skipped ? null : synonymFor(typedAnswer, word.alternateAnswers, leniency);
-    if (synonym) return retryResponse(user.id, synonym);
-    const otherForm =
-      correct || skipped ? null : otherFormFor(typedAnswer, word.forms.map((form) => form.value));
-    if (otherForm) return retryResponse(user.id, otherForm);
-    const retry =
-      correct || isRetry || skipped
-        ? null
-        : retryFor(typedAnswer, shownTerm, leniency, targetLanguage, false);
-    if (retry) return retryResponse(user.id, retry);
-
-    const { xp } = await recordAnswer(user.id, wordId, correct, advancesStage, isRetry ? RETRY_XP : 1);
-    return {
-      correct,
-      retry: null,
-      correctAnswer: shownTerm,
-      xp,
-      alternatives: alternativeReadings(shownTerm, leniency),
-      fullAnswer,
-      meanings: await formOptionMeanings(word.languageDeck.course.id, optionTexts),
-    };
-  }
-
-  const form = await prisma.wordForm.findUniqueOrThrow({
-    where: { id: formId },
-    select: {
-      value: true,
-      wordId: true,
-      word: {
-        select: {
-          term: true,
-          usSpelling: true,
-          path: true,
-          alternateAnswers: { select: { value: true } },
-          forms: { select: { id: true, value: true } },
-          ...courseSelect,
-        },
-      },
-    },
-  });
-
-  if (form.wordId !== wordId) {
-    throw new Error("Form does not belong to the given word.");
-  }
-
-  // Same forgiving comparison as every other typed answer — case, spacing
-  // and contractions ("isn't" for "is not") don't matter — with the form in
-  // either spelling ("colours" or "colors"), the learner's own first.
-  const targetLanguage = form.word.languageDeck.course.targetLanguage;
-  const formVariants = spellingVariants(
-    form.value,
-    form.word,
-    usesUsSpelling(user.spelling_preference, targetLanguage),
-  );
-  const shownForm = formVariants[0];
-  const correct = formVariants.some(
-    (variant) => normaliseAnswer(typedAnswer) === normaliseAnswer(variant),
-  );
-  // The word's alternate answers are a "synonym" retry here too — the
-  // blank may be a form ("chairs") rather than the term itself.
-  const synonym = correct || skipped
-    ? null
-    : synonymFor(typedAnswer, form.word.alternateAnswers, { vocab: form.word.path === "vocab" });
-  if (synonym) return retryResponse(user.id, synonym);
-  // The word's other forms, or its term ("go" for "went").
-  const otherForm =
-    correct || skipped
-      ? null
-      : otherFormFor(typedAnswer, [
-          form.word.term,
-          ...form.word.forms.filter((other) => other.id !== formId).map((other) => other.value),
-        ]);
-  if (otherForm) return retryResponse(user.id, otherForm);
-  // A form is one exact value, so it's checked as a single reading.
-  const retry =
-    correct || isRetry || skipped
-      ? null
-      : retryFor(typedAnswer, shownForm, { vocab: false }, targetLanguage, false);
-  if (retry) return retryResponse(user.id, retry);
-
-  const { xp } = await recordAnswer(user.id, wordId, correct, advancesStage, isRetry ? RETRY_XP : 1);
-
+  const { xp } = await recordAnswer(user.id, wordId, result.correct, advancesStage, isRetry ? RETRY_XP : 1);
   return {
-    correct,
+    correct: result.correct,
     retry: null,
-    correctAnswer: shownForm,
+    correctAnswer: result.correctAnswer,
     xp,
-    meanings: await formOptionMeanings(form.word.languageDeck.course.id, optionTexts),
+    ...(formId === null ? { alternatives: result.alternatives, fullAnswer: result.fullAnswer } : {}),
+    meanings: await formOptionMeanings(word.courseId, optionTexts),
   };
 }
 
@@ -826,19 +386,15 @@ export async function submitMarkedClozeAnswer(
   if (example.wordId !== wordId) throw new Error("Example does not belong to the given word.");
 
   const target = example.word.languageDeck.course.targetLanguage === "en" ? example.en : example.ja;
-  const answers = inputAnswers(target);
-  const blanksCorrect = answers.map(
-    (answer, index) => normaliseAnswer(typedAnswers[index] ?? "") === normaliseAnswer(answer),
-  );
-  const correct = blanksCorrect.length > 0 && blanksCorrect.every(Boolean);
+  const result = gradeAnswer(markedClozeSpec(target), typedAnswers);
 
-  const { xp } = await recordAnswer(user.id, wordId, correct, advancesStage);
+  const { xp } = await recordAnswer(user.id, wordId, result.correct, advancesStage);
   return {
-    correct,
+    correct: result.correct,
     retry: null,
-    correctAnswer: answers.join(" … "),
-    correctAnswers: answers,
-    blanksCorrect,
+    correctAnswer: result.correctAnswer,
+    correctAnswers: result.correctAnswers ?? [],
+    blanksCorrect: result.blanksCorrect ?? [],
     xp,
   };
 }

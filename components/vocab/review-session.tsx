@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { SessionResults } from "@/components/vocab/session-results";
 import { useRouter } from "next/navigation";
@@ -13,6 +13,7 @@ import {
   refreshDashboardHeader,
 } from "@/lib/actions/vocab";
 import type { QuizQuestion } from "@/lib/definitions";
+import { gradeAnswer } from "@/lib/answer-check";
 import {
   SpeakButton,
   ProgressDots,
@@ -169,9 +170,33 @@ const ReviewSessionQuestions = ({
     loadLesson(courseSlug, question.wordId);
   }, [courseSlug, question.wordId]);
 
+  // The XP total as last heard from the server. Answers save in the
+  // background (see save), so replies can land out of order — an older,
+  // lower total never overwrites a newer one.
+  const xpRef = useRef(initialXp);
   const updateXp = (newXp: number) => {
-    if (newXp > xp) setXpGain({ from: xp, to: newXp, id: Date.now() });
+    const previous = xpRef.current;
+    if (newXp < previous) return;
+    if (newXp > previous) setXpGain({ from: previous, to: newXp, id: Date.now() });
+    xpRef.current = newXp;
     setXp(newXp);
+  };
+
+  // Answers being recorded in the background. Each is graded in the
+  // browser first (see AnswerSpec), so the result shows the moment Check
+  // is pressed; the server grades it again from the same spec as it
+  // records it, and sends back the new XP. Tried twice; the session's end
+  // waits for them all (see advance).
+  const saves = useRef<Promise<unknown>[]>([]);
+  const save = <T extends { xp: number }>(send: () => Promise<T>, onSaved?: (result: T) => void) => {
+    const saving = send()
+      .catch(() => send())
+      .then((result) => {
+        updateXp(result.xp);
+        onSaved?.(result);
+      })
+      .catch((error) => console.error("Couldn't save the answer:", error));
+    saves.current.push(saving);
   };
 
   const playAnswerSound = useAnswerSound();
@@ -192,6 +217,57 @@ const ReviewSessionQuestions = ({
   // marked wrong with the answer shown (see RetryReason).
   const handleSubmit = async (skip = false) => {
     if (feedback || pending || (!skip && !answerReady)) return;
+
+    // Graded here and shown straight away; recorded in the background.
+    const spec = question.answerSpec;
+    if (spec) {
+      const { wordId } = question;
+      if (question.kind === "type-form" && question.clozeExampleId) {
+        const exampleId = question.clozeExampleId;
+        const answers = [...blankAnswers];
+        const result = gradeAnswer(spec, answers);
+        setFeedback({
+          selected: answers.join(" "),
+          correct: result.correct,
+          correctAnswer: result.correctAnswer,
+          correctAnswers: result.correctAnswers,
+          blanksCorrect: result.blanksCorrect,
+        });
+        recordResult(result.correct);
+        save(() => submitMarkedClozeAnswer(wordId, exampleId, answers, true));
+        return;
+      }
+      if (question.kind === "type-form" || question.kind === "type-answer") {
+        const answer = skip ? "" : typedAnswer;
+        const halfXp = isHalfXpRetry(retry);
+        const result = gradeAnswer(spec, answer, halfXp);
+        // Nearly right, or another word or form: let them type it again.
+        // Nothing's recorded for that, so there's nothing to send.
+        if (result.retry) {
+          setRetry({ answer: result.retry.answer, reason: result.retry.reason, typed: answer });
+          setTypedAnswer("");
+          return;
+        }
+        setFeedback({
+          selected: answer,
+          correct: result.correct,
+          correctAnswer: result.correctAnswer,
+          alternatives: result.alternatives,
+          fullAnswer: result.fullAnswer,
+          retried: halfXp && result.correct ? retry.reason : undefined,
+        });
+        setRetry(null);
+        recordResult(result.correct);
+        if (question.kind === "type-form") {
+          const { formId } = question;
+          save(() => submitFormAnswer(wordId, formId, answer, true, halfXp));
+        } else {
+          const { direction } = question;
+          save(() => submitTypedAnswer(wordId, direction, answer, true, halfXp));
+        }
+        return;
+      }
+    }
 
     setPending(true);
 
@@ -266,6 +342,28 @@ const ReviewSessionQuestions = ({
   const handleChoice = async (option: string) => {
     if (feedback || pending) return;
 
+    // Graded here and shown straight away; what each option means arrives
+    // with the background save.
+    const spec = question.answerSpec;
+    if (spec && (question.kind === "form-choice" || question.kind === "multiple-choice")) {
+      const result = gradeAnswer(spec, option);
+      const shown: Feedback = { selected: option, correct: result.correct, correctAnswer: result.correctAnswer };
+      setFeedback(shown);
+      recordResult(result.correct);
+      const { wordId } = question;
+      const optionTexts = question.options.map((choice) => choice.text);
+      const addMeanings = (saved: { meanings?: Feedback["meanings"] }) =>
+        setFeedback((current) => (current === shown ? { ...shown, meanings: saved.meanings } : current));
+      if (question.kind === "form-choice") {
+        const { formId } = question;
+        save(() => submitFormAnswer(wordId, formId, option, true, false, optionTexts), addMeanings);
+      } else {
+        const { direction } = question;
+        save(() => submitAnswer(wordId, direction, option, true, optionTexts), addMeanings);
+      }
+      return;
+    }
+
     setPending(true);
 
     try {
@@ -312,7 +410,11 @@ const ReviewSessionQuestions = ({
       setQuizIndex((current) => current + 1);
     } else {
       setFinished(true);
-      completeQuiz(courseSlug, startXp, quiz.length, score.correct).then((result) => {
+      // Once every answer has been recorded (see save).
+      Promise.allSettled(saves.current)
+        .then(() => completeQuiz(courseSlug, startXp, quiz.length, score.correct))
+        .then((result) => {
+        xpRef.current = result.xp;
         setXp(result.xp);
         setBonusAwarded(result.bonusAwarded);
         setStreakBonus(result.streakBonus);
