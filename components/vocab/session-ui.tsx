@@ -807,8 +807,8 @@ export const ClozeCard = ({
       );
 
   return (
-    <div className="w-full rounded-3xl border border-card-border bg-washi-soft p-5 text-center shadow-sm sm:p-7">
-      <Text variant="eyebrow" className="font-medium">
+    <div className="w-full rounded-3xl border-2 border-(--sticker-line,var(--color-card-border)) bg-(--sticker-wash,var(--color-washi-soft)) p-5 text-center sm:p-7">
+      <Text variant="eyebrow" className="font-nunito font-black text-(--sticker-ink,var(--color-sumi-soft)) dark:text-(--sticker,var(--color-sumi-soft))">
         {blankCount > 1
           ? t("test_session.fill_in_the_blanks", "Fill in the blanks")
           : t("test_session.fill_in_the_blank", "Fill in the blank")}

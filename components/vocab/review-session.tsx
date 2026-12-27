@@ -16,7 +16,7 @@ import type { QuizQuestion } from "@/lib/definitions";
 import { gradeAnswer } from "@/lib/answer-check";
 import {
   SpeakButton,
-  ProgressDots,
+  ProgressSegments,
   ClozeCard,
   reducedSessionCardVariants,
   sessionCardVariants,
@@ -46,6 +46,7 @@ import { formatXp } from "@/lib/levels";
 import { useAnswerSound } from "@/lib/use-answer-sound";
 import { useStudyTime } from "@/lib/study-time";
 import { Text } from "@/components/ui/text";
+import { HUE_VAR_CLASSES, HUES, hueVars } from "@/components/ui/hue";
 
 type ReviewSessionProps = {
   quiz: QuizQuestion[];
@@ -65,7 +66,12 @@ const QUEUE_MASCOT = "/images/rabbit-reading.webp";
 // The answer box: a blue-tinted border on a lighter background, and a clear
 // focus ring, so where to type stands out from the card above it.
 const ANSWER_FIELD_CLASS =
-  "h-14 w-full rounded-2xl border-2 border-ai/35 bg-raised px-5 text-lg text-sumi shadow-sm outline-none transition placeholder:text-sumi-soft/70 hover:border-ai/60 focus:border-ai focus:ring-4 focus:ring-ai/20 disabled:opacity-60";
+  "h-14 w-full rounded-2xl border-2 border-(--sticker-line-strong) bg-raised px-5 font-nunito text-lg font-bold text-sumi shadow-[3px_4px_0_0_var(--sticker-line)] outline-none transition placeholder:font-semibold placeholder:text-sumi-soft/70 hover:border-(--sticker) focus:border-(--sticker) focus:ring-4 focus:ring-(--sticker-band) disabled:opacity-60";
+
+// The review's hue — raspberry, as its card on the course page.
+const REVIEW_HUE = HUE_VAR_CLASSES.raspberry;
+// Above this many words the progress pill shows a bar, not a segment each.
+const MAX_SEGMENTS = 12;
 
 type LevelUpInfo = { newLevel: number };
 
@@ -510,26 +516,12 @@ const ReviewSessionQuestions = ({
     <section className="relative mx-auto flex w-full max-w-4xl flex-col items-center">
       <XpGainToast gain={xpGain} />
 
-      {/* The running score, top right — above the header on small screens,
-          where there's no room beside it. */}
-      <div className="flex w-full justify-end sm:absolute sm:right-0 sm:top-0 sm:w-auto">
+      {/* The running score, top right, above the card — clear of the
+          progress pill on its top edge. */}
+      <div className="flex min-h-9 w-full justify-end">
         <LiveScore correct={score.correct} answered={score.correct + score.incorrect} />
       </div>
 
-      <div className="mb-7 flex flex-col items-center gap-3 text-center">
-        <span className="rounded-full bg-matcha-soft px-4 py-1.5 text-sm font-medium text-matcha-dark">
-          {t("review_session.review", "Review")}
-        </span>
-
-        <Text variant="small">
-          {t("review_session.word_progress", "Word {{current}} of {{total}}", {
-            current: quizIndex + 1,
-            total: quiz.length,
-          })}
-        </Text>
-
-        <ProgressDots current={quizIndex + 1} total={quiz.length} />
-      </div>
 
       {/* Each question pops out to the left and the next springs in from
           the right, as in the learn and test sessions. The header above
@@ -541,8 +533,38 @@ const ReviewSessionQuestions = ({
           initial="enter"
           animate="center"
           exit="exit"
-          className="flex w-full flex-col items-center"
+          className={`relative mt-6 flex w-full flex-col items-center rounded-4xl border-2 border-(--sticker-line) bg-raised-bright p-4 pt-8 shadow-[4px_6px_0_0_var(--sticker-line)] sm:p-6 sm:pt-9 ${REVIEW_HUE}`}
         >
+          {/* "Review · word 3 of 12" and how far through, in a sticker pill
+              across the card's top border — as on the learn card. */}
+          <div className="sticker absolute top-0 left-1/2 flex -translate-x-1/2 -translate-y-1/2 -rotate-1 items-center gap-3 rounded-full px-4 py-1.5 whitespace-nowrap">
+            <span className="font-nunito text-xs font-black tracking-[0.16em] text-white uppercase">
+              {t("review_session.review", "Review")} ·{" "}
+              {t("review_session.word_progress", "Word {{current}} of {{total}}", {
+                current: quizIndex + 1,
+                total: quiz.length,
+              })}
+            </span>
+            <div className="w-16 sm:w-24">
+              {quiz.length <= MAX_SEGMENTS ? (
+                <ProgressSegments current={quizIndex + 1} total={quiz.length} onSticker />
+              ) : (
+                <div
+                  role="progressbar"
+                  aria-valuemin={1}
+                  aria-valuemax={quiz.length}
+                  aria-valuenow={quizIndex + 1}
+                  className="h-2.5 overflow-hidden rounded-full border-[1.5px] border-white/60"
+                >
+                  <div
+                    className="h-full rounded-full bg-white"
+                    style={{ width: `${((quizIndex + 1) / quiz.length) * 100}%` }}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
           <div className="mb-2 flex w-full justify-end">
             <FlagButton
               courseSlug={courseSlug}
@@ -589,7 +611,7 @@ const ReviewSessionQuestions = ({
               <DevRawExample exampleId={question.clozeExampleId} />
             </>
           ) : (
-            <div className="w-full rounded-3xl border border-card-border bg-washi-soft p-7 text-center shadow-sm sm:p-9">
+            <div className="w-full rounded-3xl border-2 border-(--sticker-line) bg-(--sticker-wash) p-7 text-center sm:p-9">
               {/* Only when the prompt is the meaning (type the Cantonese for
                   "sorry"): there the picture adds nothing the prompt doesn't
                   say. Asked for the meaning of 對唔住, it would give it away. */}
@@ -601,7 +623,7 @@ const ReviewSessionQuestions = ({
                   className="mx-auto mb-6 max-h-64 w-full object-contain sm:max-h-72"
                 />
               )}
-              <Text variant="eyebrow" className="font-medium">
+              <Text variant="eyebrow" className="font-nunito font-black text-(--sticker-ink) dark:text-(--sticker)">
                 {question.kind === "multiple-choice"
                   ? question.direction === "translation-to-term"
                     ? t("test_session.what_does_this_mean", "What does this mean?")
@@ -613,7 +635,7 @@ const ReviewSessionQuestions = ({
                       : t("test_session.type_the_word", "Type the word")}
               </Text>
               <div className="mt-3 flex items-center justify-center gap-3">
-                <Text variant="h1" as="p" className="text-3xl font-black capitalize">{question.prompt}</Text>
+                <Text variant="h1" as="p" className="font-nunito text-3xl font-black capitalize">{question.prompt}</Text>
 
                 {question.direction === "term-to-translation" && (
                   <SpeakButton
@@ -709,14 +731,13 @@ const ReviewSessionQuestions = ({
           {feedback && (
             <div
               aria-live="polite"
-              className={`mt-5 w-full rounded-2xl px-5 py-4 text-center ${
-                feedback.correct ? "bg-matcha-soft text-matcha-dark" : "bg-shu/5 text-shu-dark"
-              }`}
+              style={hueVars(feedback.correct ? HUES.jadeGreen : HUES.tangerine)}
+              className="mt-5 w-full rounded-3xl border-2 border-(--sticker-line) bg-(--sticker-wash) px-5 py-4 text-center text-(--sticker-ink) shadow-[3px_4px_0_0_var(--sticker-line)] dark:text-(--sticker)"
             >
               {/* A right answer shows the word's own picture, as a reminder
                   of what it means (not for grammar points). Decorative. */}
               {feedback.correct && question.path === "vocab" && "image" in question && (
-                <span className="mx-auto mb-3 flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-raised shadow-sm ring-2 ring-matcha/30 empty:hidden sm:h-24 sm:w-24">
+                <span className="mx-auto mb-3 flex h-20 w-20 -rotate-3 items-center justify-center overflow-hidden rounded-2xl border-2 border-(--sticker-ink) bg-raised shadow-[2px_3px_0_0_var(--sticker-ink)] empty:hidden sm:h-24 sm:w-24">
                   <WordImage
                     src={question.image}
                     svg={question.imageSvg}
@@ -725,7 +746,7 @@ const ReviewSessionQuestions = ({
                   />
                 </span>
               )}
-              <Text variant="body" tone="inherit" className="font-semibold">
+              <Text variant="body" tone="inherit" className="font-nunito text-lg font-black">
                 {feedback.correct
                   ? t("test_session.great_job", "Great job! You got it.")
                   : t("test_session.almost", "Almost! You'll get it next time.")}
