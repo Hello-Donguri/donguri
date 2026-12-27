@@ -12,6 +12,8 @@ import type { MultipleChoiceQuestion, OptionMeaning, QuizOption, WordAudio } fro
 import type { RetryReason } from "@/lib/actions/vocab";
 import { Text } from "@/components/ui/text";
 import { HUE_VAR_CLASSES } from "@/components/ui/hue";
+import { GrammarMarked } from "@/components/vocab/grammar-marked";
+import { hasGrammarMarks } from "@/lib/grammar-marks";
 // The listen buttons, in Donguri's blue sticker style wherever they sit:
 // a tinted pill with a darker rim and small hard shadow that it presses
 // into when tapped.
@@ -812,7 +814,10 @@ export const ClozeCard = ({
           : t("test_session.fill_in_the_blank", "Fill in the blank")}
       </Text>
       <Text variant="lead" className="mt-3">
-        {highlightIndex === -1 ? (
+        {/* A grammar example's own marks, drawn as on the learn card. */}
+        {hasGrammarMarks(translation) ? (
+          <GrammarMarked text={translation} highlight={highlight} />
+        ) : highlightIndex === -1 ? (
           <HintText text={translation} />
         ) : (
           <>
@@ -840,7 +845,13 @@ export const ClozeCard = ({
               </span>
             ))}
           </span>
-        ), (part, key) => <HintText key={`part-${key}`} text={part} />)}
+        ), (part, key) =>
+          hasGrammarMarks(part) ? (
+            <GrammarMarked key={`part-${key}`} text={part} highlight={null} />
+          ) : (
+            <HintText key={`part-${key}`} text={part} />
+          ),
+        )}
       </Text>
       {romanization && (
         <Text variant="small" className="mt-2">

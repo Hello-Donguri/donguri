@@ -79,7 +79,7 @@ import {
   romanizeFromExamples,
   type ClozeMatch,
 } from "@/lib/cloze";
-import { blankInputs, fillInputs, inputAnswers, plainTerm, stripGrammarMarks } from "@/lib/grammar-marks";
+import { blankInputs, inputAnswers, plainTerm, stripGrammarMarks } from "@/lib/grammar-marks";
 import { keepGrammarInOrder, orderLearnCandidates } from "@/lib/learn-order";
 import { isLatinTypeable } from "@/lib/language";
 import { RELEASED_DECK, testDeckFilter } from "@/lib/deck-visibility";
@@ -3134,7 +3134,9 @@ function buildMarkedClozeQuestions(
         clozeInputs: answers.length,
         clozeBlankWords: 1,
         clozeSentence: blankInputs(target),
-        clozeSentenceJa: fillInputs(translation),
+        // With its "&&&"/"$$" marks, for the card to draw as the learn
+        // card does (green and dashed boxes).
+        clozeSentenceJa: translation,
         clozeHighlightJa:
           translationHighlight && plainTranslation.includes(translationHighlight)
             ? translationHighlight

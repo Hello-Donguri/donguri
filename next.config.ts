@@ -6,7 +6,11 @@ const nextConfig: NextConfig = {
   // loaded with Node's own require rather than bundled. See
   // lib/svg-trace.ts.
   serverExternalPackages: ["@neplex/vectorizer"],
-  partialPrefetching: true,
+  // Off while we track down the router re-requesting the course and daily
+  // challenge pages in a loop (hundreds of identical ?_rsc= fetches) —
+  // both load through "use cache: private", which partial prefetching
+  // prefetches per user. Set back to true to re-enable.
+  partialPrefetching: false,
   experimental: {
     serverActions: {
       // Admin forms upload images through Server Actions, validated at up to
