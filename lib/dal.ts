@@ -1775,6 +1775,14 @@ export const getCourseStreak = cache(async (courseSlug: string): Promise<CourseS
   return computeStreakFromActiveDays(await courseActiveDays(user.id, course.id));
 });
 
+// The same, with whose and which course it is — for the streak
+// celebration (see claimStreakCelebration), which notes per course the
+// day it was last shown.
+export async function getCourseStreakState(courseSlug: string) {
+  const { user, course } = await requireEnrolledCourse(courseSlug);
+  return { userId: user.id, courseId: course.id, ...(await getCourseStreak(courseSlug)) };
+}
+
 // Every enrolled course's current streak, by slug — for places that aren't
 // inside one course: the header (which picks the course in the URL, or the
 // best one elsewhere) and the dashboard's course list.

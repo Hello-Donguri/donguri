@@ -43,6 +43,10 @@ import { LeaderboardTabs } from "@/components/leaderboard/leaderboard-tabs";
 import { DeckCompleteCelebration } from "@/components/vocab/deck-complete-celebration";
 import { BadgeCelebration } from "@/components/badges/badge-celebration";
 import { LevelUpCelebration } from "@/components/donguri/level-up-celebration";
+import {
+  StreakCelebration,
+  StreakDevTools,
+} from "@/components/vocab/streak-celebration";
 import { CourseBadges } from "@/components/badges/course-badges";
 import { badgeShelf, startOfBadgeWeek } from "@/lib/badges";
 import {
@@ -239,7 +243,10 @@ export default async function CourseHomePage({ params }: PageProps) {
     (allowance.remaining.vocab === 0 && allowance.remaining.grammar === 0);
 
   // Beside the greeting: the learner's Donguri and profile stats.
-  const [outfit, level] = await Promise.all([getOutfit(profile.id), getLevelForXp(profile.xp)]);
+  const [outfit, level] = await Promise.all([
+    getOutfit(profile.id),
+    getLevelForXp(profile.xp),
+  ]);
   // The activity chart's last day is today; its pills only once there's
   // something to show, so the card keeps no room for them otherwise.
   const todayActivity = dailyActivity.at(-1);
@@ -260,7 +267,7 @@ export default async function CourseHomePage({ params }: PageProps) {
       : !activeToday
         ? t(
             "course_home.streak_keep",
-            "{{count}}-day streak — learn today to keep it going!",
+            "{{count}}-day streak, learn today to keep it going!",
             {
               count: currentStreak,
             },
@@ -417,6 +424,9 @@ export default async function CourseHomePage({ params }: PageProps) {
       <BadgeCelebration />
       {/* After badges in the DOM, so a level-up shows on top, first. */}
       <LevelUpCelebration />
+      {/* Today's streak going up, if it hasn't been shown yet — over the
+          others, since it goes by itself after a few seconds. */}
+      <StreakCelebration courseSlug={slug} />
       {/* The welcome tour: by itself until it's been seen once (see
           tourAutoStart), then from the "Take the tour" link under the
           greeting. */}
@@ -544,6 +554,12 @@ export default async function CourseHomePage({ params }: PageProps) {
             courseSlug={slug}
             attemptsToday={challengeStatus.attemptsToday}
           />
+        )}
+
+        {isAdmin && (
+          <div className="mt-4">
+            <StreakDevTools courseSlug={slug} />
+          </div>
         )}
 
         {isAdmin && reviewQueueDebug && (
@@ -684,7 +700,11 @@ export default async function CourseHomePage({ params }: PageProps) {
           {/* Back into what's been learnt: flagged lessons and every learnt
               word, always shown, each opening its full list. */}
           <section className={`${PANEL_CLASS} p-4 sm:p-6`}>
-            <SectionHeading icon={BookMarked} hue={HUES.lavender} className="mb-4">
+            <SectionHeading
+              icon={BookMarked}
+              hue={HUES.lavender}
+              className="mb-4"
+            >
               {t("course_home.section_words", "Your words")}
             </SectionHeading>
             <WordShortcuts
@@ -700,7 +720,11 @@ export default async function CourseHomePage({ params }: PageProps) {
           {isAdmin && (
             <DevModeOnly>
               <section className={`${PANEL_CLASS} p-4 sm:p-6`}>
-                <SectionHeading icon={Globe} hue={HUES.jadeGreen} className="mb-4">
+                <SectionHeading
+                  icon={Globe}
+                  hue={HUES.jadeGreen}
+                  className="mb-4"
+                >
                   {t("course_home.section_world", "Your world")}
                 </SectionHeading>
                 <WorldShortcuts

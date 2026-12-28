@@ -38,6 +38,7 @@ import { WordImage } from "@/components/ui/word-image";
 import { XpCounter } from "@/components/xp/xp-counter";
 import { SessionResults } from "@/components/vocab/session-results";
 import { LevelUpModal } from "@/components/donguri/level-up-modal";
+import { StreakCelebration } from "@/components/vocab/streak-celebration";
 import { markLevelUpSeen } from "@/lib/actions/donguri";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/components/i18n/locale-provider";
@@ -535,6 +536,8 @@ export const TestSession = ({
         backHref={`/dashboard/courses/${courseSlug}`}
         backLabel={t("test_session.back_to_course", "Back to course")}
       >
+        {/* The streak going up today, if this was the first thing done. */}
+        <StreakCelebration courseSlug={courseSlug} />
         {levelUpInfo && (
           <LevelUpModal
             newLevel={levelUpInfo.newLevel}

@@ -48,6 +48,7 @@ import {
   useScoreLabels,
 } from "@/components/vocab/conversation/conversation-parts";
 import { ConversationReportCard } from "@/components/vocab/conversation/conversation-report";
+import { StreakCelebration } from "@/components/vocab/streak-celebration";
 import { Text } from "@/components/ui/text";
 import { setAudioSession } from "@/lib/audio-session";
 import { soundEffectsOn } from "@/lib/sound-preference";
@@ -168,6 +169,8 @@ export function ConversationChallenge({
   return (
     <div className="flex flex-col gap-6">
       {heading}
+      {/* The streak going up today, if the chat was the first thing done. */}
+      {conversation.status === "finished" && conversation.report && <StreakCelebration courseSlug={courseSlug} />}
       {conversation.status === "finished" && conversation.report && (
         <ConversationReportCard
           courseSlug={courseSlug}

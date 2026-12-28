@@ -13,6 +13,7 @@ import { Jyutping } from "@/components/vocab/jyutping";
 import { cn } from "@/lib/utils";
 import { Text } from "@/components/ui/text";
 import { plainTerm } from "@/lib/grammar-marks";
+import { HUES, hueVars } from "@/components/ui/hue";
 
 // On the flagged list, past this many words a search box helps find one.
 // The learnt list always has its toolbar.
@@ -88,7 +89,7 @@ export function WordList(props: WordListProps) {
 
   if (empty) {
     return (
-      <Text variant="small" className="rounded-3xl border border-dashed border-card-border bg-washi-soft px-6 py-12 text-center">
+      <Text variant="small" className="rounded-4xl border-2 border-dashed border-card-border bg-washi-soft px-6 py-12 text-center">
         {mode === "flagged"
           ? t(
               "word_list.flagged_empty",
@@ -123,6 +124,9 @@ export function WordList(props: WordListProps) {
                 const active = filter === option.key;
                 const style =
                   option.key === "all" || option.key === "flagged" ? null : LEVEL_STYLE[option.key];
+                // Each in its level's hue; All in lavender, Flagged in
+                // raspberry. The chosen one is a full sticker.
+                const hue = style ? style.hue : option.key === "flagged" ? HUES.raspberry : HUES.lavender;
                 return (
                   <button
                     key={option.key}
@@ -130,22 +134,20 @@ export function WordList(props: WordListProps) {
                     aria-pressed={active}
                     onClick={() => setFilter(option.key)}
                     disabled={count === 0 && option.key !== "all"}
+                    style={hueVars(hue)}
                     className={cn(
-                      "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-bold transition hover:-translate-y-0.5 disabled:cursor-default disabled:opacity-40 disabled:hover:translate-y-0",
+                      "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 font-nunito text-sm font-extrabold transition hover:-translate-y-0.5 disabled:cursor-default disabled:opacity-40 disabled:hover:translate-y-0",
                       active
-                        ? cn(
-                            "border-transparent shadow-sm",
-                            style ? style.chip : option.key === "flagged" ? "bg-kin/30 text-acorn ring-1 ring-kin/60" : "bg-sumi text-washi",
-                          )
-                        : "border-card-border bg-raised text-sumi-soft hover:text-sumi",
+                        ? "sticker -rotate-1"
+                        : "border-2 border-(--sticker-line) bg-(--sticker-wash) text-(--sticker-ink) dark:text-(--sticker)",
                     )}
                   >
-                    {style && <style.icon aria-hidden className="h-4 w-4" strokeWidth={2.25} />}
+                    {style && <style.icon aria-hidden className="h-4 w-4" strokeWidth={2.5} />}
                     {option.key === "flagged" && (
                       <FlagIcon on className="h-4" />
                     )}
                     {option.name}
-                    <span className={cn("tabular-nums", active ? "opacity-80" : "text-sumi-soft/70")}>{count}</span>
+                    <span className={cn("tabular-nums", active ? "opacity-85" : "opacity-70")}>{count}</span>
                   </button>
                 );
               })}
@@ -163,7 +165,8 @@ export function WordList(props: WordListProps) {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={t("word_list.search", "Search your words")}
-                className="h-11 w-full rounded-full border border-card-border bg-raised pr-4 pl-10 text-sm text-sumi outline-none transition focus:border-ai/50 focus:ring-4 focus:ring-ai/10"
+                style={hueVars(HUES.lavender)}
+                className="h-11 w-full rounded-full border-2 border-(--sticker-line) bg-raised pr-4 pl-10 text-sm text-sumi shadow-[2px_3px_0_0_var(--sticker-line)] outline-none transition focus:border-(--sticker-line-strong) focus:ring-4 focus:ring-(--sticker-band)"
               />
             </label>
           )}
@@ -223,18 +226,20 @@ function WordCard({
       : stage.levelName;
 
   return (
-    // A bright card, with the home page's blue and pink for vocabulary and
-    // grammar; its level shows in the pill.
-    <li className="relative rounded-2xl border border-card-border bg-raised shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+    // A sticker card, blue for vocabulary and pink for grammar (the home
+    // page's colours); its level shows in a sticker pill in that level's hue.
+    <li
+      style={hueVars(word.path === "grammar" ? HUES.raspberry : HUES.oceanBlue)}
+      className="relative rounded-3xl border-2 border-(--sticker-line) bg-raised shadow-[3px_4px_0_0_var(--sticker-line)] transition hover:-translate-y-0.5 hover:shadow-[4px_6px_0_0_var(--sticker-line)]"
+    >
       <LessonButton
         courseSlug={courseSlug}
         wordId={word.id}
-        className="flex h-full w-full cursor-pointer flex-col items-start p-3.5 pr-11 text-left"
+        className="flex h-full w-full cursor-pointer flex-col items-start p-4 pr-11 text-left"
       >
         <span
           className={cn(
-            "mt-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest",
-            word.path === "grammar" ? "bg-sakura-soft text-sakura-dark" : "bg-ai-soft text-ai-dark",
+            "mt-0.5 rounded-full border-2 border-(--sticker-line) bg-(--sticker-wash) px-2 py-0.5 font-nunito text-[10px] font-extrabold uppercase tracking-widest text-(--sticker-ink) dark:text-(--sticker)",
           )}
         >
           {word.path === "grammar"
@@ -242,7 +247,7 @@ function WordCard({
             : t("course_home.vocabulary", "Vocabulary")}
         </span>
 
-        <span className="mt-1.5 block max-w-full truncate font-nunito text-xl font-extrabold leading-tight text-sumi">
+        <span className="mt-2 block max-w-full truncate font-nunito text-xl font-black leading-tight text-sumi">
           {plainTerm(word.term)}
         </span>
         {word.romanization && (
@@ -256,10 +261,8 @@ function WordCard({
         {/* Its review level, with dots for the step within it. */}
         <span
           title={stepLabel}
-          className={cn(
-            "mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold shadow-sm",
-            level.chip,
-          )}
+          style={hueVars(level.hue)}
+          className="sticker mt-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-nunito text-[11px] font-extrabold"
         >
           <level.icon aria-hidden className="h-3 w-3" strokeWidth={2.5} />
           {stage.levelName}
@@ -289,7 +292,7 @@ function WordCard({
         title={flagged ? t("flag.unflag_short", "Remove flag") : t("flag.flag", "Flag for later")}
         className={cn(
           "absolute top-2.5 right-2.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition",
-          flagged ? "bg-kin/25 ring-1 ring-kin/60 hover:bg-kin/35" : "hover:bg-sumi/5",
+          flagged ? "bg-kin/25 ring-2 ring-kin/60 hover:bg-kin/35" : "hover:bg-(--sticker-wash)",
         )}
       >
         <FlagIcon on={flagged} className="h-5" />

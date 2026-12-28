@@ -37,6 +37,7 @@ import { XpGainToast, type XpGain } from "@/components/xp/xp-gain-toast";
 import { LiveScore } from "@/components/vocab/live-score";
 import { announceReviewQueueChanged } from "@/lib/review-sync";
 import { LevelUpModal } from "@/components/donguri/level-up-modal";
+import { StreakCelebration } from "@/components/vocab/streak-celebration";
 import { markLevelUpSeen } from "@/lib/actions/donguri";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/components/i18n/locale-provider";
@@ -495,6 +496,8 @@ const ReviewSessionQuestions = ({
         backHref={`/dashboard/courses/${courseSlug}`}
         backLabel={t("test_session.back_to_course", "Back to course")}
       >
+        {/* The streak going up today, if this was the first thing done. */}
+        <StreakCelebration courseSlug={courseSlug} />
         {levelUpInfo && (
           <LevelUpModal
             newLevel={levelUpInfo.newLevel}
