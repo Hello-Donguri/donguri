@@ -92,7 +92,7 @@ function metricEvents(scope: BadgeScope): Prisma.Sql {
         from user_word_progress p
         join words w on w.id = p.word_id
         join language_decks d on d.id = w.language_deck_id
-        where p.skipped = false ${inCourse}`;
+        where p.skipped = false and p.last_seen_at is not null ${inCourse}`;
     case "words_mastered":
       return Prisma.sql`
         select p.user_id, p.introduced_at as at, 1::float8 as amount

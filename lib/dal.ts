@@ -1192,8 +1192,9 @@ export const getFlaggedWords = cache(async (courseSlug: string): Promise<Flagged
 });
 
 // Every word and grammar point the learner has learnt in this course,
-// newest first — skipped words ("I already know this") left out, like
-// inactive words and decks.
+// newest first — learnt meaning answered at least once (its post-learn
+// test, or a review), not just seen in learn. Skipped words ("I already
+// know this") left out, like inactive words and decks.
 export const getLearntWords = cache(async (courseSlug: string): Promise<LearntWord[]> => {
   const { user, course, useUs } = await requireEnrolledCourse(courseSlug);
 
@@ -1201,6 +1202,7 @@ export const getLearntWords = cache(async (courseSlug: string): Promise<LearntWo
     where: {
       userId: user.id,
       skipped: false,
+      lastSeenAt: { not: null },
       word: { active: true, languageDeck: { courseId: course.id, active: true, ...testDeckFilter(user) } },
     },
     orderBy: { introducedAt: "desc" },
@@ -1230,7 +1232,7 @@ export const getWordListCounts = cache(async (courseSlug: string) => {
   const [row] = await prisma.$queryRaw<{ flagged: bigint; learnt: bigint }[]>`
     select
       count(*) filter (where p.flagged_at is not null) as flagged,
-      count(*) filter (where not p.skipped) as learnt
+      count(*) filter (where not p.skipped and p.last_seen_at is not null) as learnt
     from public.user_word_progress p
     join public.words w on w.id = p.word_id
     join public.language_decks d on d.id = w.language_deck_id
@@ -1248,10 +1250,18 @@ type LanguageDeckWordRow = {
   translation: string;
   romanization: string | null;
   path: string;
-  // `introducedAt` only where this user's progress is selected (see
-  // LANGUAGE_DECK_PROGRESS_SELECT) — it dates the deck's completion.
-  progress: { status: string; introducedAt?: Date }[];
+  // `introducedAt`/`lastSeenAt` only where this user's progress is selected
+  // (see LANGUAGE_DECK_PROGRESS_SELECT) — they say whether it's learnt yet
+  // and date the deck's completion.
+  progress: { status: string; introducedAt?: Date; lastSeenAt?: Date | null }[];
 };
+
+// A word counts as learnt once it's been answered (its post-learn test, or
+// a review if the test was skipped) — `lastSeenAt` is set by every answer —
+// or marked known ("I already know this", or mastered).
+function isLearnt(progress: { status: string; lastSeenAt?: Date | null }): boolean {
+  return progress.status === "known" || Boolean(progress.lastSeenAt);
+}
 
 function toLanguageDeckSummary(languageDeck: {
   id: string;
@@ -1276,15 +1286,21 @@ function toLanguageDeckSummary(languageDeck: {
     path: word.path,
   }));
   const vocabCount = words.filter((word) => word.path === "vocab").length;
-  const learntWords = languageDeck.words.filter((word) => word.progress.length > 0).length;
+  // Learnt once it's been answered — in its post-learn test, or a review
+  // if the test was skipped — not just seen in learn (see isLearnt).
+  const learntWords = languageDeck.words.filter((word) => word.progress.some(isLearnt)).length;
   // When the last word was learnt, if every word has been — drives the
-  // just-finished celebration (see DeckCompleteCelebration).
-  const introducedTimes = languageDeck.words.flatMap((word) =>
-    word.progress.flatMap((p) => (p.introducedAt ? [p.introducedAt.getTime()] : [])),
+  // just-finished celebration (see DeckCompleteCelebration), which shows
+  // once per deck.
+  const learntTimes = languageDeck.words.flatMap((word) =>
+    word.progress.flatMap((p) => {
+      const at = p.lastSeenAt ?? p.introducedAt;
+      return at ? [at.getTime()] : [];
+    }),
   );
   const completedAt =
-    words.length > 0 && learntWords === words.length && introducedTimes.length > 0
-      ? new Date(Math.max(...introducedTimes)).toISOString()
+    words.length > 0 && learntWords === words.length && learntTimes.length > 0
+      ? new Date(Math.max(...learntTimes)).toISOString()
       : null;
 
   return {
@@ -1320,7 +1336,7 @@ const LANGUAGE_DECK_WORDS_SELECT = {
 } as const;
 
 // This user's own progress on each word, for the per-user deck queries.
-const LANGUAGE_DECK_PROGRESS_SELECT = { status: true, introducedAt: true } as const;
+const LANGUAGE_DECK_PROGRESS_SELECT = { status: true, introducedAt: true, lastSeenAt: true } as const;
 
 // A "deck" is a LanguageDeck, which can hold a mixture of vocab words and
 // grammar points (see the note on `Word.path` in prisma/schema.prisma).
@@ -1395,8 +1411,8 @@ const getActiveDeckIds = cache(
 // The deck a brand-new enrollment starts on. On an English course, for a
 // learner who told us their level on sign-up, that's the deck whose span
 // of levels is centred nearest the one their band maps to
-// (TOEIC_LEVEL_DECK_LEVEL) — decks overlap (Stage 4 is TOEIC 400–600), so
-// the middle says best where each one sits. A B1 learner starts around
+// (TOEIC_LEVEL_DECK_LEVEL). A deck can span several levels (a grammar deck
+// at TOEIC 400–600), so the middle says best where each one sits. A B1 learner starts around
 // TOEIC 600 rather than on the basics. Otherwise, and when no deck has
 // been sorted into a level yet, the course's first deck.
 async function getDefaultDeck(courseId: string, toeicLevel: ToeicLevel | null = null) {
@@ -1676,10 +1692,12 @@ export const getWeeklyStats = cache(
     const inCourse = { languageDeck: { courseId: course.id } };
 
     const [wordsLearnt, answered, xpEarned] = await Promise.all([
+      // Learnt this week, and answered since (see isLearnt).
       prisma.userWordProgress.count({
         where: {
           userId: user.id,
           skipped: false,
+          lastSeenAt: { not: null },
           introducedAt: { gte: weekStart },
           word: inCourse,
         },
@@ -2149,10 +2167,10 @@ export const getPublicProfile = cache(
     const [weeklyXp, lastActiveAt, wordsLearnt, dailyActivity, streak, counts, viewerFollows, followsViewer, outfits] = await Promise.all([
       getWeeklyXpByUser([profile.id]),
       getLastActiveAt(profile.id),
-      // Across every course; "I already know this" skips don't count, as
-      // with the words-learnt badges.
+      // Across every course; "I already know this" skips don't count, nor
+      // words not yet answered — as with the words-learnt badges.
       prisma.userWordProgress.count({
-        where: { userId: profile.id, skipped: false },
+        where: { userId: profile.id, skipped: false, lastSeenAt: { not: null } },
       }),
       getWeeklyActivity(profile.id),
       getBestStreak(profile.id),
@@ -2761,6 +2779,7 @@ export const getTestQueueForCourse = cache(
           include: {
             forms: { orderBy: { position: "asc" } },
             examples: { orderBy: { position: "asc" } },
+            alternateAnswers: { select: { value: true } },
           },
         },
       },
@@ -2814,7 +2833,20 @@ export const getTestQueueForCourse = cache(
       ]);
     }
 
-    return withInlineSvgs(shuffle([...grammarQuestions, ...vocabQuestions]));
+    // Each with what it's checked against, so the test grades it in the
+    // browser the moment Check is pressed (see AnswerSpec) — from the word
+    // as stored, as the action recording the answer reads it. Custom
+    // questions have none, and are checked by the server.
+    const wordsById = new Map(freshProgress.map((progress) => [progress.wordId, progress.word]));
+    const withSpecs = [...grammarQuestions, ...vocabQuestions].map((question) => {
+      const word = wordsById.get(question.wordId);
+      const answerSpec = word
+        ? reviewAnswerSpec(question, { ...word, targetLanguage: course.targetLanguage }, useUs)
+        : null;
+      return answerSpec ? { ...question, answerSpec } : question;
+    });
+
+    return withInlineSvgs(shuffle(withSpecs));
   },
 );
 
@@ -3060,7 +3092,7 @@ export const getReviewQueue = cache(
   },
 );
 
-// The spec a review question is graded against (see AnswerSpec), matching
+// The spec a review or test question is graded against (see AnswerSpec), matching
 // the action that records it: submitMarkedClozeAnswer, submitFormAnswer,
 // submitTypedAnswer or submitAnswer. Null for anything else.
 function reviewAnswerSpec(

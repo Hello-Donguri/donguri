@@ -157,7 +157,9 @@ export async function planConversation(
       where: {
         active: true,
         languageDeck: { courseId, active: true },
-        progress: { some: { userId, skipped: false } },
+        // Learnt: answered at least once (its post-learn test, or a
+        // review), not just seen in learn.
+        progress: { some: { userId, skipped: false, lastSeenAt: { not: null } } },
       },
       select: {
         id: true,

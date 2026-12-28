@@ -15,6 +15,8 @@ import {
   refreshDashboardHeader,
 } from "@/lib/actions/vocab";
 import type { QuizOption, QuizQuestion } from "@/lib/definitions";
+import { gradeAnswer, type GradeResult } from "@/lib/answer-check";
+import { useBackgroundSaves } from "@/lib/use-background-saves";
 import {
   SpeakButton,
   ClozeCard,
@@ -63,6 +65,8 @@ type Feedback = ChoiceFeedback;
 type TypedResult = Awaited<ReturnType<typeof submitFormAnswer | typeof submitTypedAnswer>>;
 
 type LevelUpInfo = { newLevel: number };
+
+type OptionMeaningShown = NonNullable<ChoiceFeedback["meanings"]>[string];
 
 // How many extra times a question answered wrong comes back at the end of
 // the test (so up to three tries in all).
@@ -131,6 +135,47 @@ export const TestSession = ({
 
   const playAnswerSound = useAnswerSound();
 
+  // Answers graded here and recorded in the background (see
+  // useBackgroundSaves).
+  const { save, settled, syncXp } = useBackgroundSaves(initialXp, (newXp) => setXp(newXp));
+
+  // A typed answer graded here: a near miss keeps the question open for
+  // another go (nothing's recorded for that, so nothing's sent); anything
+  // else shows its result, and `send` records it.
+  const applyGraded = (result: GradeResult, answer: string, send: () => Promise<{ xp: number }>) => {
+    if (result.retry) {
+      setRetry({ answer: result.retry.answer, reason: result.retry.reason, typed: answer });
+      setTypedAnswer("");
+      return;
+    }
+    setFeedback({
+      selected: answer,
+      correct: result.correct,
+      correctAnswer: result.correctAnswer,
+      alternatives: result.alternatives,
+      fullAnswer: result.fullAnswer,
+      retried: isHalfXpRetry(retry) && result.correct ? retry.reason : undefined,
+    });
+    setRetry(null);
+    recordResult(result.correct);
+    save(send);
+  };
+
+  // A tapped option graded here; what each option means arrives with the
+  // background save.
+  const applyChoice = (
+    result: GradeResult,
+    option: string,
+    send: () => Promise<{ xp: number; meanings?: Record<string, OptionMeaningShown> }>,
+  ) => {
+    const shown = { selected: option, correct: result.correct, correctAnswer: result.correctAnswer };
+    setFeedback(shown);
+    recordResult(result.correct);
+    save(send, (saved) =>
+      setFeedback((current) => (current === shown ? { ...shown, meanings: saved.meanings } : current)),
+    );
+  };
+
   // Every answered question — not a near miss getting a second go.
   const recordResult = (correct: boolean) => {
     playAnswerSound(correct);
@@ -153,6 +198,15 @@ export const TestSession = ({
 
   const handleMultipleChoiceAnswer = async (option: QuizOption) => {
     if (feedback || pending || question.kind !== "multiple-choice") return;
+
+    if (question.answerSpec) {
+      const { wordId, direction } = question;
+      const optionTexts = question.options.map((choice) => choice.text);
+      applyChoice(gradeAnswer(question.answerSpec, option.text), option.text, () =>
+        submitAnswer(wordId, direction, option.text, false, optionTexts),
+      );
+      return;
+    }
 
     setPending(true);
 
@@ -204,6 +258,30 @@ export const TestSession = ({
   const handleTypeFormSubmit = async (skip = false) => {
     if (feedback || pending || question.kind !== "type-form" || (!skip && !answerReady)) return;
 
+    if (question.answerSpec) {
+      const { wordId, formId, clozeExampleId } = question;
+      if (clozeExampleId) {
+        const answers = [...blankAnswers];
+        const result = gradeAnswer(question.answerSpec, answers);
+        setFeedback({
+          selected: answers.join(" "),
+          correct: result.correct,
+          correctAnswer: result.correctAnswer,
+          correctAnswers: result.correctAnswers,
+          blanksCorrect: result.blanksCorrect,
+        });
+        recordResult(result.correct);
+        save(() => submitMarkedClozeAnswer(wordId, clozeExampleId, answers, false));
+        return;
+      }
+      const answer = skip ? "" : typedAnswer;
+      const halfXp = isHalfXpRetry(retry);
+      applyGraded(gradeAnswer(question.answerSpec, answer, halfXp), answer, () =>
+        submitFormAnswer(wordId, formId, answer, false, halfXp),
+      );
+      return;
+    }
+
     setPending(true);
 
     if (question.clozeExampleId) {
@@ -248,6 +326,15 @@ export const TestSession = ({
 
   const handleFormChoiceAnswer = async (optionValue: string) => {
     if (feedback || pending || question.kind !== "form-choice") return;
+
+    if (question.answerSpec) {
+      const { wordId, formId } = question;
+      const optionTexts = question.options.map((choice) => choice.text);
+      applyChoice(gradeAnswer(question.answerSpec, optionValue), optionValue, () =>
+        submitFormAnswer(wordId, formId, optionValue, false, false, optionTexts),
+      );
+      return;
+    }
 
     setPending(true);
 
@@ -306,6 +393,16 @@ export const TestSession = ({
   const handleTypeAnswerSubmit = async (skip = false) => {
     if (feedback || pending || question.kind !== "type-answer" || (!skip && typedAnswer.trim() === "")) return;
 
+    if (question.answerSpec) {
+      const { wordId, direction } = question;
+      const answer = skip ? "" : typedAnswer;
+      const halfXp = isHalfXpRetry(retry);
+      applyGraded(gradeAnswer(question.answerSpec, answer, halfXp), answer, () =>
+        submitTypedAnswer(wordId, direction, answer, false, halfXp),
+      );
+      return;
+    }
+
     setPending(true);
 
     const answer = skip ? "" : typedAnswer;
@@ -334,7 +431,11 @@ export const TestSession = ({
       setQuizIndex((current) => current + 1);
     } else {
       setFinished(true);
-      completeQuiz(courseSlug, initialXp, quiz.length, score.correct).then((result) => {
+      // Once every answer has been recorded (see save).
+      settled()
+        .then(() => completeQuiz(courseSlug, initialXp, quiz.length, score.correct))
+        .then((result) => {
+        syncXp(result.xp);
         setXp(result.xp);
         setBonusAwarded(result.bonusAwarded);
         setStreakBonus(result.streakBonus);

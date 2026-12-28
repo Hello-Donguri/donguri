@@ -45,6 +45,27 @@ function inLevel(deck: LanguageDeckSummary, level: LevelKey): boolean {
   return deck.levels.some((n) => n >= band.min && n <= band.max);
 }
 
+// The band a deck's card takes its hue and difficulty bars from: the one
+// its easiest level is in (none for decks not given a level yet).
+function deckBand(deck: LanguageDeckSummary): Band | undefined {
+  const first = deck.levels[0];
+  return first === undefined ? undefined : BANDS.find((band) => first >= band.min && first <= band.max);
+}
+
+// Cards for decks without a level take a neutral blue.
+const NO_BAND_HUE = HUES.oceanBlue;
+
+// What a deck teaches, for the Vocabulary / Grammar switch. A deck with
+// both shows under either.
+const KINDS = ["all", "vocab", "grammar"] as const;
+type Kind = (typeof KINDS)[number];
+
+function hasKind(deck: LanguageDeckSummary, kind: Kind): boolean {
+  if (kind === "vocab") return deck.vocabCount > 0;
+  if (kind === "grammar") return deck.grammarCount > 0;
+  return true;
+}
+
 function isComplete(deck: LanguageDeckSummary) {
   return deck.totalWords > 0 && deck.learntWords === deck.totalWords;
 }
@@ -102,9 +123,20 @@ export function DeckExplore({
   // One level unless searching, which looks across them all. With only one
   // level (e.g. nothing sorted yet) there are no chips to choose from.
   const showChips = levels.length > 1 && !search;
-  const shown = decks.filter((deck) =>
-    search ? deck.title.toLowerCase().includes(search) : level !== undefined && inLevel(deck, level),
+  const [kind, setKind] = useState<Kind>("all");
+  // Only offered when the course has both kinds of deck to choose between.
+  const showKinds = decks.some((deck) => deck.vocabCount > 0) && decks.some((deck) => deck.grammarCount > 0);
+  const shown = decks.filter(
+    (deck) =>
+      hasKind(deck, kind) &&
+      (search ? deck.title.toLowerCase().includes(search) : level !== undefined && inLevel(deck, level)),
   );
+  const kindLabel = (key: Kind) =>
+    key === "vocab"
+      ? t("deck_explore.kind_vocab", "Vocabulary")
+      : key === "grammar"
+        ? t("deck_explore.kind_grammar", "Grammar")
+        : t("deck_explore.kind_all", "All decks");
   const core = shown.filter((deck) => deck.tier === "core");
   const extra = shown.filter((deck) => deck.tier === "extra");
 
@@ -178,6 +210,36 @@ export function DeckExplore({
         </div>
       )}
 
+      {showKinds && (
+        <div
+          role="radiogroup"
+          aria-label={t("deck_explore.kinds", "Deck type")}
+          style={hueVars(HUES.lavender)}
+          className="-mt-2 flex w-full gap-1 self-start rounded-full border-2 border-(--sticker-line) bg-(--sticker-wash) p-1 sm:w-auto"
+        >
+          {KINDS.map((key) => {
+            const selected = key === kind;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => setKind(key)}
+                className={cn(
+                  "min-w-0 flex-1 cursor-pointer rounded-full px-4 py-1.5 font-nunito text-sm font-extrabold whitespace-nowrap transition sm:flex-none",
+                  selected
+                    ? "sticker shadow-[1px_2px_0_0_var(--sticker-ink)]"
+                    : "border-2 border-transparent text-(--sticker-ink) hover:bg-(--sticker-band)",
+                )}
+              >
+                {kindLabel(key)}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div className="border-t border-card-border" />
 
       {search && shown.length === 0 && (
@@ -200,7 +262,11 @@ export function DeckExplore({
           </Text>
           {core.length === 0 ? (
             <Text variant="small" className="mt-3 rounded-2xl border border-dashed border-card-border p-4">
-              {t("deck_explore.no_core", "No core decks at this level yet.")}
+              {kind === "all"
+                ? t("deck_explore.no_core", "No core decks at this level yet.")
+                : t("deck_explore.no_core_kind", "No {{kind}} decks at this level yet.", {
+                    kind: kindLabel(kind).toLowerCase(),
+                  })}
             </Text>
           ) : (
             deckGrid(core)
@@ -232,6 +298,7 @@ export function DeckExplore({
               deck={deck}
               isActive={activeSet.has(deck.id)}
               levels={levelsText(deck)}
+              band={deckBand(deck)}
               onOpen={() => onOpen(deck)}
             />
           </li>
@@ -273,12 +340,14 @@ function LibraryDeckCard({
   deck,
   isActive,
   levels,
+  band,
   onOpen,
 }: {
   slug: string;
   deck: LanguageDeckSummary;
   isActive: boolean;
   levels: string | null;
+  band: Band | undefined;
   onOpen: () => void;
 }) {
   const t = useTranslations();
@@ -318,25 +387,52 @@ function LibraryDeckCard({
     });
 
   return (
-    // On a phone, a compact row — a small cover beside the title — so a
-    // level's decks show several to a screen rather than one.
-    <article className="flex h-full flex-col rounded-3xl border border-card-border bg-washi p-4 max-sm:rounded-2xl max-sm:p-3">
-      <button type="button" onClick={onOpen} className="group/card text-left max-sm:flex max-sm:items-center max-sm:gap-3">
-        <DeckTile
-          deck={deck}
-          className="h-32 w-full rounded-2xl max-sm:h-16 max-sm:w-16 max-sm:rounded-xl"
-          imageClassName="h-24 w-24 object-contain transition-transform duration-300 group-hover/card:scale-105 max-sm:h-12 max-sm:w-12"
-        />
-        <span className="block min-w-0 max-sm:flex-1">
-          <span className="mt-3 block text-xs font-medium uppercase tracking-wide text-sumi-soft max-sm:mt-0 max-sm:text-[11px]">
-            {levels ? `${kind} · ${levels}` : kind}
+    // A sticker card in its band's hue. On a phone, a compact row — a small
+    // cover beside the title — so a level's decks show several to a screen.
+    <article
+      style={hueVars(band?.hue ?? NO_BAND_HUE)}
+      className="group/card flex h-full flex-col rounded-4xl border-2 border-(--sticker-line) bg-raised p-3 shadow-[3px_4px_0_0_var(--sticker-line)] transition hover:-translate-y-0.5 hover:shadow-[4px_6px_0_0_var(--sticker-line)] max-sm:rounded-3xl"
+    >
+      <button type="button" onClick={onOpen} className="cursor-pointer text-left max-sm:flex max-sm:items-center max-sm:gap-3">
+        {/* The cover, stuck on its tint at a tilt; it straightens on hover. */}
+        <span
+          className="flex h-36 w-full shrink-0 items-center justify-center rounded-3xl bg-(--sticker-band) max-sm:h-16 max-sm:w-16 max-sm:rounded-2xl"
+          style={deck.bgColor ? { backgroundColor: deck.bgColor } : undefined}
+        >
+          <span className="flex h-26 w-26 -rotate-3 items-center justify-center overflow-hidden rounded-2xl border-2 border-(--sticker-line-strong) bg-white shadow-[2px_3px_0_0_var(--sticker-line-strong)] transition-transform duration-300 group-hover/card:rotate-0 group-hover/card:scale-105 max-sm:h-12 max-sm:w-12 max-sm:rounded-xl max-sm:border-[1.5px] max-sm:shadow-[1px_2px_0_0_var(--sticker-line-strong)]">
+            {deck.coverImage ? (
+              <WordImage src={deck.coverImage} alt="" className="h-full w-full object-contain" />
+            ) : (
+              <span className="font-nunito text-4xl font-black text-(--sticker-ink) max-sm:text-xl">{deck.title.charAt(0)}</span>
+            )}
           </span>
-          <span className="mt-1 block font-nunito text-lg font-bold leading-snug text-sumi group-hover/card:underline max-sm:mt-0.5 max-sm:text-base">
+        </span>
+        <span className="block min-w-0 px-1 max-sm:flex-1 max-sm:px-0">
+          <span className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 max-sm:mt-0">
+            {levels && (
+              <span className="sticker inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-nunito text-xs font-extrabold max-sm:px-2 max-sm:text-[11px]">
+                {band && (
+                  <span aria-hidden className="flex items-end gap-0.5">
+                    {[0, 1, 2].map((bar) => (
+                      <span
+                        key={bar}
+                        style={{ height: `${5 + bar * 3}px` }}
+                        className={cn("w-1 rounded-sm", bar < band.bars ? "bg-white" : "bg-white/35")}
+                      />
+                    ))}
+                  </span>
+                )}
+                {levels}
+              </span>
+            )}
+            <span className="text-xs font-bold uppercase tracking-wide text-(--sticker-ink) max-sm:text-[11px]">{kind}</span>
+          </span>
+          <span className="mt-1.5 block font-nunito text-xl font-black leading-snug text-sumi group-hover/card:underline max-sm:mt-1 max-sm:text-base">
             {deck.title}
           </span>
         </span>
       </button>
-      {contents.length > 0 && <Text variant="small" className="mt-1">{contents.join(" · ")}</Text>}
+      {contents.length > 0 && <Text variant="small" className="mt-0.5 px-1 max-sm:px-0">{contents.join(" · ")}</Text>}
 
       {deck.learntWords > 0 ? (
         <>
@@ -346,26 +442,26 @@ function LibraryDeckCard({
             aria-valuemax={100}
             aria-valuenow={percent}
             aria-label={t("deck_list.words_learnt_aria", "{{title}} words learnt", { title: deck.title })}
-            className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-sumi/10"
+            className="mx-1 mt-3 h-3 overflow-hidden rounded-full border-2 border-(--sticker-line) bg-(--sticker-wash) max-sm:mx-0"
           >
-            <div className="h-full rounded-full bg-matcha transition-[width]" style={{ width: `${percent}%` }} />
+            <div className="h-full rounded-full bg-(--sticker) transition-[width]" style={{ width: `${percent}%` }} />
           </div>
-          <Text variant="small" className="mt-1.5">
+          <Text variant="small" className="mt-1.5 px-1 font-semibold text-(--sticker-ink) max-sm:px-0">
             {t("deck_card.percent_complete", "{{n}}% complete", { n: percent })}
           </Text>
         </>
       ) : (
-        deck.subheading && <Text variant="small" className="mt-1">{deck.subheading}</Text>
+        deck.subheading && <Text variant="small" className="mt-1 px-1 max-sm:px-0">{deck.subheading}</Text>
       )}
 
-      <div className="mt-auto pt-3 max-sm:pt-2.5">
+      <div className="mt-auto pt-4 max-sm:pt-2.5">
         {complete ? (
           <button
             type="button"
             onClick={onOpen}
             className={buttonVariants({ variant: "secondary", fullWidth: true })}
           >
-            <Check className="h-4 w-4 text-matcha" aria-hidden="true" />
+            <Check className="h-4 w-4 text-(--sticker)" aria-hidden="true" />
             {t("deck_list.completed", "Completed")}
           </button>
         ) : active ? (

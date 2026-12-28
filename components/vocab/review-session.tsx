@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { SessionResults } from "@/components/vocab/session-results";
 import { useRouter } from "next/navigation";
@@ -14,6 +14,7 @@ import {
 } from "@/lib/actions/vocab";
 import type { QuizQuestion } from "@/lib/definitions";
 import { gradeAnswer } from "@/lib/answer-check";
+import { useBackgroundSaves } from "@/lib/use-background-saves";
 import {
   SpeakButton,
   ProgressSegments,
@@ -70,8 +71,9 @@ const ANSWER_FIELD_CLASS =
 
 // The review's hue — raspberry, as its card on the course page.
 const REVIEW_HUE = HUE_VAR_CLASSES.raspberry;
-// Above this many words the progress pill shows a bar, not a segment each.
-const MAX_SEGMENTS = 12;
+// Above this many words the progress pill shows a bar, not a segment each —
+// more don't fit its small space (each segment and gap needs about 12px).
+const MAX_SEGMENTS = 6;
 
 type LevelUpInfo = { newLevel: number };
 
@@ -176,33 +178,17 @@ const ReviewSessionQuestions = ({
     loadLesson(courseSlug, question.wordId);
   }, [courseSlug, question.wordId]);
 
-  // The XP total as last heard from the server. Answers save in the
-  // background (see save), so replies can land out of order — an older,
-  // lower total never overwrites a newer one.
-  const xpRef = useRef(initialXp);
-  const updateXp = (newXp: number) => {
-    const previous = xpRef.current;
-    if (newXp < previous) return;
+  // Answers graded here and recorded in the background (see
+  // useBackgroundSaves); each rise in XP pops up as it lands.
+  const { save, settled, syncXp } = useBackgroundSaves(initialXp, (newXp, previous) => {
     if (newXp > previous) setXpGain({ from: previous, to: newXp, id: Date.now() });
-    xpRef.current = newXp;
     setXp(newXp);
-  };
-
-  // Answers being recorded in the background. Each is graded in the
-  // browser first (see AnswerSpec), so the result shows the moment Check
-  // is pressed; the server grades it again from the same spec as it
-  // records it, and sends back the new XP. Tried twice; the session's end
-  // waits for them all (see advance).
-  const saves = useRef<Promise<unknown>[]>([]);
-  const save = <T extends { xp: number }>(send: () => Promise<T>, onSaved?: (result: T) => void) => {
-    const saving = send()
-      .catch(() => send())
-      .then((result) => {
-        updateXp(result.xp);
-        onSaved?.(result);
-      })
-      .catch((error) => console.error("Couldn't save the answer:", error));
-    saves.current.push(saving);
+  });
+  // The older path, for a question without a spec.
+  const updateXp = (newXp: number) => {
+    if (newXp > xp) setXpGain({ from: xp, to: newXp, id: Date.now() });
+    setXp(newXp);
+    syncXp(newXp);
   };
 
   const playAnswerSound = useAnswerSound();
@@ -417,10 +403,10 @@ const ReviewSessionQuestions = ({
     } else {
       setFinished(true);
       // Once every answer has been recorded (see save).
-      Promise.allSettled(saves.current)
+      settled()
         .then(() => completeQuiz(courseSlug, startXp, quiz.length, score.correct))
         .then((result) => {
-        xpRef.current = result.xp;
+        syncXp(result.xp);
         setXp(result.xp);
         setBonusAwarded(result.bonusAwarded);
         setStreakBonus(result.streakBonus);
@@ -545,7 +531,7 @@ const ReviewSessionQuestions = ({
                 total: quiz.length,
               })}
             </span>
-            <div className="w-16 sm:w-24">
+            <div className="w-16 shrink-0 sm:w-24">
               {quiz.length <= MAX_SEGMENTS ? (
                 <ProgressSegments current={quizIndex + 1} total={quiz.length} onSticker />
               ) : (

@@ -186,44 +186,43 @@ function LeaderboardPodium({ entries }: { entries: LeaderboardEntry[] }) {
     {
       entry: entries[1],
       hue: PODIUM_HUES[1],
-      left: "34%",
-      bottom: "40%",
+      left: "32%",
+      bottom: "56%",
       width: "14%",
     },
     {
       entry: entries[0],
       hue: PODIUM_HUES[0],
       left: "50%",
-      bottom: "48%",
+      bottom: "72%",
       width: "16%",
     },
     {
       entry: entries[2],
       hue: PODIUM_HUES[2],
-      left: "66%",
-      bottom: "38%",
+      left: "67.5%",
+      bottom: "54%",
       width: "14%",
     },
   ];
 
   return (
-    // Extra room above, unclipped: a Donguri in a tall hat, with its name
-    // tag on top, can stand well above the podium's picture. The box inside
-    // is the one the placements above were measured against — keep it as
-    // it is, or they'll stand off their blocks.
-    <div className="pt-6">
-      <div className="relative pt-14">
-        {/* Place leaderboard-podium.png in public/images. Its own size
-          establishes the height, so the podium cannot collapse. */}
+    // Room above, unclipped, for the Donguris and their name tags — as a
+    // share of the width (padding % is), so it scales with them. The box
+    // inside is just the picture: the placements above are measured on it
+    // (where each block's top is, as a share of its height), so keep
+    // nothing else in it, or they'll stand off their blocks.
+    <div className="pt-[24%] pb-4">
+      <div className="relative">
         <img
           src="/images/podium2.webp"
-          width={1774}
-          height={887}
+          width={1693}
+          height={442}
           alt={t(
             "leaderboard.podium_alt",
             "Winners' podium in front of a cheering crowd",
           )}
-          className="block h-auto w-full mb-4"
+          className="block h-auto w-full"
         />
         {placements.map(
           ({ entry, hue, left, bottom, width }) =>

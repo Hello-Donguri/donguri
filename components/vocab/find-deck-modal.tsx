@@ -210,7 +210,7 @@ function LevelFinder({
 
   return (
     <div
-      style={hueVars(HUES.jadeGreen)}
+      style={hueVars(HUES.lavender)}
       className="flex flex-col gap-3.5 rounded-3xl border-2 border-(--sticker-line) bg-(--sticker-wash) p-4"
     >
       <div className="flex items-end gap-3">
