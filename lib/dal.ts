@@ -80,6 +80,7 @@ import {
   type ClozeMatch,
 } from "@/lib/cloze";
 import { blankInputs, inputAnswers, plainTerm, stripGrammarMarks } from "@/lib/grammar-marks";
+import { extractStarMark } from "@/lib/star-mark";
 import { keepGrammarInOrder, orderLearnCandidates } from "@/lib/learn-order";
 import { isLatinTypeable } from "@/lib/language";
 import { RELEASED_DECK, testDeckFilter } from "@/lib/deck-visibility";
@@ -634,13 +635,17 @@ async function toRecordingItems(words: RecordingWordRow[], targetLanguage: strin
     male: (male && recorderOf.get(male)) ?? null,
   });
 
+  // As it's read out: the grammar marks ("&&&", "$$") and "**" highlight
+  // taken off, so the reader sees just the sentence.
+  const readable = (text: string) => extractStarMark(plainTerm(text)).text;
+
   return words.flatMap((word): RecordingItem[] => [
     ...(word.path === "vocab" && !word.recordingFlaggedAt
       ? [
           {
             target: "word" as const,
             id: word.id,
-            text: word.term,
+            text: readable(word.term),
             context: word.translation,
             audio: { female: url(word.audioFemaleKey), male: url(word.audioMaleKey) },
             recordedBy: by(word.audioFemaleKey, word.audioMaleKey),
@@ -650,8 +655,8 @@ async function toRecordingItems(words: RecordingWordRow[], targetLanguage: strin
     ...word.examples.map((example) => ({
       target: "example" as const,
       id: example.id,
-      text: englishIsTarget ? example.en : example.ja,
-      context: `${plainTerm(word.term)} — ${englishIsTarget ? example.ja : example.en}`,
+      text: readable(englishIsTarget ? example.en : example.ja),
+      context: `${plainTerm(word.term)} — ${readable(englishIsTarget ? example.ja : example.en)}`,
       audio: { female: url(example.audioFemaleKey), male: url(example.audioMaleKey) },
       recordedBy: by(example.audioFemaleKey, example.audioMaleKey),
     })),
