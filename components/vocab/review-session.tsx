@@ -216,8 +216,15 @@ const ReviewSessionQuestions = ({
       const { wordId } = question;
       if (question.kind === "type-form" && question.clozeExampleId) {
         const exampleId = question.clozeExampleId;
-        const answers = [...blankAnswers];
+        const answers = skip ? [] : [...blankAnswers];
         const result = gradeAnswer(spec, answers);
+        // One of the pattern's alternate answers: another go, boxes cleared.
+        if (result.retry) {
+          setRetry({ answer: result.retry.answer, reason: result.retry.reason, typed: answers.join(" ") });
+          setBlankAnswers([]);
+          return;
+        }
+        setRetry(null);
         setFeedback({
           selected: answers.join(" "),
           correct: result.correct,
@@ -271,6 +278,12 @@ const ReviewSessionQuestions = ({
           blankAnswers,
           true,
         );
+        if (result.retry) {
+          setRetry({ answer: result.correctAnswer, reason: result.retry, typed: blankAnswers.join(" ") });
+          setBlankAnswers([]);
+          return;
+        }
+        setRetry(null);
         setFeedback({
           selected: blankAnswers.join(" "),
           correct: result.correct,

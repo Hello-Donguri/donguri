@@ -367,7 +367,7 @@ export async function submitMarkedClozeAnswer(
   advancesStage: boolean,
 ): Promise<{
   correct: boolean;
-  retry: null;
+  retry: RetryReason | null;
   correctAnswer: string;
   correctAnswers: string[];
   blanksCorrect: boolean[];
@@ -380,13 +380,25 @@ export async function submitMarkedClozeAnswer(
       wordId: true,
       en: true,
       ja: true,
-      word: { select: { languageDeck: { select: { course: { select: { targetLanguage: true } } } } } },
+      word: {
+        select: {
+          alternateAnswers: { select: { value: true } },
+          languageDeck: { select: { course: { select: { targetLanguage: true } } } },
+        },
+      },
     },
   });
   if (example.wordId !== wordId) throw new Error("Example does not belong to the given word.");
 
   const target = example.word.languageDeck.course.targetLanguage === "en" ? example.en : example.ja;
-  const result = gradeAnswer(markedClozeSpec(target), typedAnswers);
+  const result = gradeAnswer(
+    markedClozeSpec(target, example.word.alternateAnswers.map((alt) => alt.value)),
+    typedAnswers,
+  );
+  // One of the pattern's alternate answers: nothing's recorded yet.
+  if (result.retry) {
+    return { ...(await retryResponse(user.id, result.retry)), correctAnswers: [], blanksCorrect: [] };
+  }
 
   const { xp } = await recordAnswer(user.id, wordId, result.correct, advancesStage);
   return {

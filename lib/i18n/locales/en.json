@@ -1827,6 +1827,7 @@
   "test_session.type_romanized_placeholder": "Type the romanization",
   "test_session.type_the_romanized_word": "Type the word in Jyutping or characters",
   "test_session.type_the_word": "Type the word",
+  "test_session.variant_miss": "is close, but we're looking for a different spelling.",
   "test_session.what_does_this_mean": "What does this mean?",
   "test_session.xp_earned": "earned this quiz",
   "test_session.you_typed": "You typed",

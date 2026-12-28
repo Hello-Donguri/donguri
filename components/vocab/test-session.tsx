@@ -261,8 +261,15 @@ export const TestSession = ({
     if (question.answerSpec) {
       const { wordId, formId, clozeExampleId } = question;
       if (clozeExampleId) {
-        const answers = [...blankAnswers];
+        const answers = skip ? [] : [...blankAnswers];
         const result = gradeAnswer(question.answerSpec, answers);
+        // One of the pattern's alternate answers: another go, boxes cleared.
+        if (result.retry) {
+          setRetry({ answer: result.retry.answer, reason: result.retry.reason, typed: answers.join(" ") });
+          setBlankAnswers([]);
+          return;
+        }
+        setRetry(null);
         setFeedback({
           selected: answers.join(" "),
           correct: result.correct,
@@ -292,6 +299,12 @@ export const TestSession = ({
           blankAnswers,
           false,
         );
+        if (result.retry) {
+          setRetry({ answer: result.correctAnswer, reason: result.retry, typed: blankAnswers.join(" ") });
+          setBlankAnswers([]);
+          return;
+        }
+        setRetry(null);
         setFeedback({
           selected: blankAnswers.join(" "),
           correct: result.correct,
@@ -654,6 +667,10 @@ export const TestSession = ({
         </div>
         {markedBlanks > 0 ? (
           // The boxes are in the sentence; this is just what Check submits.
+          <>
+          {retry && !feedback && (
+            <RetryNote retry={retry} onSkip={() => handleTypeFormSubmit(true)} skipping={pending} />
+          )}
           <form
             id={TYPED_ANSWER_FORM}
             onSubmit={(event) => {
@@ -661,6 +678,7 @@ export const TestSession = ({
               handleTypeFormSubmit();
             }}
           />
+          </>
         ) : question.kind === "type-form" ? (
           <>
             {retry && !feedback && (

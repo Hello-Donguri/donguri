@@ -1827,6 +1827,7 @@
   "test_session.type_romanized_placeholder": "ローマ字表記を入力",
   "test_session.type_the_romanized_word": "単語を粤拼（Jyutping）または漢字で入力",
   "test_session.type_the_word": "単語を入力",
+  "test_session.variant_miss": "惜しい！探しているのは別の書き方です。",
   "test_session.what_does_this_mean": "これはどういう意味？",
   "test_session.xp_earned": "今回のクイズで獲得",
   "test_session.you_typed": "あなたの入力",

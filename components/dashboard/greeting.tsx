@@ -9,16 +9,30 @@ import {
 } from "@/lib/course-greetings";
 import { Text } from "@/components/ui/text";
 
-// Hello, welcome, welcome back, or the time of day — at random.
-function pickGreeting(greetings: Record<GreetingKey, GreetingLine>): GreetingLine {
+// The greeting and motivation are picked "at random", but steadily: from
+// the learner's name and the current three-hour block of the day. The page
+// re-renders on the server whenever something on it changes (adding or
+// removing a deck, say), and a fresh random pick each time made the
+// greeting jump about; this way it stays put through a visit and still
+// varies over the day.
+function seedFor(name: string, salt: string): number {
+  const now = new Date();
+  const key = `${name}|${now.toDateString()}|${Math.floor(now.getHours() / 3)}|${salt}`;
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i++) hash = Math.imul(hash ^ key.charCodeAt(i), 16777619);
+  return hash >>> 0;
+}
+
+// Hello, welcome, welcome back, or the time of day.
+function pickGreeting(greetings: Record<GreetingKey, GreetingLine>, name: string): GreetingLine {
   const hour = new Date().getHours();
   const timeOfDay: GreetingKey = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
   const options: GreetingKey[] = ["hello", "welcome", "welcome_back", timeOfDay];
-  return greetings[options[Math.floor(Math.random() * options.length)]];
+  return greetings[options[seedFor(name, "greeting") % options.length]];
 }
 
-function pickMotivation(motivations: string[]): string {
-  return motivations[Math.floor(Math.random() * motivations.length)];
+function pickMotivation(motivations: string[], name: string): string {
+  return motivations[seedFor(name, "motivation") % motivations.length];
 }
 
 // Scale the greeting to its column rather than the viewport, so it never runs
@@ -30,10 +44,9 @@ function greetingFontSize(text: string) {
   return `clamp(1.5rem, ${(72 / width).toFixed(2)}cqi, 4rem)`;
 }
 
-// A Server Component, so the random picks happen once, on the server, and the
-// HTML arrives already decided — picking in a Client Component ran them again
-// during hydration and mismatched. `connection()` defers to request time, as
-// Cache Components requires before `Math.random()` / `new Date()`. The time of
+// A Server Component, so the picks happen on the server and the HTML
+// arrives already decided. `connection()` defers to request time, as Cache
+// Components requires before `new Date()`. The time of
 // day is the server's clock, not the learner's.
 // The greeting is in the language being learnt, with its romanization (e.g.
 // Jyutping) underneath where there is one; the motivation line is in the
@@ -60,8 +73,8 @@ export const Greeting = async ({
 }) => {
   await connection();
 
-  const line = pickGreeting(greetings);
-  const motivation = subtitle ?? pickMotivation(motivations);
+  const line = pickGreeting(greetings, firstName);
+  const motivation = subtitle ?? pickMotivation(motivations, firstName);
   const greeting = line.text.replaceAll("{name}", firstName);
   const romanization = line.romanization?.replaceAll("{name}", firstName) ?? null;
 

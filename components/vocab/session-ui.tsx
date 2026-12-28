@@ -285,7 +285,7 @@ export function isHalfXpRetry(retry: PendingRetry | null): retry is PendingRetry
 // A retry that doesn't give the answer away — another word or another
 // form is wanted — so it can be tried again and again, or skipped.
 function isOpenRetry(retry: PendingRetry) {
-  return retry.reason === "synonym" || retry.reason === "form";
+  return retry.reason === "synonym" || retry.reason === "form" || retry.reason === "variant";
 }
 
 // What the learner typed, word by word (Jyutping syllable by syllable),
@@ -358,6 +358,11 @@ export const RetryNote = ({
         <Text variant="body" tone="inherit" className="mt-1 font-semibold">
           <strong className="text-lg">{retry.answer}</strong>{" "}
           {t("test_session.form_miss", "is close, but we're looking for another form.")}
+        </Text>
+      ) : retry.reason === "variant" ? (
+        <Text variant="body" tone="inherit" className="mt-1 font-semibold">
+          <strong className="text-lg">{retry.answer}</strong>{" "}
+          {t("test_session.variant_miss", "is close, but we're looking for a different spelling.")}
         </Text>
       ) : retry.reason === "tone" ? (
         <Text variant="body" tone="inherit" className="mt-1 font-semibold">

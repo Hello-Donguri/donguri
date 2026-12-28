@@ -248,10 +248,14 @@ function jyutpingSpellingMiss(typed: string, stored: string, leniency: AnswerLen
 // nothing recorded and no XP lost. "form" is the same for another form of
 // the word ("going" when it's "went" — see otherFormFor). Those two can be
 // tried as often as needed, and the full XP is earned on getting it.
+// "variant" is the same for a grammar blank typed as one of the pattern's
+// alternate answers that's another way of writing it ("when's" for "When
+// is"); an alternate that's a different word ("as" for "because") is a
+// "synonym".
 //
 // An empty answer is the learner pressing Skip (Check needs something
 // typed): it's simply marked wrong, with no retry of any kind.
-export type RetryReason = "tone" | "spelling" | "synonym" | "form";
+export type RetryReason = "tone" | "spelling" | "synonym" | "form" | "variant";
 export const RETRY_XP = 0.5;
 
 // Whether a wrong typed answer gets a second go, and why. Latin-script
@@ -349,7 +353,13 @@ export type AnswerSpec =
       retryAgainst: string;
       targetLanguage: string;
     }
-  | { mode: "blanks"; answers: string[] }
+  | {
+      mode: "blanks";
+      answers: string[];
+      // The pattern's alternate answers: a box (or all of them together)
+      // typed as one is a "variant" retry rather than wrong.
+      alternates?: string[];
+    }
   | { mode: "choice"; accepted: string[]; correctAnswer: string };
 
 export type GradeResult = {
@@ -375,14 +385,39 @@ const retried = (retry: { reason: RetryReason; answer: string }): GradeResult =>
 // Grades `typed` (each box's text, for "blanks") against the spec. An empty
 // answer is the learner skipping: wrong, with no retry. `isRetry` is a
 // second go after a near miss, which never gets another.
+const APOSTROPHE = /['’‘＇]/;
+
 export function gradeAnswer(spec: AnswerSpec, typed: string | string[], isRetry = false): GradeResult {
   if (spec.mode === "blanks") {
     const boxes = Array.isArray(typed) ? typed : [typed];
     const blanksCorrect = spec.answers.map(
       (answer, index) => normaliseAnswer(boxes[index] ?? "") === normaliseAnswer(answer),
     );
+    const correct = blanksCorrect.length > 0 && blanksCorrect.every(Boolean);
+    // An alternate answer — typed across the boxes, or in one wrong box —
+    // gets another go. Not for a skip (every box empty).
+    const typedBoxes = boxes.map((box) => box.trim()).filter(Boolean);
+    if (!correct && typedBoxes.length > 0 && spec.alternates?.length) {
+      const alternates = spec.alternates.map(normaliseAnswer);
+      // Each candidate with the answer it stands in for: all the boxes
+      // together, or one wrong box on its own.
+      const candidates: [string, string][] = [
+        [typedBoxes.join(" "), spec.answers.join(" ")],
+        ...spec.answers.flatMap((answer, index): [string, string][] =>
+          blanksCorrect[index] ? [] : [[(boxes[index] ?? "").trim(), answer]],
+        ),
+      ];
+      const match = candidates.find(([candidate]) => candidate && alternates.includes(normaliseAnswer(candidate)));
+      if (match) {
+        // An apostrophe on either side ("when's" for "When is", "isn't",
+        // ’ for ') makes it another way of writing the same thing; anything
+        // else ("as" for "because") is another word.
+        const reason = APOSTROPHE.test(match[0]) || APOSTROPHE.test(match[1]) ? "variant" : "synonym";
+        return retried({ reason, answer: match[0] });
+      }
+    }
     return {
-      correct: blanksCorrect.length > 0 && blanksCorrect.every(Boolean),
+      correct,
       retry: null,
       correctAnswer: spec.answers.join(" … "),
       correctAnswers: spec.answers,
@@ -524,8 +559,8 @@ export function formClozeSpec(word: SpecWord, formId: string, useUs: boolean): A
 
 // A grammar example's "&&&" blanks, from its sentence in the language
 // being learnt.
-export function markedClozeSpec(target: string): AnswerSpec {
-  return { mode: "blanks", answers: inputAnswers(target) };
+export function markedClozeSpec(target: string, alternates: string[] = []): AnswerSpec {
+  return { mode: "blanks", answers: inputAnswers(target), alternates };
 }
 
 // A multiple-choice question: the term's options are in the learner's

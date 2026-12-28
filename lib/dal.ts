@@ -3106,7 +3106,10 @@ function reviewAnswerSpec(
       if (question.kind === "type-form" && question.clozeExampleId) {
         const example = word.examples.find((entry) => entry.id === question.clozeExampleId);
         if (!example) return null;
-        return markedClozeSpec(word.targetLanguage === "en" ? example.en : example.ja);
+        return markedClozeSpec(
+          word.targetLanguage === "en" ? example.en : example.ja,
+          word.alternateAnswers.map((alt) => alt.value),
+        );
       }
       return question.formId === null ? termClozeSpec(word, useUs) : formClozeSpec(word, question.formId, useUs);
     }
