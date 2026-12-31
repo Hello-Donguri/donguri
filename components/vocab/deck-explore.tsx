@@ -11,19 +11,15 @@ import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { HUES, hueVars } from "@/components/ui/hue";
+import { DECK_BANDS, inBand, type DeckBand } from "@/components/vocab/deck-bands";
 
 // The deck library's Explore tab: pick a difficulty — beginner,
 // intermediate or advanced — see its core decks (the main ones for it),
 // then the extra decks to explore more. A search looks across them all.
 
-// The decks' levels (1–9, TOEIC 100–900 on English courses) in three
-// bands, each with its hue and how many bars its difficulty meter fills.
-const BANDS = [
-  { key: "beginner", min: 1, max: 3, hue: HUES.jadeGreen, bars: 1 },
-  { key: "intermediate", min: 4, max: 6, hue: HUES.goldenOchre, bars: 2 },
-  { key: "advanced", min: 7, max: 9, hue: HUES.raspberry, bars: 3 },
-] as const;
-type Band = (typeof BANDS)[number];
+// The three difficulty bands (see DECK_BANDS), shared with the home page.
+const BANDS = DECK_BANDS;
+type Band = DeckBand;
 
 // A deck is listed under each band its levels reach. NO_LEVEL is for decks
 // not sorted into a level yet: they have no chip (only a search finds
@@ -41,8 +37,7 @@ function tileTint(deck: LanguageDeckSummary): string | undefined {
 
 function inLevel(deck: LanguageDeckSummary, level: LevelKey): boolean {
   if (level === NO_LEVEL) return deck.levels.length === 0;
-  const band = BANDS.find((entry) => entry.key === level)!;
-  return deck.levels.some((n) => n >= band.min && n <= band.max);
+  return inBand(deck.levels, BANDS.find((entry) => entry.key === level)!);
 }
 
 // The band a deck's card takes its hue and difficulty bars from: the one

@@ -6,29 +6,83 @@ import {
   ChartNoAxesColumnIncreasing,
   Clock,
   HandHeart,
-  Lightbulb,
+  Library,
   MessageCircle,
   MessagesSquare,
   PencilLine,
   Repeat,
-  Trophy,
   type LucideIcon,
 } from "lucide-react";
 import { StartFreeButton } from "@/components/landing/start-free-button";
 import { StickyStart } from "@/components/landing/sticky-start";
 import { FallingLeaf } from "@/components/landing/falling-leaf";
-import { LEVEL_STYLE } from "@/components/vocab/level-style";
-import type { StageLevel } from "@/lib/srs";
 import { cn } from "@/lib/utils";
 import type { TFunction } from "@/lib/i18n/translate";
-import PeekabooAcorn from "../icons/PeekabooAcorn";
 import IdleAcorn from "../icons/IdleAcorn";
 import { HUES, hueVars } from "@/components/ui/hue";
 import DuckOnThePhone from "@/components/icons/DuckOnPhone";
 import { Text } from "@/components/ui/text";
+import { HeroHills, HeroScene } from "@/components/landing/hero-scene";
+import { getHeroLessonWord } from "@/lib/dal";
 
-// The headline with one word picked out — "Grows" — on a slightly tilted
-// acorn-coloured patch, like a sticker pressed on. The word comes from its
+// The band the home page opens with, in the golden sticker hue, from under
+// the header (which shares its colour, see app/page.tsx) down to rolling
+// hills: the pitch and the button on the left, and Donguri and friends round
+// a lesson signboard on the right, standing on the hills. Stacked on narrower
+// screens, the scene under the pitch.
+export const HERO_BAND = "bg-(--sticker-line-strong)";
+
+export async function HeroBand({ t }: { t: TFunction }) {
+  const lesson = await getHeroLessonWord();
+  const start = t("home.hero.cta_start", "Start learning free");
+  return (
+    // `isolate`, so the scene's sun can sit behind the hills (see HeroScene),
+    // and the hills come first so the characters stand in front of them.
+    <section className={cn("relative isolate overflow-hidden px-4 sm:px-6", HERO_BAND)} style={hueVars(HUES.goldenOchre)}>
+      <FallingLeaf className="top-0" />
+      <HeroHills className="h-16 sm:h-24 lg:h-28" />
+      <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-end gap-6 pt-6 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-8">
+        <div className="flex flex-col items-center self-center text-center lg:items-start lg:pb-28 lg:text-left">
+          <Text
+            variant="display"
+            as="h1"
+            className="text-[2.4rem] leading-[1.1] text-balance sm:text-6xl xl:text-7xl"
+          >
+            <Headline
+              text={t("home.hero.headline", "Reach your TOEIC goal, one small lesson at a time")}
+              highlight={t("home.hero.headline_highlight", "TOEIC goal,")}
+            />
+          </Text>
+
+          <Text variant="lead" className="mt-4 max-w-md text-pretty text-sumi sm:mt-6 sm:text-xl">
+            {t(
+              "home.hero.subtext",
+              "Learn English vocabulary and grammar at your own pace, from beginner to TOEIC 900.",
+            )}
+          </Text>
+
+          <div className="mt-6 flex w-full flex-col items-center justify-center gap-3 sm:mt-8 sm:flex-row lg:justify-start">
+            <div className="w-full max-w-xs">
+              <StickyStart bar={<StartFreeButton label={start} fullWidth className="h-12" />}>
+                <StartFreeButton label={start} fullWidth />
+              </StickyStart>
+            </div>
+            <Text variant="small" className="font-semibold text-sumi">
+              {t("home.hero.point_no_signup", "No sign-up needed")}
+            </Text>
+          </div>
+        </div>
+
+        <div className="mt-10 w-full max-w-md justify-self-center pb-7 lg:mt-0 sm:pb-11 lg:max-w-none lg:pb-12">
+          <HeroScene lesson={lesson} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// The headline with a phrase picked out — "TOEIC goal," — on a slightly
+// tilted white sticker pressed onto the band. The word comes from its
 // own translation, so each language picks its own; if it isn't in the
 // headline, the headline shows plain.
 function Headline({ text, highlight }: { text: string; highlight: string }) {
@@ -37,7 +91,7 @@ function Headline({ text, highlight }: { text: string; highlight: string }) {
   return (
     <>
       {text.slice(0, index)}
-      <span className="inline-block -rotate-2 whitespace-nowrap rounded-2xl bg-acorn-soft px-3 pb-1">
+      <span className="inline-block -rotate-2 whitespace-nowrap rounded-2xl border-2 border-(--sticker-ink) bg-raised px-3 pb-1 shadow-[3px_4px_0_0_var(--sticker-ink)]">
         {highlight}
       </span>
       {text.slice(index + highlight.length)}
@@ -64,100 +118,83 @@ type Area = {
   sticker: string;
 };
 
-// `level` borrows a word-garden stage's green tile (see LEVEL_STYLE), so the
-// chips match the garden tiles learners see inside the app; `sticker` is
-// the hue of the icon's comic-style box (see the `sticker` utility in
-// globals.css), a different one per feature so each reads apart.
+// One selling point: a sticker icon in its own hue, a short title and a
+// line under it.
 type Feature = {
+  key: string;
   icon: LucideIcon;
   sticker: string;
-  level: StageLevel;
   title: string;
+  body: string;
+  // Two cells wide below xl, so the five points fill the rows evenly.
+  wide?: boolean;
 };
 
-// One feature as a small, soft card in the 2-column grid under the hero's
-// iPad, so they say what's inside without pulling the eye from the button.
-// Each fills its grid cell, so the cards in a row match in height. The
-// icon's box is floated into the top-left corner, so the text wraps round
-// it like a drop cap: beside it for the first lines, full width below.
-function FeatureChip({ feature }: { feature: Feature }) {
+// A point as a small sticker card, in the routine cards' style below: a
+// tinted wash, a rim and hard offset shadow in its hue, the icon in a
+// tilted comic-style box with the title beside it, then its line. Each fills its grid
+// cell, so the cards in a row match in height.
+function FeatureCard({ feature }: { feature: Feature }) {
   const Icon = feature.icon;
   return (
-    <span
-      className={cn(
-        "block h-full w-full rounded-2xl border px-3 py-2.5 text-sm font-semibold text-sumi",
-        // Wide desktops: six squares in a row — the sticker on top, the
-        // words centred under it.
-        "xl:flex xl:aspect-square xl:flex-col xl:items-center xl:justify-center xl:px-4 xl:text-center xl:text-balance",
-        LEVEL_STYLE.seed.tile,
-      )}
+    <div
+      className="group flex h-full flex-col rounded-3xl border-2 border-(--sticker-line) bg-(--sticker-wash) p-3.5 shadow-[3px_4px_0_0_var(--sticker-line)] transition hover:-translate-y-0.5 sm:p-5"
+      style={hueVars(feature.sticker)}
     >
-      <span
-        className="sticker float-left mt-0.5 mr-2.5 mb-1 flex h-8 w-8 -rotate-6 items-center justify-center rounded-xl xl:float-none xl:m-0 xl:mb-3 xl:h-12 xl:w-12 xl:rounded-2xl [&_svg]:xl:h-6 [&_svg]:xl:w-6"
-        style={hueVars(feature.sticker)}
-      >
-        <Icon aria-hidden className="h-4 w-4" strokeWidth={2.25} />
-      </span>
-      {feature.title}
-    </span>
+      {/* Phones: a smaller icon and title, so a long word ("conversations")
+          still fits beside it in a half-width card. */}
+      <div className="flex items-center gap-2 sm:gap-3">
+        <span className="sticker flex h-8 w-8 shrink-0 -rotate-6 items-center justify-center rounded-xl transition-transform group-hover:rotate-0 sm:h-10 sm:w-10">
+          <Icon aria-hidden className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={2.25} />
+        </span>
+        <span className="min-w-0 font-nunito text-sm leading-tight font-black text-balance text-(--sticker-ink) sm:text-lg dark:text-(--sticker)">
+          {feature.title}
+        </span>
+      </div>
+      <Text variant="small" className="mt-2.5 leading-snug text-pretty">
+        {feature.body}
+      </Text>
+    </div>
   );
 }
 
 export function Hero({ t }: { t: TFunction }) {
   const features: Feature[] = [
     {
+      key: "library",
+      icon: Library,
+      sticker: HUES.jadeGreen,
+      wide: true,
+      title: t("home.hero.feature_library_title", "Thousands of words"),
+      body: t("home.hero.feature_library_body", "Plus grammar points and lessons, from beginner to TOEIC 900."),
+    },
+    {
+      key: "reviews",
       icon: Repeat,
       sticker: HUES.raspberry,
-      level: "sapling",
-      title: t(
-        "home.hero.spaced_repetition",
-        "Spaced repetition vocabulary and grammar English learning",
-      ),
+      title: t("home.hero.feature_reviews_title", "Reviews that stick"),
+      body: t("home.hero.feature_reviews_body", "Spaced repetition brings each word back just before you'd forget it."),
     },
     {
+      key: "people",
       icon: HandHeart,
       sticker: HUES.tangerine,
-      level: "oak",
-      title: t(
-        "home.hero.no_ai",
-        "Every lesson written and recorded by real people, not AI",
-      ),
+      title: t("home.hero.feature_people_title", "Made by real people"),
+      body: t("home.hero.feature_people_body", "Every lesson written and recorded by people. No AI."),
     },
     {
+      key: "level",
       icon: ChartNoAxesColumnIncreasing,
       sticker: HUES.oceanBlue,
-      level: "sapling",
-      title: t(
-        "home.hero.your_level",
-        "Start at your level, visualise your progress referenced to TOEIC and CEFR system",
-      ),
+      title: t("home.hero.feature_level_title", "Start at your level"),
+      body: t("home.hero.feature_level_body", "Track your progress against TOEIC and CEFR."),
     },
     {
+      key: "chat",
       icon: MessagesSquare,
       sticker: HUES.lavender,
-      level: "oak",
-      title: t(
-        "home.hero.real_conversations",
-        "Reinforce your learning through real conversations",
-      ),
-    },
-    {
-      icon: Trophy,
-      sticker: HUES.goldenOchre,
-      level: "sapling",
-      title: t(
-        "home.hero.level_up",
-        "Level up your character, compare progress and see how you rank in the world",
-      ),
-    },
-    {
-      icon: Lightbulb,
-      sticker: HUES.jadeGreen,
-      level: "oak",
-      title: t(
-        "home.hero.small_lessons",
-        "Small lessons using clear explanations to learn at your pace",
-      ),
+      title: t("home.hero.feature_chat_title", "Real conversations"),
+      body: t("home.hero.feature_chat_body", "Practise what you learn in a quick daily chat."),
     },
   ];
 
@@ -240,104 +277,19 @@ export function Hero({ t }: { t: TFunction }) {
   ];
 
   return (
-    <section className="relative mx-auto max-w-7xl overflow-hidden px-4 pt-6 pb-16 sm:px-6 sm:pt-14 sm:pb-20">
-      {/* Two columns on wide screens: the pitch on the left, Donguri at the
-          iPad on the right. Stacked, centred, on narrower ones. */}
-      {/* The leaf falls through this part only — behind the headline and
-          iPad — and has faded away before the panel below. */}
-      <div className="relative">
-        {/* First, so it's underneath: the content sits above it. */}
-        <FallingLeaf />
-        <div className="relative z-10 mx-auto grid max-w-6xl grid-cols-1 items-center gap-6 sm:gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-10">
-          <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
-            <Text
-              variant="display"
-              as="h1"
-              className="text-[2.5rem] leading-[1.05] text-balance sm:text-6xl xl:text-7xl"
-            >
-              <Headline
-                text={t("home.hero.headline", "English That Grows With You")}
-                highlight={t("home.hero.headline_highlight", "Grows")}
-              />
-            </Text>
-
-            <Text
-              variant="lead"
-              className="mt-4 max-w-md sm:mt-7 text-pretty sm:text-xl"
-            >
-              {t(
-                "home.hero.subtext",
-                "Learn English vocabulary and grammar at your own pace with a targeted curriculum covering TOEIC levels 0 to 900.",
-              )}
-            </Text>
-
-            {/* The one thing to do here: start, as a guest — with the
-              reassurance in the button itself. As wide as the text above. */}
-            <div className="mt-6 w-full sm:mt-9 max-w-md">
-              <StickyStart
-                bar={
-                  <StartFreeButton
-                    label={t("home.hero.cta_start", "Start learning free")}
-                    fullWidth
-                    className="h-12"
-                  />
-                }
-              >
-                <StartFreeButton
-                  label={t("home.hero.cta_start", "Start learning free")}
-                  note={t(
-                    "home.hero.point_no_signup",
-                    "No sign-up needed to start",
-                  )}
-                  fullWidth
-                  className="h-auto min-h-14 py-2 sm:min-h-16 sm:py-2.5 px-10 text-lg shadow-lg shadow-ai/25 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-ai/30"
-                />
-              </StickyStart>
-            </div>
-          </div>
-
-          {/* Donguri at the iPad, with one sticker slapped on its corner —
-            free to start, like the button — and the features as quiet
-            cards in a 2-column grid under it. On wide screens this wrapper
-            steps aside (`contents`): the iPad takes the right column and
-            "Why learn with Donguri?" gets a full-width row of its own
-            under both, three cards across. */}
-          <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-6 lg:contents">
-            <div className="relative w-full">
-              <Image
-                src="/images/hero2.webp"
-                alt=""
-                width={1485}
-                height={937}
-                priority
-                className="h-auto w-full"
-              />
-              <span
-                aria-hidden
-                className="absolute -bottom-7 right-2 flex h-24 w-24 rotate-12 lg:top-[20%] lg:-right-14 flex-col items-center justify-center rounded-full border-4 border-raised bg-kin text-center font-nunito leading-none text-ink-on-light shadow-lg sm:-top-4 sm:right-4 sm:h-28 sm:w-28"
-              >
-                <span className="px-2 text-[11px] font-bold sm:text-xs">
-                  {t("home.hero.sticker_top", "Get started")}
-                </span>
-                <span className="mt-1 text-xl font-black sm:text-2xl">
-                  {t("home.hero.sticker_main", "for free")}
-                </span>
-              </span>
-            </div>
-            <Text variant="display" className="mt-3 text-balance text-center lg:col-span-2 lg:mt-10">
-              {t("home.hero.why_donguri", "Why Learn with Donguri?")}
-            </Text>
-            <ul className="grid w-full grid-cols-2 gap-2 lg:col-span-2 lg:-mt-4 lg:grid-cols-3 lg:gap-3 xl:grid-cols-6">
-              {features.map((feature) => (
-                <li key={feature.title}>
-                  <FeatureChip feature={feature} />
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+    <section className="relative mx-auto max-w-7xl overflow-hidden px-4 pt-10 pb-16 sm:px-6 sm:pt-14 sm:pb-20">
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-6">
+        <Text variant="display" className="text-balance text-center">
+          {t("home.hero.why_donguri", "Grow your English, one word at a time")}
+        </Text>
+        <ul className="grid w-full grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4 xl:grid-cols-5">
+          {features.map((feature) => (
+            <li key={feature.key} className={cn(feature.wide && "col-span-2 xl:col-span-1")}>
+              <FeatureCard feature={feature} />
+            </li>
+          ))}
+        </ul>
       </div>
-
       {/* The mascots stand behind the panel, so only their top halves peek
           over its edge. */}
       <div className="relative mx-auto mt-32 max-w-6xl lg:mt-40">

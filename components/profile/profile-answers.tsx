@@ -6,18 +6,20 @@ import {
   Clock,
   Heart,
   Languages,
+  MapPin,
   SpellCheck,
   TrendingUp,
   type LucideIcon,
 } from "lucide-react";
 import type { Choice } from "@/components/auth/choice-field";
 import { useOnboardingChoices } from "@/components/settings/onboarding-choices";
-import { useTranslations } from "@/components/i18n/locale-provider";
+import { useLocale, useTranslations } from "@/components/i18n/locale-provider";
 import { HUES } from "@/components/ui/hue";
 import { StickerCard } from "@/components/ui/sticker-card";
 import {
   setLearningReasons,
   setNativeLanguage,
+  setPrefecture,
   setSpellingPreference,
   setStudyTimes,
   setToeicLevel,
@@ -25,10 +27,13 @@ import {
 import type {
   LearningReason,
   NativeLanguage,
+  Prefecture,
   SpellingPreference,
   StudyTime,
   ToeicLevel,
 } from "@/lib/options";
+import { PREFECTURES } from "@/lib/options";
+import { prefectureName } from "@/lib/prefectures";
 import { cn } from "@/lib/utils";
 
 // One question from sign-up as a sticker card in its own hue: the
@@ -194,12 +199,14 @@ export function ProfileAnswers({
   times,
   language,
   spelling,
+  prefecture,
 }: {
   reasons: LearningReason[];
   level: ToeicLevel | null;
   times: StudyTime[];
   language: NativeLanguage | null;
   spelling: SpellingPreference | null;
+  prefecture: Prefecture | null;
 }) {
   const t = useTranslations();
   const choices = useOnboardingChoices();
@@ -253,6 +260,7 @@ export function ProfileAnswers({
       />
       <NativeLanguageAnswer initial={language} />
       <SpellingAnswer initial={spelling} />
+      <PrefectureAnswer initial={prefecture} className="md:col-span-2" />
     </div>
   );
 }
@@ -310,5 +318,79 @@ export function SpellingAnswer({
       columns={2}
       save={([next]) => setSpellingPreference(next)}
     />
+  );
+}
+
+// Where they live — 48 choices, so a dropdown rather than chips, saved as
+// soon as one's picked.
+export function PrefectureAnswer({
+  initial,
+  className,
+}: {
+  initial: Prefecture | null;
+  className?: string;
+}) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const [value, setValue] = useState<Prefecture | "">(initial ?? "");
+  const [pending, startTransition] = useTransition();
+  const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
+
+  const pick = (next: Prefecture) => {
+    const previous = value;
+    setValue(next);
+    setStatus("idle");
+    startTransition(async () => {
+      try {
+        await setPrefecture(next);
+        setStatus("saved");
+      } catch {
+        setValue(previous);
+        setStatus("error");
+      }
+    });
+  };
+
+  return (
+    <StickerCard
+      hue={HUES.goldenOchre}
+      icon={MapPin}
+      title={t("profile_page.prefecture_title", "Where you live")}
+      description={t("profile_page.prefecture_description", "The prefecture you live in.")}
+      className={className}
+      aside={
+        <span aria-live="polite">
+          {pending ? (
+            <span className="text-xs font-semibold text-sumi-soft">{t("profile_page.saving", "Saving…")}</span>
+          ) : status === "saved" ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-(--sticker-wash) px-2 py-0.5 text-xs font-bold text-(--sticker-ink) dark:text-(--sticker)">
+              <Check aria-hidden className="h-3 w-3" strokeWidth={3} />
+              {t("profile_page.saved", "Saved")}
+            </span>
+          ) : status === "error" ? (
+            <span className="text-xs font-semibold text-shu">
+              {t("profile_page.save_failed", "Couldn't save. Try again.")}
+            </span>
+          ) : null}
+        </span>
+      }
+    >
+      <select
+        aria-label={t("profile_page.prefecture_title", "Where you live")}
+        value={value}
+        disabled={pending}
+        onChange={(event) => pick(event.target.value as Prefecture)}
+        className="w-full max-w-sm cursor-pointer rounded-2xl border-2 border-(--sticker-line) bg-raised px-3 py-2 font-nunito text-sm font-extrabold text-sumi outline-none transition focus-visible:border-(--sticker) disabled:cursor-wait"
+      >
+        <option value="" disabled>
+          {t("prefecture.placeholder", "Choose your prefecture")}
+        </option>
+        {PREFECTURES.map((prefecture) => (
+          <option key={prefecture} value={prefecture}>
+            {prefectureName(prefecture, locale)}
+          </option>
+        ))}
+      </select>
+    </StickerCard>
   );
 }

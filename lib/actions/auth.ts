@@ -104,6 +104,7 @@ export async function signup(
     learningReasons: formData.getAll("learningReasons"),
     toeicLevel: formData.get("toeicLevel"),
     studyTimes: formData.getAll("studyTimes"),
+    prefecture: formData.get("prefecture"),
     email: formData.get("email"),
     password: formData.get("password"),
   });
@@ -123,6 +124,7 @@ export async function signup(
     learningReasons,
     toeicLevel,
     studyTimes,
+    prefecture,
     email,
     password,
   } = validatedFields.data;
@@ -190,6 +192,7 @@ export async function signup(
         toeicLevel,
         studyTimes,
         studyTime: studyTimes[0],
+        prefecture,
       },
       create: {
         id: data.user.id,
@@ -205,6 +208,7 @@ export async function signup(
         toeicLevel,
         studyTimes,
         studyTime: studyTimes[0],
+        prefecture,
         role: "user",
       },
     });
@@ -364,6 +368,7 @@ export async function completeOnboarding(
     learningReasons: formData.getAll("learningReasons"),
     toeicLevel: formData.get("toeicLevel"),
     studyTimes: formData.getAll("studyTimes"),
+    prefecture: formData.get("prefecture"),
   });
 
   if (!validatedFields.success) {
@@ -379,6 +384,7 @@ export async function completeOnboarding(
     learningReasons,
     toeicLevel,
     studyTimes,
+    prefecture,
   } = validatedFields.data;
   const fullName = `${firstName} ${lastName}`;
 
@@ -401,6 +407,7 @@ export async function completeOnboarding(
         toeicLevel,
         studyTimes,
         studyTime: studyTimes[0],
+        prefecture,
       },
       create: {
         id: user.id,
@@ -416,6 +423,7 @@ export async function completeOnboarding(
         toeicLevel,
         studyTimes,
         studyTime: studyTimes[0],
+        prefecture,
         role: "user",
       },
     });

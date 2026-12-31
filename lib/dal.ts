@@ -38,6 +38,7 @@ import type {
   ReviewQueueSummary,
   LinkedWordStatus,
   RevealWord,
+  WordAudio,
   UserRole,
   WordCategoryOption,
   WordType,
@@ -48,6 +49,8 @@ import {
   SPELLING_PREFERENCES,
   TOEIC_LEVELS,
   STUDY_TIMES,
+  PREFECTURES,
+  type Prefecture,
   TOEIC_LEVEL_DECK_LEVEL,
   WORD_TYPES,
   parseCourseLevel,
@@ -183,6 +186,7 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
       learningReasons: true,
       toeicLevel: true,
       studyTimes: true,
+      prefecture: true,
       tourSeenAt: true,
       emailOvertaken: true,
       emailFollowed: true,
@@ -227,6 +231,7 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
     ).filter(isLearningReason),
     toeic_level: isToeicLevel(profile.toeicLevel) ? profile.toeicLevel : null,
     study_times: profile.studyTimes.filter(isStudyTime),
+    prefecture: isPrefecture(profile.prefecture) ? profile.prefecture : null,
     tour_seen: profile.tourSeenAt !== null,
     email_overtaken: profile.emailOvertaken,
     email_followed: profile.emailFollowed,
@@ -272,6 +277,10 @@ function isToeicLevel(value: string | null): value is ToeicLevel {
 
 function isStudyTime(value: string): value is StudyTime {
   return (STUDY_TIMES as readonly string[]).includes(value);
+}
+
+function isPrefecture(value: string | null): value is Prefecture {
+  return value !== null && (PREFECTURES as readonly string[]).includes(value);
 }
 
 function isNativeLanguage(value: string | null): value is NativeLanguage {
@@ -2156,6 +2165,26 @@ export const getLeaderboards = cache(
   },
 );
 
+// One prefecture's top 10 by XP earned this week (see PREFECTURES), ranked
+// like the global board — admins only while it's being tried out. Filled
+// by total XP when fewer than 10 earned any this week, so it's never empty
+// while the prefecture has learners.
+export async function getPrefectureLeaderboard(prefecture: Prefecture): Promise<LeaderboardEntry[]> {
+  const admin = await requireAdminProfile();
+
+  const profiles = await prisma.profile.findMany({
+    where: { prefecture, isGuest: false },
+    select: LEADERBOARD_PROFILE_SELECT,
+  });
+  const weeklyXp = await getWeeklyXpByUser(profiles.map((profile) => profile.id));
+  const top = profiles
+    .map((profile) => toLeaderboardEntry(profile, weeklyXp.get(profile.id) ?? 0, admin.id))
+    .sort(byWeeklyXp)
+    .slice(0, 10);
+  const outfits = await getOutfits(top.map((entry) => entry.id));
+  return top.map((entry) => ({ ...entry, outfit: outfits.get(entry.id) ?? [] }));
+}
+
 // A learner's profile page (app/user/[username]): only public
 // stats — username, never their real name. Null when there's no such user,
 // or they've hidden their profile from everyone but themselves.
@@ -3623,4 +3652,112 @@ function shuffle<T>(items: T[]): T[] {
     [result[i], result[j]] = [result[j], result[i]];
   }
   return result;
+}
+
+// The word on the home page hero's lesson signboard (see HeroScene): one
+// with both voices recorded, word and example, so "Listen" plays a real
+// person. Picked by id; null if it's gone or loses its recordings, and the
+// board falls back to a word without them.
+const HERO_LESSON_WORD_ID = "23c43fa3-1cb5-4fca-a3df-bea40806c06c"; // "person", Stage 1
+
+export type HeroLessonWord = {
+  term: string;
+  translation: string;
+  wordType: WordType | null;
+  deckTitle: string;
+  image: string;
+  audio: WordAudio;
+  example: { en: string; ja: string; enHighlight: string | null; jaHighlight: string | null; audio: WordAudio | null } | null;
+};
+
+export async function getHeroLessonWord(): Promise<HeroLessonWord | null> {
+  "use cache";
+  cacheLife("hours");
+
+  const word = await prisma.word.findUnique({
+    where: { id: HERO_LESSON_WORD_ID },
+    select: {
+      term: true,
+      translation: true,
+      wordType: true,
+      imageKey: true,
+      audioFemaleKey: true,
+      audioMaleKey: true,
+      active: true,
+      languageDeck: { select: { title: true } },
+      examples: {
+        orderBy: { position: "asc" },
+        take: 1,
+        select: { en: true, ja: true, enHighlight: true, jaHighlight: true, audioFemaleKey: true, audioMaleKey: true },
+      },
+    },
+  });
+  const audio = word && wordAudio(word);
+  if (!word || !word.active || !audio) return null;
+
+  const [example] = word.examples;
+  return {
+    term: word.term,
+    translation: word.translation,
+    wordType: word.wordType as WordType | null,
+    deckTitle: word.languageDeck.title,
+    image: wordImagePath(word),
+    audio,
+    example: example
+      ? {
+          en: example.en,
+          ja: example.ja,
+          enHighlight: example.enHighlight,
+          jaHighlight: example.jaHighlight,
+          audio: wordAudio(example),
+        }
+      : null,
+  };
+}
+
+// The course's vocabulary decks for the home page's decks section (see
+// Decks): the core, released ones the deck library lists by level, with
+// their tags, cover and word count. Cached, so a visit costs no query.
+export type ShowcaseDeckRow = {
+  id: string;
+  title: string;
+  tags: string[];
+  levels: number[];
+  words: number;
+  cover: string | null;
+};
+
+export async function getShowcaseDecks(courseSlug: string): Promise<ShowcaseDeckRow[]> {
+  "use cache";
+  cacheLife("hours");
+
+  const decks = await prisma.languageDeck.findMany({
+    where: {
+      course: { slug: courseSlug },
+      active: true,
+      isStarter: false,
+      tier: "core",
+      ...RELEASED_DECK,
+      words: { some: { active: true, path: "vocab" } },
+    },
+    orderBy: { position: "asc" },
+    select: {
+      id: true,
+      title: true,
+      tags: true,
+      levels: true,
+      coverImageKey: true,
+      _count: { select: { words: { where: { active: true } } } },
+    },
+  });
+  return decks
+    .filter((deck) => deck.levels.length > 0)
+    .map((deck) => ({
+      id: deck.id,
+      title: deck.title,
+      tags: deck.tags,
+      levels: [...deck.levels].sort((a, b) => a - b),
+      words: deck._count.words,
+      cover: deckCoverImagePath(deck),
+    }));
 }

@@ -8,7 +8,8 @@ import { SiteHeader } from "@/components/landing/site-header";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { getTranslator } from "@/lib/i18n/server";
 import { getMembershipPriceLabel } from "@/lib/billing";
-import { Hero } from "@/components/landing/hero";
+import { HERO_BAND, Hero, HeroBand } from "@/components/landing/hero";
+import { HUES, hueVars } from "@/components/ui/hue";
 import { Decks } from "@/components/landing/decks";
 import { Story } from "@/components/landing/story/story";
 import { Progress } from "@/components/landing/progress";
@@ -40,9 +41,13 @@ export default async function Home() {
 
   return (
     <div className="flex min-h-screen flex-col bg-washi">
-      <SiteHeader />
+      {/* The hero band's colour runs up behind the header. */}
+      <div className={HERO_BAND} style={hueVars(HUES.goldenOchre)}>
+        <SiteHeader className="border-transparent bg-transparent" />
+      </div>
 
       <main className="flex-1">
+        <HeroBand t={t} />
         <Hero t={t} />
         <Decks t={t} />
         <Story t={t} />

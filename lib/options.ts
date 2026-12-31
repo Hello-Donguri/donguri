@@ -56,6 +56,26 @@ export const TOEIC_LEVEL_DECK_LEVEL: Record<Exclude<ToeicLevel, "not_sure">, num
 export const STUDY_TIMES = ["morning", "lunchtime", "afternoon", "evening", "late_night", "varies"] as const;
 export type StudyTime = (typeof STUDY_TIMES)[number];
 
+// Where in Japan a learner lives — the 47 prefectures in the usual order
+// (north to south, by JIS code), outside Japan, or other (rather not say,
+// or none fits). Asked on sign-up and
+// onboarding, for the prefecture leaderboards. Names in
+// lib/prefectures.ts. Kept in step with profiles_prefecture_check
+// (section 88 of supabase/schema.sql).
+export const PREFECTURES = [
+  "hokkaido", "aomori", "iwate", "miyagi", "akita", "yamagata", "fukushima",
+  "ibaraki", "tochigi", "gunma", "saitama", "chiba", "tokyo", "kanagawa",
+  "niigata", "toyama", "ishikawa", "fukui", "yamanashi", "nagano",
+  "gifu", "shizuoka", "aichi", "mie",
+  "shiga", "kyoto", "osaka", "hyogo", "nara", "wakayama",
+  "tottori", "shimane", "okayama", "hiroshima", "yamaguchi",
+  "tokushima", "kagawa", "ehime", "kochi",
+  "fukuoka", "saga", "nagasaki", "kumamoto", "oita", "miyazaki", "kagoshima", "okinawa",
+  "outside_japan",
+  "other",
+] as const;
+export type Prefecture = (typeof PREFECTURES)[number];
+
 export const WORD_TYPES = [
   "noun",
   "uncountable_noun",

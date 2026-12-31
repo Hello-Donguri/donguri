@@ -24,7 +24,7 @@ import { UsernameField, UsernameHint } from "@/components/auth/username-field";
 import { ChoiceField } from "@/components/auth/choice-field";
 import { useOnboardingChoices } from "@/components/settings/onboarding-choices";
 import { SpellingPreferenceField } from "@/components/settings/spelling-preference-field";
-import { useTranslations } from "@/components/i18n/locale-provider";
+import { useLocale, useTranslations } from "@/components/i18n/locale-provider";
 import { HUES, hueVars } from "@/components/ui/hue";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
@@ -33,9 +33,13 @@ import type {
   LearningReason,
   NativeLanguage,
   SpellingPreference,
+  Prefecture,
   StudyTime,
   ToeicLevel,
 } from "@/lib/options";
+import { PREFECTURES } from "@/lib/options";
+import { prefectureName } from "@/lib/prefectures";
+import { SelectField } from "@/components/ui/select";
 
 type Mode = "signup" | "onboarding";
 type Errors = Partial<Record<string, string[]>>;
@@ -45,7 +49,7 @@ type Errors = Partial<Record<string, string[]>>;
 const STEP_FIELDS = [
   ["firstName", "lastName", "email", "username", "password"],
   ["learningReasons", "toeicLevel"],
-  ["nativeLanguage", "studyTimes", "spellingPreference"],
+  ["nativeLanguage", "prefecture", "studyTimes", "spellingPreference"],
 ];
 
 // Each step's hue (components/ui/hue.ts): its number, its picked choices
@@ -62,13 +66,14 @@ export type AccountStepsDefaults = {
   learningReasons?: LearningReason[];
   toeicLevel?: ToeicLevel | null;
   studyTimes?: StudyTime[];
+  prefecture?: Prefecture | null;
 };
 
 // Sign-up, and /onboarding for accounts that arrived another way (Google,
 // LINE), in three short steps: the account (names, email, username,
 // password — just names and username on onboarding), their goals (why
 // they're learning, their TOEIC/CEFR level) and about them (native
-// language, when they'd like to study, UK or US spelling). One form, so
+// language, prefecture, when they'd like to study, UK or US spelling). One form, so
 // everything's submitted together at the end; each step is checked before
 // the next shows — the first on the server too, so a taken username is
 // caught while they're still on it. `beforeAccount` sits above the form
@@ -83,6 +88,7 @@ export function AccountSteps({
   beforeAccount?: ReactNode;
 }) {
   const t = useTranslations();
+  const locale = useLocale();
   const { reasons, levels, languages, times } = useOnboardingChoices();
   const [state, action, pending] = useActionState(
     mode === "signup" ? signup : completeOnboarding,
@@ -239,7 +245,11 @@ export function AccountSteps({
         // Picking an answer clears that question's "choose one" error.
         onChange={(event) => {
           const target = event.target;
-          if (!(target instanceof HTMLInputElement) || !clientErrors[target.name]) return;
+          if (
+            !(target instanceof HTMLInputElement || target instanceof HTMLSelectElement) ||
+            !clientErrors[target.name]
+          )
+            return;
           const { name } = target;
           setClientErrors((current) => {
             const rest = { ...current };
@@ -398,6 +408,23 @@ export function AccountSteps({
                   defaultValue={defaults.nativeLanguage}
                   errors={errorsFor("nativeLanguage")}
                   chips
+                />
+                {/* For the prefecture leaderboards. */}
+                <SelectField
+                  compact
+                  name="prefecture"
+                  label={t("prefecture.label", "Where do you live?")}
+                  placeholder={t("prefecture.placeholder", "Choose your prefecture")}
+                  options={PREFECTURES.map((prefecture) => ({
+                    value: prefecture,
+                    label: prefectureName(prefecture, locale),
+                  }))}
+                  defaultValue={defaults.prefecture ?? ""}
+                  errors={errorsFor("prefecture")}
+                  // Matching the step's other questions: a bold heading,
+                  // and a rim like their chips.
+                  labelClassName="font-nunito text-sm font-extrabold text-sumi"
+                  selectClassName="cursor-pointer rounded-2xl border-2 border-(--sticker-line) bg-raised font-semibold focus:border-(--sticker) focus:ring-0"
                 />
                 <ChoiceField
                   name="studyTimes"

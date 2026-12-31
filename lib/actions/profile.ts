@@ -9,6 +9,8 @@ import {
   NATIVE_LANGUAGES,
   SPELLING_PREFERENCES,
   STUDY_TIMES,
+  PREFECTURES,
+  type Prefecture,
   TOEIC_LEVELS,
   type StudyTime,
   type ToeicLevel,
@@ -173,6 +175,21 @@ export async function setStudyTimes(times: StudyTime[]): Promise<void> {
   await prisma.profile.update({
     where: { id: user.id },
     data: { studyTimes: unique, studyTime: unique[0] },
+  });
+  revalidatePath("/dashboard/profile");
+}
+
+// The profile page's prefecture — the one asked on sign-up, for the
+// prefecture leaderboards.
+export async function setPrefecture(prefecture: Prefecture): Promise<void> {
+  const user = await requireUser();
+  if (!(PREFECTURES as readonly string[]).includes(prefecture)) {
+    throw new Error("Unknown prefecture.");
+  }
+
+  await prisma.profile.update({
+    where: { id: user.id },
+    data: { prefecture },
   });
   revalidatePath("/dashboard/profile");
 }

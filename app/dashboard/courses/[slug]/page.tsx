@@ -13,6 +13,7 @@ import {
   getCourseStreak,
   getWeeklyStats,
   getLeaderboards,
+  getPrefectureLeaderboard,
   getReviewQueueDebug,
   getReviewQueueSummary,
   getStarterStatus,
@@ -122,12 +123,16 @@ async function loadCourseHome(slug: string) {
   ]);
 
   const isAdmin = profile.role === "admin";
-  const [reviewQueueDebug, badges, roomItemCount] = await Promise.all([
+  // The prefecture leaderboard is admin-only while it's tried out: their
+  // own prefecture first (Tokyo if they haven't said).
+  const boardPrefecture = profile.prefecture ?? "tokyo";
+  const [reviewQueueDebug, badges, roomItemCount, prefectureEntries] = await Promise.all([
     isAdmin ? getReviewQueueDebug(slug) : null,
     // This course's badges plus the every-course ones.
     badgeShelf(profile.id, course.id),
     // The world map is admin-only while it's being built (see lib/world.ts).
     isAdmin ? getRoomItemCount() : 0,
+    isAdmin ? getPrefectureLeaderboard(boardPrefecture) : null,
   ]);
   const badgeWeekStart = startOfBadgeWeek();
 
@@ -151,6 +156,7 @@ async function loadCourseHome(slug: string) {
     roomItemCount,
     isAdmin,
     reviewQueueDebug,
+    prefectureBoard: prefectureEntries ? { prefecture: boardPrefecture, entries: prefectureEntries } : null,
     badges,
     weeklyBadges: badges.earned.filter(
       (badge) => badge.awardedAt >= badgeWeekStart,
@@ -181,6 +187,7 @@ export default async function CourseHomePage({ params }: PageProps) {
       roomItemCount,
       isAdmin,
       reviewQueueDebug,
+      prefectureBoard,
       badges,
       weeklyBadges,
     },
@@ -759,6 +766,7 @@ export default async function CourseHomePage({ params }: PageProps) {
             <LeaderboardTabs
               topEntries={leaderboards.top}
               initialFriends={leaderboards.friends}
+              prefectureBoard={prefectureBoard}
             />
           </div>
         </aside>

@@ -10,6 +10,7 @@ import {
   NATIVE_LANGUAGES,
   SPELLING_PREFERENCES,
   STUDY_TIMES,
+  PREFECTURES,
   TOEIC_LEVELS,
   WORD_TYPES,
   MAX_DECK_COVER_BYTES,
@@ -20,6 +21,7 @@ import {
   type NativeLanguage,
   type SpellingPreference,
   type StudyTime,
+  type Prefecture,
   type ToeicLevel,
   type WordType,
 } from "@/lib/options";
@@ -80,6 +82,8 @@ const ToeicLevelSchema = z.enum(TOEIC_LEVELS, { error: "Choose your level, or â€
 
 const StudyTimeSchema = z.enum(STUDY_TIMES, { error: "Choose when you'd like to study." });
 
+const PrefectureSchema = z.enum(PREFECTURES, { error: "Choose where you live." });
+
 // As many times of day as suit them.
 const StudyTimesSchema = z
   .array(StudyTimeSchema)
@@ -110,6 +114,7 @@ const AboutYouSchema = z.object({
   toeicLevel: ToeicLevelSchema,
   nativeLanguage: NativeLanguageSchema,
   studyTimes: StudyTimesSchema,
+  prefecture: PrefectureSchema,
   spellingPreference: SpellingPreferenceSchema,
 });
 
@@ -147,6 +152,7 @@ export type SignupFormState =
         learningReasons?: string[];
         toeicLevel?: string[];
         studyTimes?: string[];
+        prefecture?: string[];
         email?: string[];
         password?: string[];
       };
@@ -184,6 +190,7 @@ export type OnboardingFormState =
         learningReasons?: string[];
         toeicLevel?: string[];
         studyTimes?: string[];
+        prefecture?: string[];
       };
       message?: string;
     }
@@ -276,6 +283,8 @@ export type Profile = {
   toeic_level: ToeicLevel | null;
   // When they'd rather study, from sign-up â€” as many as apply.
   study_times: StudyTime[];
+  // Where in Japan they live, from sign-up. Null until they've been asked.
+  prefecture: Prefecture | null;
   // Whether they've finished or dismissed the welcome tour (see
   // components/tour/app-tour.tsx).
   tour_seen: boolean;

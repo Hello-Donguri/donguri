@@ -1,4 +1,5 @@
 import { Text } from "@/components/ui/text";
+import { cn } from "@/lib/utils";
 
 type SelectFieldProps = {
   label: string;
@@ -11,6 +12,13 @@ type SelectFieldProps = {
   // A disabled select isn't submitted, so its field reads as empty.
   disabled?: boolean;
   hint?: string;
+  // Tighter, like TextField's — for the sign-up steps. The text stays 16px
+  // so iOS doesn't zoom in on it.
+  compact?: boolean;
+  // Restyle the label or the select to match the form around it (the
+  // sign-up steps' bold questions and sticker chips).
+  labelClassName?: string;
+  selectClassName?: string;
 };
 
 export function SelectField({
@@ -23,10 +31,13 @@ export function SelectField({
   errors,
   disabled = false,
   hint,
+  compact = false,
+  labelClassName,
+  selectClassName,
 }: SelectFieldProps) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={name} className="text-sm font-medium text-sumi-soft">
+    <div className={cn("flex min-w-0 flex-col", compact ? "gap-1" : "gap-1.5")}>
+      <label htmlFor={name} className={cn("font-medium text-sumi-soft", compact ? "text-xs" : "text-sm", labelClassName)}>
         {label}
       </label>
       <select
@@ -36,7 +47,11 @@ export function SelectField({
         aria-invalid={errors && errors.length > 0}
         defaultValue={defaultValue}
         disabled={disabled}
-        className="rounded-lg border border-sumi/15 bg-washi px-4 py-2.5 text-sumi outline-none transition focus:border-ai focus:ring-2 focus:ring-ai-soft disabled:cursor-not-allowed disabled:opacity-60"
+        className={cn(
+          "w-full min-w-0 rounded-lg border border-sumi/15 bg-washi text-sumi outline-none transition focus:border-ai focus:ring-2 focus:ring-ai-soft disabled:cursor-not-allowed disabled:opacity-60",
+          compact ? "px-3 py-2" : "px-4 py-2.5",
+          selectClassName,
+        )}
       >
         <option value="" disabled={required}>
           {placeholder}

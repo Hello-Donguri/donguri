@@ -49,6 +49,7 @@ export default async function OnboardingPage() {
           nativeLanguage: profile?.native_language ?? null,
           spellingPreference: profile?.spelling_preference ?? null,
           learningReasons: profile?.learning_reasons ?? [],
+          prefecture: profile?.prefecture ?? null,
         }}
       />
       <form action={logout} className="mt-4 text-center">

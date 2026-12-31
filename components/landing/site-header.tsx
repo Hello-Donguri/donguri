@@ -6,19 +6,21 @@ import { SiteMobileMenu, SiteNavLinks } from "@/components/landing/site-nav";
 import { getSession } from "@/lib/dal";
 import { DEFAULT_COURSE_HREF } from "@/lib/default-course";
 import { getTranslator } from "@/lib/i18n/server";
+import { cn } from "@/lib/utils";
 
 // The public site's header — the home page and the info pages (FAQ, about,
 // contact, partners), which it links to: inline from lg, behind a menu
 // button below that. Someone already signed in gets a way back to their
-// dashboard instead of the log in / sign up buttons.
-export async function SiteHeader() {
+// dashboard instead of the log in / sign up buttons. `className` can
+// restyle the bar: the home page lets its hero's colour run up behind it.
+export async function SiteHeader({ className }: { className?: string } = {}) {
   const [{ t }, user] = await Promise.all([getTranslator(), getSession()]);
   const signedIn = Boolean(user && !user.is_anonymous);
 
   return (
     // Same width as the home page's content (max-w-6xl inside the side
     // padding), so the logo and buttons line up with the hero's edges.
-    <header className="relative z-30 border-b border-header-border bg-header px-4 sm:px-6">
+    <header className={cn("relative z-30 border-b border-header-border bg-header px-4 sm:px-6", className)}>
       <div className="mx-auto flex max-w-6xl items-center gap-3 py-4">
         <Logo href={signedIn ? DEFAULT_COURSE_HREF : "/"} wordmarkClassName="sr-only sm:not-sr-only" />
 

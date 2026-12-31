@@ -98,6 +98,7 @@ export default async function ProfilePage() {
           times={profile.study_times}
           language={profile.native_language}
           spelling={profile.spelling_preference}
+          prefecture={profile.prefecture}
         />
       </div>
 

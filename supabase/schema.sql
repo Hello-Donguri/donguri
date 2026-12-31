@@ -2763,3 +2763,51 @@ alter table public.avatar_items add column if not exists content_box double prec
 alter table public.avatar_items drop constraint if exists avatar_items_content_box_check;
 alter table public.avatar_items
   add constraint avatar_items_content_box_check check (cardinality(content_box) in (0, 4));
+
+-- 88. Prefecture -------------------------------------------------------------------------
+-- Where in Japan the learner lives — one of the 47 prefectures, or
+-- 'outside_japan' (see PREFECTURES in lib/options.ts). Asked on sign-up
+-- and onboarding, changeable on the profile page; for the prefecture
+-- leaderboards. Null for accounts from before it was asked.
+
+alter table public.profiles add column if not exists prefecture text;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'profiles_prefecture_check') then
+    alter table public.profiles
+      add constraint profiles_prefecture_check
+      check (prefecture in (
+        'hokkaido', 'aomori', 'iwate', 'miyagi', 'akita', 'yamagata',
+        'fukushima', 'ibaraki', 'tochigi', 'gunma', 'saitama', 'chiba',
+        'tokyo', 'kanagawa', 'niigata', 'toyama', 'ishikawa', 'fukui',
+        'yamanashi', 'nagano', 'gifu', 'shizuoka', 'aichi', 'mie',
+        'shiga', 'kyoto', 'osaka', 'hyogo', 'nara', 'wakayama',
+        'tottori', 'shimane', 'okayama', 'hiroshima', 'yamaguchi', 'tokushima',
+        'kagawa', 'ehime', 'kochi', 'fukuoka', 'saga', 'nagasaki',
+        'kumamoto', 'oita', 'miyazaki', 'kagoshima', 'okinawa', 'outside_japan', 'other'
+      ));
+  end if;
+end;
+$$;
+
+create index if not exists profiles_prefecture_idx on public.profiles (prefecture) where prefecture is not null;
+
+-- 89. Prefecture: other ------------------------------------------------------------------
+-- 'other' alongside 'outside_japan', for anyone none of the choices fits
+-- (or who'd rather not say). Section 88's check is replaced to allow it.
+
+alter table public.profiles drop constraint if exists profiles_prefecture_check;
+alter table public.profiles
+  add constraint profiles_prefecture_check
+  check (prefecture in (
+    'hokkaido', 'aomori', 'iwate', 'miyagi', 'akita', 'yamagata',
+    'fukushima', 'ibaraki', 'tochigi', 'gunma', 'saitama', 'chiba',
+    'tokyo', 'kanagawa', 'niigata', 'toyama', 'ishikawa', 'fukui',
+    'yamanashi', 'nagano', 'gifu', 'shizuoka', 'aichi', 'mie',
+    'shiga', 'kyoto', 'osaka', 'hyogo', 'nara', 'wakayama',
+    'tottori', 'shimane', 'okayama', 'hiroshima', 'yamaguchi', 'tokushima',
+    'kagawa', 'ehime', 'kochi', 'fukuoka', 'saga', 'nagasaki',
+    'kumamoto', 'oita', 'miyazaki', 'kagoshima', 'okinawa', 'outside_japan',
+    'other'
+  ));

@@ -1,19 +1,22 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, useTransition } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { follow, type FollowState } from "@/lib/actions/friends";
 import { UserSearch } from "@/components/social/user-search";
 import { toast } from "@/components/ui/toast";
 import { announceFollows, useFollowsChanged } from "@/components/social/follow-events";
 import { LeaderboardList } from "@/components/leaderboard/leaderboard-row";
-import { useTranslations } from "@/components/i18n/locale-provider";
+import { useLocale, useTranslations } from "@/components/i18n/locale-provider";
+import { loadPrefectureLeaderboard } from "@/lib/actions/leaderboard";
+import { PREFECTURES, type Prefecture } from "@/lib/options";
+import { prefectureName } from "@/lib/prefectures";
 import type { LeaderboardEntry } from "@/lib/definitions";
 import { Trophy } from "lucide-react";
 import { HUES, hueVars } from "@/components/ui/hue";
 import { PANEL_CLASS, SectionHeading } from "@/components/ui/page-heading";
 
-type TabKey = "top" | "friends";
+type TabKey = "top" | "friends" | "prefecture";
 
 const slideVariants = {
   enter: (direction: number) => ({ x: direction > 0 ? 24 : -24, opacity: 0 }),
@@ -23,15 +26,34 @@ const slideVariants = {
 
 // The course page's leaderboards: this week's top 10, each with a quick
 // follow button, and the people you follow (Instagram-style — see
-// lib/actions/friends.ts).
+// lib/actions/friends.ts). Admins also get a third, the top 10 of any one
+// prefecture (`prefectureBoard`, null for everyone else while it's tried
+// out).
 export function LeaderboardTabs({
   topEntries,
   initialFriends,
+  prefectureBoard = null,
 }: {
   topEntries: LeaderboardEntry[];
   initialFriends: LeaderboardEntry[];
+  prefectureBoard?: { prefecture: Prefecture; entries: LeaderboardEntry[] } | null;
 }) {
   const t = useTranslations();
+  const locale = useLocale();
+  const [prefecture, setPrefecture] = useState<Prefecture>(prefectureBoard?.prefecture ?? "tokyo");
+  const [prefectureEntries, setPrefectureEntries] = useState(prefectureBoard?.entries ?? []);
+  const [loadingPrefecture, startLoadingPrefecture] = useTransition();
+
+  const pickPrefecture = (next: Prefecture) => {
+    setPrefecture(next);
+    startLoadingPrefecture(async () => {
+      try {
+        setPrefectureEntries(await loadPrefectureLeaderboard(next));
+      } catch {
+        toast({ title: t("leaderboard.prefecture_failed", "Couldn't load that prefecture."), tone: "error" });
+      }
+    });
+  };
   const [activeTab, setActiveTab] = useState<TabKey>("top");
   const [direction, setDirection] = useState(0);
 
@@ -44,11 +66,13 @@ export function LeaderboardTabs({
   const tabs: { key: TabKey; label: string }[] = [
     { key: "top", label: t("leaderboard.top_10", "Top 10") },
     { key: "friends", label: t("leaderboard.following", "Following") },
+    ...(prefectureBoard ? [{ key: "prefecture" as const, label: t("leaderboard.prefecture", "Prefecture") }] : []),
   ];
 
   function switchTo(tab: TabKey) {
     if (tab === activeTab) return;
-    setDirection(tab === "friends" ? 1 : -1);
+    const index = (key: TabKey) => tabs.findIndex((entry) => entry.key === key);
+    setDirection(index(tab) > index(activeTab) ? 1 : -1);
     setActiveTab(tab);
   }
 
@@ -106,7 +130,7 @@ export function LeaderboardTabs({
             key={tab.key}
             type="button"
             onClick={() => switchTo(tab.key)}
-            className={`relative flex-1 cursor-pointer rounded-full px-4 py-2 font-nunito text-sm font-black transition-colors ${
+            className={`relative flex-1 cursor-pointer rounded-full ${tabs.length > 2 ? "px-2" : "px-4"} py-2 font-nunito text-sm font-black transition-colors ${
               activeTab === tab.key
                 ? "text-white"
                 : "text-(--sticker-ink) hover:bg-(--sticker-band) dark:text-(--sticker)"
@@ -144,7 +168,7 @@ export function LeaderboardTabs({
                 emptyMessage={t("leaderboard.no_xp_yet", "No one has earned XP yet.")}
               />
             </motion.div>
-          ) : (
+          ) : activeTab === "friends" ? (
             <motion.div
               key="friends"
               custom={direction}
@@ -159,6 +183,46 @@ export function LeaderboardTabs({
                 selfTotalXp={selfTotalXp}
                 emptyMessage={t("leaderboard.no_following_yet", "Follow someone by username or email to compare XP.")}
               />
+            </motion.div>
+          ) : (
+            <motion.div
+              key="prefecture"
+              custom={direction}
+              variants={slideVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: 0.2, ease: "easeInOut" }}
+            >
+              {/* Admins only for now — said on the board, so it's clear
+                  learners don't see it yet. */}
+              <div className="mb-3 flex items-center gap-2">
+                <select
+                  aria-label={t("leaderboard.prefecture", "Prefecture")}
+                  value={prefecture}
+                  onChange={(event) => pickPrefecture(event.target.value as Prefecture)}
+                  style={hueVars(HUES.goldenOchre)}
+                  className="min-w-0 flex-1 cursor-pointer rounded-2xl border-2 border-(--sticker-line) bg-raised px-3 py-2 font-nunito text-sm font-extrabold text-sumi outline-none focus-visible:border-(--sticker)"
+                >
+                  {PREFECTURES.map((option) => (
+                    <option key={option} value={option}>
+                      {prefectureName(option, locale)}
+                    </option>
+                  ))}
+                </select>
+                <span className="shrink-0 rounded-full border-2 border-dashed border-card-border px-2 py-0.5 text-[10px] font-bold tracking-wide text-sumi-soft uppercase">
+                  {t("leaderboard.admins_only", "Admins only")}
+                </span>
+              </div>
+              <div className={loadingPrefecture ? "opacity-50 transition-opacity" : "transition-opacity"} aria-busy={loadingPrefecture}>
+                <LeaderboardList
+                  entries={prefectureEntries}
+                  followingIds={followingIds}
+                  onFollow={handleQuickFollow}
+                  selfTotalXp={selfTotalXp}
+                  emptyMessage={t("leaderboard.prefecture_empty", "No one from here has joined yet.")}
+                />
+              </div>
             </motion.div>
           )}
         </AnimatePresence>

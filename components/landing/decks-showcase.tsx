@@ -11,13 +11,15 @@ import {
   useScroll,
 } from "framer-motion";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
-import { Bean, Crown, Sprout, TreeDeciduous } from "lucide-react";
-import { HUES, hueVars } from "@/components/ui/hue";
+import { Bean, Sprout, TreeDeciduous } from "lucide-react";
+import { hueVars } from "@/components/ui/hue";
+import { DECK_BANDS, type DeckBandKey } from "@/components/vocab/deck-bands";
 import { WordImage } from "@/components/ui/word-image";
 import { cn } from "@/lib/utils";
 import { Text } from "@/components/ui/text";
 
-export type DeckLevelKey = "beginner" | "intermediate" | "advanced" | "expert";
+// The deck library's three bands (see DECK_BANDS).
+export type DeckLevelKey = DeckBandKey;
 
 export type DecksLabels = {
   eyebrow: string;
@@ -39,15 +41,12 @@ export type ShowcaseDeck = {
   cover: string | null;
 };
 
-const LEVELS: DeckLevelKey[] = [
-  "beginner",
-  "intermediate",
-  "advanced",
-  "expert",
-];
+const LEVELS: DeckLevelKey[] = DECK_BANDS.map((band) => band.key);
+const bandHue = (key: DeckLevelKey) => DECK_BANDS.find((band) => band.key === key)!.hue;
 
-// Each level's hue (see hue.ts), its icon — growing from seed to crown —
-// and its stretch of the TOEIC scale (0–990), as in the labels.
+// Each level's hue (the deck library's, see DECK_BANDS), its icon —
+// growing from seed to tree — and its stretch of the TOEIC scale (0–990):
+// a deck level is 100 points, so levels 1–3 are TOEIC 100–300.
 const LEVEL: Record<
   DeckLevelKey,
   {
@@ -59,10 +58,10 @@ const LEVEL: Record<
   }
 > = {
   beginner: {
-    hue: HUES.jadeGreen,
+    hue: bandHue("beginner"),
     icon: Bean,
-    from: 0,
-    to: 500,
+    from: 100,
+    to: 300,
     character: {
       src: "/images/learn/donguri-decks.svg",
       width: 724,
@@ -70,10 +69,10 @@ const LEVEL: Record<
     },
   },
   intermediate: {
-    hue: HUES.oceanBlue,
+    hue: bandHue("intermediate"),
     icon: Sprout,
     from: 400,
-    to: 700,
+    to: 600,
     character: {
       src: "/images/learn/donguri-intermediate.svg",
       width: 1002,
@@ -81,25 +80,14 @@ const LEVEL: Record<
     },
   },
   advanced: {
-    hue: HUES.raspberry,
+    hue: bandHue("advanced"),
     icon: TreeDeciduous,
-    from: 550,
-    to: 800,
+    from: 700,
+    to: 900,
     character: {
       src: "/images/learn/donguri-advanced.svg",
       width: 787,
       height: 880,
-    },
-  },
-  expert: {
-    hue: HUES.goldenOchre,
-    icon: Crown,
-    from: 700,
-    to: 990,
-    character: {
-      src: "/images/learn/donguri-expert.svg",
-      width: 939,
-      height: 837,
     },
   },
 };
@@ -108,13 +96,12 @@ const TOEIC_MAX = 990;
 const TICKS = [0, 250, 500, 750, 990];
 
 // How tall the section is, in screens, while it's pinned.
-const SCREENS = 2.6;
+const SCREENS = 2.1;
 // Where in the pinned scroll (0-1) each level takes over. Beginner only
 // holds briefly: it's already showing (its entrance plays as the section
 // scrolls into view), and a long pause on it before anything moved looked
-// stuck. The other three get an even share each — about half a screen of
-// scrolling apiece.
-const LEVEL_STARTS = [0, 0.1, 0.4, 0.7];
+// stuck. The other two get an even share each.
+const LEVEL_STARTS = [0, 0.15, 0.55];
 
 // Decks, by level. The section pins while you scroll through it and the
 // level steps up as you go: the TOEIC ruler slides to that level's stretch
@@ -233,11 +220,11 @@ export function DecksShowcase({
               </Text>
             </motion.div>
 
-            {/* The four levels. */}
+            {/* The three levels. */}
             <div
               role="tablist"
               aria-label={labels.eyebrow}
-              className="mt-6 grid grid-cols-2 sm:mt-10 gap-2.5 sm:grid-cols-4 sm:gap-3"
+              className="mt-6 grid grid-cols-3 gap-2 sm:mt-10 sm:gap-3"
             >
               {LEVELS.map((key, index) => {
                 const active = key === level;
@@ -267,7 +254,8 @@ export function DecksShowcase({
                     onClick={() => pick(key)}
                     style={hueVars(LEVEL[key].hue)}
                     className={cn(
-                      "group flex cursor-pointer items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left transition-[background-color,border-color,box-shadow,translate] duration-200",
+                      // Phones: three across, so the icon sits above the words.
+                      "group flex cursor-pointer flex-col items-start gap-2 rounded-2xl border-2 px-2.5 py-2.5 text-left transition-[background-color,border-color,box-shadow,translate] duration-200 sm:flex-row sm:items-center sm:gap-3 sm:px-3",
                       active
                         ? "border-(--sticker-ink) bg-(--sticker) text-washi shadow-[2px_3px_0_0_var(--sticker-ink)]"
                         : "border-(--sticker-line) bg-(--sticker-wash) hover:-translate-y-0.5 hover:bg-(--sticker-band)",
@@ -287,7 +275,7 @@ export function DecksShowcase({
                     <span className="min-w-0">
                       <span
                         className={cn(
-                          "block font-nunito text-base leading-tight font-black",
+                          "block font-nunito text-[13px] leading-tight font-black min-[400px]:text-sm sm:text-base",
                           !active &&
                             "text-(--sticker-ink) dark:text-(--sticker)",
                         )}

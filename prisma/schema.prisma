@@ -48,6 +48,10 @@ model Profile {
   // Every time they picked (section 85 of supabase/schema.sql);
   // `studyTime` holds the first.
   studyTimes             String[]                @default([]) @map("study_times")
+  // Where in Japan they live (see PREFECTURES in lib/options.ts), for the
+  // prefecture leaderboards; null for accounts from before it was asked.
+  // See section 88 of supabase/schema.sql.
+  prefecture             String?
   // When they finished or dismissed the course page's welcome tour; null
   // until then. See section 55 of supabase/schema.sql.
   tourSeenAt             DateTime?               @map("tour_seen_at") @db.Timestamptz(6)
