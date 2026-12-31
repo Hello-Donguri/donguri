@@ -403,6 +403,10 @@ export type RecordingItem = {
   id: string;
   text: string;
   context: string;
+  // An example sentence's place among its word's (0 for the first) — the
+  // first two come up sooner when recording (see `ordered` in
+  // RecordDeckAudio). Null for the word itself.
+  exampleIndex: number | null;
   audio: WordAudio;
   // Who recorded each, where that was noted (see section 86 of
   // supabase/schema.sql).

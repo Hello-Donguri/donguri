@@ -66,26 +66,49 @@ type Job = { key: string; item: RecordingItem; take: Take };
 
 const itemKey = (item: RecordingItem) => `${item.target}:${item.id}`;
 
-// A session's words and example sentences in a fresh random order every
-// time it's opened (or switched between Missing and Everything) — the two
-// mixed evenly, rather than each word followed by its sentences (Fisher–Yates).
-function shuffled<T>(items: T[]): T[] {
-  const result = [...items];
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
+// How strongly a word is pulled towards the front against its first two
+// example sentences: at 4, the first stretch of a session is roughly 60%
+// words and 40% sentences (with a deck's usual two early sentences a word).
+const WORD_WEIGHT = 4;
+
+// Whether a sentence is one of its word's later ones (third onwards) —
+// those wait until every word and first-two sentence is done.
+const isLateExample = (item: RecordingItem) => item.target === "example" && (item.exampleIndex ?? 0) >= 2;
+
+// A fresh random order every time a session is opened (or switched between
+// Missing and Everything), with each item's chance of coming early scaled
+// by `weight`. A weighted shuffle (Efraimidis–Spirakis): each item gets a
+// random key, u^(1/weight), and the highest keys go first. Weight 1 for
+// everything is a plain shuffle.
+function shuffled(items: RecordingItem[], weight: (item: RecordingItem) => number = () => 1): RecordingItem[] {
+  return items
+    .map((item) => ({ item, key: Math.random() ** (1 / weight(item)) }))
+    .sort((a, b) => b.key - a.key)
+    .map(({ item }) => item);
 }
 
-// Shuffled, then — with `unrecordedFirst` — those with no recording in
-// either voice brought to the front (still shuffled among themselves), so
-// every word gets one voice before any gets its second.
+// Words and their first two sentences first, mixed at random but leaning
+// towards words (see WORD_WEIGHT); then every later sentence, shuffled.
+function weightedOrder(items: RecordingItem[]): RecordingItem[] {
+  return [
+    ...shuffled(
+      items.filter((item) => !isLateExample(item)),
+      (item) => (item.target === "word" ? WORD_WEIGHT : 1),
+    ),
+    ...shuffled(items.filter(isLateExample)),
+  ];
+}
+
+// In weightedOrder, but — with `unrecordedFirst` — those with no recording
+// in either voice brought to the front (in the same order among
+// themselves), so every word gets one voice before any gets its second.
 function ordered(items: RecordingItem[], unrecordedFirst: boolean): RecordingItem[] {
-  const result = shuffled(items);
-  if (!unrecordedFirst) return result;
+  if (!unrecordedFirst) return weightedOrder(items);
   const unrecorded = (item: RecordingItem) => !item.audio.female && !item.audio.male;
-  return [...result.filter(unrecorded), ...result.filter((item) => !unrecorded(item))];
+  return [
+    ...weightedOrder(items.filter(unrecorded)),
+    ...weightedOrder(items.filter((item) => !unrecorded(item))),
+  ];
 }
 
 function concat(chunks: Float32Array[]) {

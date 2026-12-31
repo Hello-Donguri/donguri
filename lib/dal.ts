@@ -647,14 +647,16 @@ async function toRecordingItems(words: RecordingWordRow[], targetLanguage: strin
             id: word.id,
             text: readable(word.term),
             context: word.translation,
+            exampleIndex: null,
             audio: { female: url(word.audioFemaleKey), male: url(word.audioMaleKey) },
             recordedBy: by(word.audioFemaleKey, word.audioMaleKey),
           },
         ]
       : []),
-    ...word.examples.map((example) => ({
+    ...word.examples.map((example, exampleIndex) => ({
       target: "example" as const,
       id: example.id,
+      exampleIndex,
       text: readable(englishIsTarget ? example.en : example.ja),
       context: `${plainTerm(word.term)} — ${readable(englishIsTarget ? example.ja : example.en)}`,
       audio: { female: url(example.audioFemaleKey), male: url(example.audioMaleKey) },
