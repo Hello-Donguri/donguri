@@ -1,87 +1,88 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { cacheLife } from "next/cache";
 import { getAvailableCourses, getEnrolledCourses } from "@/lib/dal";
-import { enrollInCourse } from "@/lib/actions/courses";
-import { BackLink } from "@/components/ui/back-link";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
+import { CourseCard } from "@/components/dashboard/course-card";
+import { UnenrollButton } from "@/components/dashboard/unenroll-button";
+import { PageTitle, PageSubtitle, SectionHeading } from "@/components/ui/page-heading";
+import { HUES } from "@/components/ui/hue";
+import { Compass, GraduationCap } from "lucide-react";
+import { getTranslator } from "@/lib/i18n/server";
 
 export const metadata: Metadata = {
   title: "Courses — Donguri",
 };
 
+// Private cache scope, like loadCourseHome on the course page: the session
+// read checks token expiry against `Date.now()`, which Cache Components only
+// allows inside a cache scope during a (runtime) prerender. Enrolling
+// revalidates this path, which clears it outright.
+async function loadCourses() {
+  "use cache: private";
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
+
+  return Promise.all([getEnrolledCourses(), getAvailableCourses()]);
+}
+
 export default async function CoursesPage() {
-  const [enrolled, available] = await Promise.all([
-    getEnrolledCourses(),
-    getAvailableCourses(),
-  ]);
+  const [enrolled, available] = await loadCourses();
+  const { t } = await getTranslator();
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-8 sm:gap-10">
       <div>
-        <BackLink href="/dashboard" label="Dashboard" />
-        <h1 className="text-2xl font-semibold text-sumi">Courses</h1>
-        <p className="mt-1 text-sumi-soft">
-          Sign up for a course to start practicing. You can enroll in as many
-          as you like.
-        </p>
+        <Breadcrumbs
+          items={[
+            { href: "/dashboard", label: t("breadcrumbs.dashboard", "Dashboard") },
+            { label: t("courses_page.title", "Courses") },
+          ]}
+        />
+        <PageTitle>{t("courses_page.title", "Courses")}</PageTitle>
+        <PageSubtitle>
+          {t(
+            "courses_page.subtitle",
+            "Sign up for a course to start practicing. You can enroll in as many as you like.",
+          )}
+        </PageSubtitle>
       </div>
 
       {enrolled.length > 0 && (
-        <div className="flex flex-col gap-4">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-sumi-soft">
-            Your courses
-          </h2>
-          {enrolled.map((course) => (
-            <div
-              key={course.id}
-              className="flex flex-col gap-3 rounded-2xl border border-sumi/10 bg-washi-soft p-6 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <h3 className="font-semibold text-sumi">{course.title}</h3>
-                {course.description && (
-                  <p className="mt-1 text-sm text-sumi-soft">{course.description}</p>
-                )}
-                <p className="mt-1 text-xs text-sumi-soft">
-                  {course.knownWords} / {course.totalWords} words known
-                </p>
+        <section className="flex flex-col gap-4">
+          <SectionHeading icon={GraduationCap} hue={HUES.jadeGreen}>
+            {t("courses_page.your_courses", "Your courses")}
+          </SectionHeading>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            {enrolled.map((course, index) => (
+              // Outside the card, which is a link as a whole.
+              <div key={course.id} className="flex flex-col gap-1.5">
+                <CourseCard course={course} enrolled index={index} t={t} />
+                <div className="flex justify-end">
+                  <UnenrollButton courseId={course.id} courseTitle={course.title} />
+                </div>
               </div>
-              <Link
-                href={`/dashboard/courses/${course.slug}`}
-                className="inline-flex h-11 items-center justify-center rounded-full bg-ai px-6 font-medium text-washi transition hover:bg-ai-dark"
-              >
-                Continue
-              </Link>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {available.length > 0 && (
-        <div className="flex flex-col gap-4">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-sumi-soft">
-            More courses
-          </h2>
-          {available.map((course) => (
-            <div
-              key={course.id}
-              className="flex flex-col gap-3 rounded-2xl border border-sumi/10 bg-washi-soft p-6 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <h3 className="font-semibold text-sumi">{course.title}</h3>
-                {course.description && (
-                  <p className="mt-1 text-sm text-sumi-soft">{course.description}</p>
-                )}
-              </div>
-              <form action={enrollInCourse.bind(null, course.id)}>
-                <button
-                  type="submit"
-                  className="inline-flex h-11 items-center justify-center rounded-full border border-ai px-6 font-medium text-ai-dark transition hover:bg-ai-soft"
-                >
-                  Enroll — free
-                </button>
-              </form>
-            </div>
-          ))}
-        </div>
+        <section className="flex flex-col gap-4">
+          <SectionHeading icon={Compass} hue={HUES.oceanBlue}>
+            {t("courses_page.more_courses", "More courses")}
+          </SectionHeading>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            {available.map((course, index) => (
+              // Carries on the colour sequence from the enrolled cards.
+              <CourseCard
+                key={course.id}
+                course={course}
+                enrolled={false}
+                index={enrolled.length + index}
+                t={t}
+              />
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );

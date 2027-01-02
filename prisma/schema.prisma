@@ -1,6 +1,10 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider        = "prisma-client"
+  output          = "../generated/prisma"
+  // Load `include`d relations with one LATERAL-join query instead of one
+  // query per relation level. The DB is a remote pooler (~285ms RTT), so
+  // e.g. getReviewQueue went from 4 sequential round trips to 1.
+  previewFeatures = ["relationJoins"]
 }
 
 datasource db {
@@ -8,46 +12,155 @@ datasource db {
 }
 
 model Profile {
-  id           String             @id @db.Uuid
-  email        String
-  fullName     String?            @map("full_name")
-  role         String             @default("user")
-  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime           @default(now()) @map("updated_at") @db.Timestamptz(6)
-  enrollments  CourseEnrollment[]
-  wordProgress UserWordProgress[]
+  id                     String                  @id @db.Uuid
+  email                  String
+  fullName               String?                 @map("full_name")
+  firstName              String?                 @map("first_name")
+  lastName               String?                 @map("last_name")
+  // Public handle for the leaderboards — set once, never editable (see
+  // section 39 of supabase/schema.sql). Null until the user picks one.
+  username               String?                 @unique
+  // Keeps /dashboard/users/<username> to its owner — see section 43 of
+  // supabase/schema.sql.
+  profileHidden          Boolean                 @default(false) @map("profile_hidden")
+  // A visitor learning without an account (a Supabase anonymous user) —
+  // see section 50 of supabase/schema.sql and lib/access.ts.
+  isGuest                Boolean                 @default(false) @map("is_guest")
+  // 'en', 'ja' or 'other'; null for accounts from before it was asked.
+  // See section 48 of supabase/schema.sql.
+  nativeLanguage         String?                 @map("native_language")
+  // Why they're learning (see LEARNING_REASONS in lib/definitions.ts); null
+  // for accounts from before it was asked. See section 54 of
+  // supabase/schema.sql.
+  learningReason         String?                 @map("learning_reason")
+  // Every reason they picked (section 84 of supabase/schema.sql);
+  // `learningReason` holds the first, for what reads just one.
+  learningReasons        String[]                @default([]) @map("learning_reasons")
+  // 'uk' or 'us' — which spelling of a word they see (see Word.usSpelling);
+  // null until asked. See section 65 of supabase/schema.sql.
+  spellingPreference     String?                 @map("spelling_preference")
+  // Where they think their English is (see TOEIC_LEVELS in lib/options.ts)
+  // and when they'd like to study (STUDY_TIMES) — asked on sign-up and
+  // onboarding; null for accounts from before. See section 83 of
+  // supabase/schema.sql.
+  toeicLevel             String?                 @map("toeic_level")
+  studyTime              String?                 @map("study_time")
+  // Every time they picked (section 85 of supabase/schema.sql);
+  // `studyTime` holds the first.
+  studyTimes             String[]                @default([]) @map("study_times")
+  // Where in Japan they live (see PREFECTURES in lib/options.ts), for the
+  // prefecture leaderboards; null for accounts from before it was asked.
+  // See section 88 of supabase/schema.sql.
+  prefecture             String?
+  // When they finished or dismissed the course page's welcome tour; null
+  // until then. See section 55 of supabase/schema.sql.
+  tourSeenAt             DateTime?               @map("tour_seen_at") @db.Timestamptz(6)
+  // The "regain your crown" email (lib/weekly-crown.ts) — on unless turned
+  // off in account settings; at most one a day.
+  emailOvertaken         Boolean                 @default(true) @map("email_overtaken")
+  // The "someone followed you" email — on unless turned off in account
+  // settings. See section 60 of supabase/schema.sql.
+  emailFollowed          Boolean                 @default(true) @map("email_followed")
+  overtakenEmailedAt     DateTime?               @map("overtaken_emailed_at") @db.Timestamptz(6)
+  role                   String                  @default("user")
+  createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime                @default(now()) @map("updated_at") @db.Timestamptz(6)
+  // Total experience points — incremented only by the vocab quiz actions in
+  // lib/actions/vocab.ts (+1 per correct answer, +5 bonus for a perfect
+  // quiz, plus a half-point-per-day streak bonus), never set directly from
+  // a user-editable form field. A float (not Int) because the streak bonus
+  // is awarded in 0.5 increments.
+  xp                     Float                   @default(0)
+  // Free-form settings blob the user can view/edit as raw JSON from their
+  // profile page — no fixed shape yet, deliberately generic.
+  donguriConfig          Json?                   @map("donguri_config")
+  enrollments            CourseEnrollment[]
+  addedByOthers          Friendship[]            @relation("FriendshipsAsFriend")
+  friendsAdded           Friendship[]            @relation("FriendshipsAsUser")
+  deckActivations        UserDeckActivation[]
+  wordProgress           UserWordProgress[]
+  dailyChallengeAttempts DailyChallengeAttempt[]
+  xpEvents               XpEvent[]
+  lessonCompletions      LessonCompletion[]
+  reviewEvents           ReviewEvent[]
+  deckStudyTime          DeckStudyTime[]
+  challengeStudyTime     ChallengeStudyTime[]
+  challengeConversations ChallengeConversation[]
+  learnerFacts           LearnerFact[]
+  savedSentences         SavedSentence[]
+  avatarItems            UserAvatarItem[]
+  subscription           Subscription?
+  badges                 UserBadge[]
+  weeklyLeader           WeeklyLeader[]
+  worldItems             UserWorldItem[]
 
   @@map("profiles")
 }
 
+// One-directional: `userId` added `friendId` to their own friends list, no
+// acceptance step needed — just enough for a personal "friends leaderboard"
+// alongside the global top-10.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Friendship {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  friendId  String   @map("friend_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  friend    Profile  @relation("FriendshipsAsFriend", fields: [friendId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user      Profile  @relation("FriendshipsAsUser", fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([userId, friendId])
+  @@map("friendships")
+}
+
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model Course {
-  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  slug           String             @unique
-  title          String
-  targetLanguage String             @map("target_language")
-  sourceLanguage String             @map("source_language")
-  description    String?
-  position       Int
-  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  active         Boolean            @default(true)
-  enrollments    CourseEnrollment[]
-  lessons        Lesson[]
+  id                     String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug                   String                  @unique
+  title                  String
+  targetLanguage         String                  @map("target_language")
+  sourceLanguage         String                  @map("source_language")
+  description            String?
+  position               Int
+  createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  active                 Boolean                 @default(true)
+  // The course page's greeting in the target language, and the line under
+  // it in the audience's — see section 49 of supabase/schema.sql.
+  greetings              Json?
+  motivations            Json?
+  enrollments            CourseEnrollment[]
+  languageDecks          LanguageDeck[]
+  dailyChallengeAttempts DailyChallengeAttempt[]
+  badges                 Badge[]
+
+  challengeStudyTime ChallengeStudyTime[]
+  challengeConversations ChallengeConversation[]
+  learnerFacts           LearnerFact[]
+  savedSentences         SavedSentence[]
 
   @@map("courses")
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model CourseEnrollment {
-  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId           String    @map("user_id") @db.Uuid
-  courseId         String    @map("course_id") @db.Uuid
-  enrolledAt       DateTime  @default(now()) @map("enrolled_at") @db.Timestamptz(6)
-  currentStreak    Int       @default(0) @map("current_streak")
-  longestStreak    Int       @default(0) @map("longest_streak")
-  lastActivityDate DateTime? @map("last_activity_date") @db.Date
-  course           Course    @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  profile          Profile   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId              String    @map("user_id") @db.Uuid
+  courseId            String    @map("course_id") @db.Uuid
+  enrolledAt          DateTime  @default(now()) @map("enrolled_at") @db.Timestamptz(6)
+  currentStreak       Int       @default(0) @map("current_streak")
+  longestStreak       Int       @default(0) @map("longest_streak")
+  lastActivityDate    DateTime? @map("last_activity_date") @db.Date
+  // The last UTC date this course's streak XP bonus was awarded — so
+  // completing a second quiz on the same day doesn't award it again.
+  lastStreakBonusDate DateTime? @map("last_streak_bonus_date") @db.Date
+  // Set when the learner leaves the course; null while enrolled. Leaving
+  // keeps the row and all progress — see section 45 of supabase/schema.sql.
+  unenrolledAt        DateTime? @map("unenrolled_at") @db.Timestamptz(6)
+  // 'beginner', 'intermediate' or 'advanced' — picked on enrolling; sets
+  // how Charles Duck talks to them. See section 52 of supabase/schema.sql.
+  level               String    @default("beginner")
+  course              Course    @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profile             Profile   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([userId, courseId])
   @@map("course_enrollments")
@@ -55,38 +168,238 @@ model CourseEnrollment {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
-model Lesson {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  path      String
-  title     String
-  position  Int
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  courseId  String   @map("course_id") @db.Uuid
-  active    Boolean  @default(true)
-  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  words     Word[]
+model LanguageDeck {
+  id            String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title         String
+  subheading    String?
+  description   String?
+  coverImageKey String?              @map("cover_image_key")
+  bgColor       String?              @map("bg_color")
+  primaryColor  String?              @map("primary_color")
+  position      Int
+  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  courseId      String               @map("course_id") @db.Uuid
+  active        Boolean              @default(true)
+  // Short, free-text labels shown as badges on deck cards — a per-deck
+  // list, not a shared/reusable taxonomy (see WordCategory for that shape).
+  tags          String[]             @default([])
+  // A deck kept for trying things out that will never go live — only
+  // admins ever see it. See section 62 of supabase/schema.sql.
+  isTest        Boolean              @default(false) @map("is_test")
+  // Going live but not finished yet — admins only until it is (see
+  // section 73 of supabase/schema.sql and lib/deck-visibility.ts).
+  isUpcoming    Boolean              @default(false) @map("is_upcoming")
+  // The three words "Get started" teaches a guest before they sign up —
+  // one per course at most, never listed with the other decks. See
+  // section 66 of supabase/schema.sql.
+  isStarter     Boolean              @default(false) @map("is_starter")
+  // The deck library's Explore tab: 'core' or 'extra', and the levels (each
+  // 1–9) it's listed under — empty: not sorted yet. See sections 79 and 80
+  // of supabase/schema.sql.
+  tier          String               @default("core")
+  levels        Int[]                @default([]) @db.SmallInt
+  // The course's hidden deck of lesson review cards — never listed to
+  // learners or in the deck library (see section 90 of supabase/schema.sql).
+  isLessonItems Boolean              @default(false) @map("is_lesson_items")
+  lessons       Lesson[]
+  course        Course               @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  activations   UserDeckActivation[]
+  studyTime     DeckStudyTime[]
+  words         Word[]
 
-  @@unique([courseId, path, position])
-  @@map("lessons")
+  @@unique([courseId, position])
+  @@map("language_decks")
+}
+
+// A user's personal "active decks" list within a course — which decks
+// currently feed the Learn/Test pool (see getActiveDeckIds/
+// getLearnQueueForCourse in lib/dal.ts). A deck can hold vocab words,
+// grammar points, or a mixture (see `Word.path`) — activation is purely
+// per-deck, not per content type. `active` is a real column (not row
+// presence/absence) so "explicitly deactivated" stays distinguishable from
+// "never touched" even after every deck is turned off — getActiveDeckIds
+// needs that distinction to only lazily auto-activate the first deck once,
+// on a brand-new enrollment, never re-activating something the user
+// deliberately turned off.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model UserDeckActivation {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  languageDeckId String       @map("language_deck_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  active         Boolean      @default(true)
+  languageDeck   LanguageDeck @relation(fields: [languageDeckId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profile        Profile      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([userId, languageDeckId])
+  @@map("user_deck_activations")
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model Word {
-  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  lessonId        String             @map("lesson_id") @db.Uuid
-  term            String
-  translation     String
-  exampleSentence String?            @map("example_sentence")
-  position        Int
-  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  romanization    String?
-  active          Boolean            @default(true)
-  imageKey        String?            @map("image_key")
-  progress        UserWordProgress[]
-  lesson          Lesson             @relation(fields: [lessonId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id                 String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  languageDeckId     String                @map("language_deck_id") @db.Uuid
+  // 'vocab' or 'grammar' — a deck's own content mix, not its identity: one
+  // deck can hold both. Used to be `LanguageDeck.path` (one type per deck,
+  // a "grammar sibling" deck paired by shared position); moved here so a
+  // single deck can mix vocab words and grammar points. Defaults to
+  // 'vocab' since that's the only content that existed before this column
+  // did. See the check constraint in supabase/schema.sql.
+  path               String                @default("vocab")
+  term               String
+  // The term's US spelling where it differs from the (UK) term — see
+  // section 65 of supabase/schema.sql.
+  usSpelling         String?               @map("us_spelling")
+  translation        String
+  exampleSentence    String?               @map("example_sentence")
+  position           Int
+  createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  romanization       String?
+  active             Boolean               @default(true)
+  imageKey           String?               @map("image_key")
+  explanation        String?
+  explanationJa      String?               @map("explanation_ja")
+  categoryId         String?               @map("category_id") @db.Uuid
+  // Pronunciation recordings on bunny.net, either or both — see section 59
+  // of supabase/schema.sql. Null: the browser's read-through is used.
+  audioFemaleKey     String?               @map("audio_female_key")
+  audioMaleKey       String?               @map("audio_male_key")
+  recordingFlaggedAt DateTime?             @map("recording_flagged_at") @db.Timestamptz(6)
+  // How many times learners have listened to the word — each recording,
+  // and the browser's read-through. See app/api/listens.
+  listensFemale      Int                   @default(0) @map("listens_female")
+  listensMale        Int                   @default(0) @map("listens_male")
+  listensSpeech      Int                   @default(0) @map("listens_speech")
+  wordType           String?               @map("word_type")
+  // A second part of speech alongside `wordType` (e.g. an irregular verb
+  // that's also a phrase) — see section 56 of supabase/schema.sql.
+  secondaryWordType  String?               @map("secondary_word_type")
+  progress           UserWordProgress[]
+  // The lesson that made this word, when it's one of a lesson's own review
+  // cards in the course's hidden lesson-items deck (see section 90 of
+  // supabase/schema.sql).
+  lessonId           String?               @map("lesson_id") @db.Uuid
+  lesson             Lesson?               @relation(fields: [lessonId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  alternateAnswers   WordAlternateAnswer[]
+  examples           WordExample[]
+  forms              WordForm[]
+  quizQuestions      WordQuizQuestion[]
+  reviewEvents       ReviewEvent[]
+  // Words to meet close together — see WordLink.
+  links              WordLink[]            @relation("WordLinks")
+  linkedFrom         WordLink[]            @relation("WordLinkedFrom")
+  category           WordCategory?         @relation(fields: [categoryId], references: [id], onUpdate: NoAction)
+  languageDeck       LanguageDeck          @relation(fields: [languageDeckId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
-  @@unique([lessonId, position])
+  @@unique([languageDeckId, position])
   @@map("words")
+}
+
+// Two words worth learning close together ("a" and "an") — section 61 of
+// supabase/schema.sql. Stored from the word whose row lists the link, but
+// read both ways (see getLearnQueueForCourse in lib/dal.ts).
+model WordLink {
+  wordId       String   @map("word_id") @db.Uuid
+  linkedWordId String   @map("linked_word_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  word         Word     @relation("WordLinks", fields: [wordId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  linkedWord   Word     @relation("WordLinkedFrom", fields: [linkedWordId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([wordId, linkedWordId])
+  @@index([linkedWordId], map: "word_links_linked_word_id_idx")
+  @@map("word_links")
+}
+
+// Extra accepted spellings/answers for a word's typed-answer questions (see
+// matchesTypedAnswer in lib/actions/vocab.ts) — e.g. "3" or "三" alongside
+// "Three" — checked in addition to the word's own term/translation/
+// romanization, regardless of which side (term or translation) the learner
+// is currently typing.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model WordAlternateAnswer {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  wordId    String   @map("word_id") @db.Uuid
+  value     String
+  position  Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  word      Word     @relation(fields: [wordId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([wordId, position])
+  @@map("word_alternate_answers")
+}
+
+// Hand-authored multiple-choice questions an admin adds for a specific word.
+// Editable from the admin quiz-questions page, but not currently mixed into
+// the auto-generated quiz/review question builders in lib/dal.ts.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model WordQuizQuestion {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  wordId       String   @map("word_id") @db.Uuid
+  prompt       String
+  promptJa     String?  @map("prompt_ja")
+  options      String[]
+  correctIndex Int      @map("correct_index")
+  position     Int
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  word         Word     @relation(fields: [wordId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([wordId, position])
+  @@map("word_quiz_questions")
+}
+
+// A word's inflected/conjugated forms (e.g. go/goes/went/gone/going). Generic
+// on purpose — labels are free text set by the admin — so it also covers
+// non-verb inflections (noun plurals, adjective comparatives) without a
+// schema change.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model WordForm {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  wordId    String        @map("word_id") @db.Uuid
+  labelEn   String        @map("label_en")
+  labelJa   String        @map("label_ja")
+  value     String
+  position  Int
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  examples  WordExample[]
+  word      Word          @relation(fields: [wordId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([wordId, position])
+  @@map("word_forms")
+}
+
+// Example sentence pairs for a word. `formId` optionally ties an example to
+// the specific form it demonstrates (used to build "type the form" quiz
+// questions from the Japanese side); null means a general example not tied
+// to one form.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model WordExample {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  wordId             String    @map("word_id") @db.Uuid
+  formId             String?   @map("form_id") @db.Uuid
+  en                 String
+  ja                 String
+  // Pronunciation aid for the non-English sentence (e.g. Jyutping for a
+  // Cantonese example) — optional, like `Word.romanization`.
+  romanization       String?
+  // The part of each sentence that is the word itself, when an admin has
+  // marked it (bold in the import spreadsheet, or typed in the word
+  // editor). Takes priority over the automatic highlighting, for sentences
+  // that use a different form than the stored term/translation. Null means
+  // "not marked" — fall back to the automatic match.
+  enHighlight        String?   @map("en_highlight")
+  jaHighlight        String?   @map("ja_highlight")
+  // The sentence (in the language being learnt) recorded in a female and a
+  // male voice — bunny.net keys, like Word.audioFemaleKey.
+  audioFemaleKey     String?   @map("audio_female_key")
+  audioMaleKey       String?   @map("audio_male_key")
+  recordingFlaggedAt DateTime? @map("recording_flagged_at") @db.Timestamptz(6)
+  position           Int
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  form               WordForm? @relation(fields: [formId], references: [id], onUpdate: NoAction)
+  word               Word      @relation(fields: [wordId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([wordId, position])
+  @@map("word_examples")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -96,7 +409,9 @@ model UserWordProgress {
   userId         String    @map("user_id") @db.Uuid
   wordId         String    @map("word_id") @db.Uuid
   status         String    @default("learning")
-  box            Int       @default(1)
+  // 1-8, see the STAGES table in lib/srs.ts — replaces the old 1-5 "box".
+  // Stage 8 is "Mastered" (status flips to 'known', nextReviewAt cleared).
+  stage          Int       @default(1)
   correctCount   Int       @default(0) @map("correct_count")
   incorrectCount Int       @default(0) @map("incorrect_count")
   skipped        Boolean   @default(false)
@@ -104,9 +419,481 @@ model UserWordProgress {
   lastSeenAt     DateTime? @map("last_seen_at") @db.Timestamptz(6)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  // When this word is next due in the review queue — set 15 minutes out the
+  // moment it's learnt (whether or not its post-learn quiz is ever taken),
+  // and null once it reaches stage 8 (mastered, no more reviews).
+  nextReviewAt   DateTime? @map("next_review_at") @db.Timestamptz(6)
+  // When the learner flagged this word to revisit its lesson (see section
+  // 53 of supabase/schema.sql); null when it isn't flagged.
+  flaggedAt      DateTime? @map("flagged_at") @db.Timestamptz(6)
   profile        Profile   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   word           Word      @relation(fields: [wordId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([userId, wordId])
   @@map("user_word_progress")
+}
+
+// A cross-deck topical tag with its own admin-managed color — distinct from
+// a "category" elsewhere in this app, which is the admin UI's name for a
+// `LanguageDeck` (deck). E.g. the "Colours" word-category can appear on words
+// inside a "TOEIC Basic" deck.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model WordCategory {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique
+  color     String
+  position  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  words     Word[]
+
+  @@map("word_categories")
+}
+
+// One row per attempt of the (currently stub) daily challenge — capped at 3
+// per user per course per UTC day, enforced in the app layer (see
+// completeDailyChallenge in lib/actions/daily-challenge.ts) rather than a DB
+// constraint, since the cap is a product rule that may change.
+// `challengeDate` is stored explicitly (rather than derived from
+// `createdAt`) so "how many today" is a plain equality filter regardless of
+// query-time timezone, matching `lastActivityDate` on `CourseEnrollment`.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model DailyChallengeAttempt {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  courseId         String   @map("course_id") @db.Uuid
+  challengeDate    DateTime @map("challenge_date") @db.Date
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  xpEarned         Int      @default(0) @map("xp_earned")
+  targetTerms      String[] @default([]) @map("target_terms")
+  message          String?
+  grammarScore     Int?     @map("grammar_score") @db.SmallInt
+  naturalnessScore Int?     @map("naturalness_score") @db.SmallInt
+  relevanceScore   Int?     @map("relevance_score") @db.SmallInt
+  complexityScore  Int?     @map("complexity_score") @db.SmallInt
+  // { overall, tips, betterVersion } — see ChallengeSummary in
+  // lib/actions/daily-challenge.ts.
+  summary          Json?
+  // Skipped as too hard: uses up the attempt, but earns nothing and isn't
+  // counted as doing a challenge (see section 42 of supabase/schema.sql).
+  skipped          Boolean  @default(false)
+  // 1 for the original three-attempt challenge, 2 for a finished
+  // conversation (see ChallengeConversation).
+  version          Int      @default(1) @db.SmallInt
+  conversations    ChallengeConversation[]
+  course           Course   @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profile          Profile  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId, courseId, challengeDate], map: "daily_challenge_attempts_user_course_date_idx")
+  @@map("daily_challenge_attempts")
+}
+
+// The daily challenge's longer conversation (version 2, on trial) — one per
+// learner, course and UTC day; see section 81 of supabase/schema.sql and
+// lib/conversation.ts.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ChallengeConversation {
+  id            String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String                 @map("user_id") @db.Uuid
+  courseId      String                 @map("course_id") @db.Uuid
+  challengeDate DateTime               @map("challenge_date") @db.Date
+  plan          Json
+  turns         Json                   @default("[]")
+  helpUsed      Int                    @default(0) @map("help_used") @db.SmallInt
+  status        String                 @default("active")
+  report        Json?
+  attemptId     String?                @map("attempt_id") @db.Uuid
+  createdAt     DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime               @default(now()) @map("updated_at") @db.Timestamptz(6)
+  finishedAt    DateTime?              @map("finished_at") @db.Timestamptz(6)
+  attempt       DailyChallengeAttempt? @relation(fields: [attemptId], references: [id], onUpdate: NoAction)
+  course        Course                 @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profile       Profile                @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([userId, courseId, challengeDate])
+  @@map("challenge_conversations")
+}
+
+// Something Charles learnt about a learner in a conversation, for following
+// up next time — see section 81 of supabase/schema.sql.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model LearnerFact {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  courseId  String   @map("course_id") @db.Uuid
+  fact      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profile   Profile  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId, courseId, createdAt(sort: Desc)], map: "learner_facts_user_course_idx")
+  @@map("learner_facts")
+}
+
+// A sentence a learner kept from a conversation — see section 81 of
+// supabase/schema.sql.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model SavedSentence {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  courseId     String   @map("course_id") @db.Uuid
+  text         String
+  romanization String?
+  translation  String?
+  note         String?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  course       Course   @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profile      Profile  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId, courseId, createdAt(sort: Desc)], map: "saved_sentences_user_course_idx")
+  @@map("saved_sentences")
+}
+
+// One row per XP award, alongside the running total on `Profile.xp` — so
+// "XP earned this week" can be summed over a date range (see
+// getWeeklyStats/getLeaderboards in lib/dal.ts). Not backfilled: awards
+// made before the table existed only live in `Profile.xp`.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model XpEvent {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  amount    Float
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  profile   Profile  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([createdAt, userId], map: "xp_events_created_at_user_idx")
+  @@map("xp_events")
+}
+
+// One row per answer in the scheduled review queue — `lastSeenAt` on
+// UserWordProgress only keeps the latest, so this is what per-day review
+// counts, review accuracy and the streak's review days come from (see
+// getDailyActivityCounts/getWeeklyStats/getGlobalStreak in lib/dal.ts).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ReviewEvent {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  wordId    String   @map("word_id") @db.Uuid
+  correct   Boolean
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  profile   Profile  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  word      Word     @relation(fields: [wordId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId, createdAt], map: "review_events_user_created_at_idx")
+  @@map("review_events")
+}
+
+// Time each learner spends on each deck, per UTC day and per kind of
+// session: "learn" (the lesson cards), "test" (the post-learn quiz) or
+// "review" (the scheduled review queue). Sessions mix decks, so time goes
+// to the deck of whichever word is on screen. Counted only while the tab
+// is visible and the learner has done something in the last couple of
+// minutes (see useStudyTime in lib/study-time.ts and app/api/study-time).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model DeckStudyTime {
+  userId         String       @map("user_id") @db.Uuid
+  languageDeckId String       @map("language_deck_id") @db.Uuid
+  day            DateTime     @db.Date
+  mode           String
+  seconds        Int          @default(0)
+  updatedAt      DateTime     @default(now()) @map("updated_at") @db.Timestamptz(6)
+  profile        Profile      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  languageDeck   LanguageDeck @relation(fields: [languageDeckId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([userId, languageDeckId, day, mode])
+  @@index([languageDeckId, day], map: "deck_study_time_deck_day_idx")
+  @@map("deck_study_time")
+}
+
+// Time each learner spends chatting with Charles Duck in the daily
+// challenge, per course and UTC day (see section 70 of supabase/schema.sql
+// and app/api/study-time).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ChallengeStudyTime {
+  userId    String   @map("user_id") @db.Uuid
+  courseId  String   @map("course_id") @db.Uuid
+  day       DateTime @db.Date
+  seconds   Int      @default(0)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  profile   Profile  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([userId, courseId, day])
+  @@map("challenge_study_time")
+}
+
+// The XP each level starts at, and how many clothing items reaching it lets
+// a learner choose (see section 74 of supabase/schema.sql and lib/avatar.ts).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model AvatarLevel {
+  level      Int     @id
+  xpRequired Decimal @map("xp_required") @db.Decimal
+  picks      Int     @default(1)
+
+  @@map("avatar_levels")
+}
+
+// One piece of Donguri clothing, layered over the mascot: its type
+// (`slot` — see AVATAR_SLOTS in lib/levels.ts), the level it's available
+// from, and where it sits — `x`/`y` its centre and `scale` its size, as
+// fractions of the mascot's width/height (see DonguriMascot).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model AvatarItem {
+  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  slot         String
+  level        Int              @default(1)
+  imageKey     String           @map("image_key")
+  x            Float            @default(0.5)
+  y            Float            @default(0.5)
+  scale        Float            @default(0.4)
+  // Drawn mirrored left to right, and/or upside down (see sections 76
+  // and 77 of supabase/schema.sql).
+  flip         Boolean          @default(false)
+  flipVertical Boolean          @default(false) @map("flip_vertical")
+  // 0 or more: drawn over Donguri; below 0: behind it. Higher on top (see
+  // section 78 of supabase/schema.sql).
+  stackOrder   Int              @default(0) @map("stack_order")
+  // Where the picture has something drawn: [left, top, right, bottom] as
+  // fractions of its square — empty when not measured (section 87).
+  contentBox   Float[]          @default([]) @map("content_box")
+  active       Boolean          @default(true)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime         @default(now()) @map("updated_at") @db.Timestamptz(6)
+  owners       UserAvatarItem[]
+
+  @@map("avatar_items")
+}
+
+// A clothing item a learner owns, and whether they're wearing it — one worn
+// per slot (see lib/actions/donguri.ts).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model UserAvatarItem {
+  userId     String     @map("user_id") @db.Uuid
+  itemId     String     @map("item_id") @db.Uuid
+  worn       Boolean    @default(false)
+  acquiredAt DateTime   @default(now()) @map("acquired_at") @db.Timestamptz(6)
+  profile    Profile    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  item       AvatarItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([userId, itemId])
+  @@map("user_avatar_items")
+}
+
+// A user's Stripe customer and a synced copy of their subscription — see
+// section 37 of supabase/schema.sql and syncStripeCustomer in
+// lib/billing.ts. Only the server writes it (RLS: owner read-only).
+model Subscription {
+  userId               String    @id @map("user_id") @db.Uuid
+  stripeCustomerId     String    @unique @map("stripe_customer_id")
+  stripeSubscriptionId String?   @unique @map("stripe_subscription_id")
+  status               String?
+  priceId              String?   @map("price_id")
+  trialEnd             DateTime? @map("trial_end") @db.Timestamptz(6)
+  currentPeriodEnd     DateTime? @map("current_period_end") @db.Timestamptz(6)
+  cancelAtPeriodEnd    Boolean   @default(false) @map("cancel_at_period_end")
+  trialUsed            Boolean   @default(false) @map("trial_used")
+  updatedAt            DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  profile              Profile   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("subscriptions")
+}
+
+// An admin-made badge a learner earns by reaching a milestone — `metric` ≥
+// `threshold` (see BADGE_METRICS in lib/badge-metrics.ts and lib/badges.ts).
+// `awardExisting` is set once, at creation: true gives it to everyone who
+// already qualifies, false records them as skipped (see UserBadge).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Badge {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String
+  imageKey      String      @map("image_key")
+  metric        String
+  threshold     Int
+  active        Boolean     @default(true)
+  awardExisting Boolean     @default(false) @map("award_existing")
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  // Null: every course. See section 41 of supabase/schema.sql.
+  courseId      String?     @map("course_id") @db.Uuid
+  // Null: all time; "day" or "week": within one UTC day / week.
+  timescale     String?
+  // Extra XP for earning it. See section 46 of supabase/schema.sql.
+  xpReward      Int         @default(0) @map("xp_reward")
+  course        Course?     @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  userBadges    UserBadge[]
+
+  @@index([courseId], map: "badges_course_id_idx")
+  @@map("badges")
+}
+
+// One learner's badge: `status` "awarded", or "skipped" when they already
+// qualified as a badge was made without `awardExisting` (they never get
+// it). `seenAt` is set once its celebration has been shown.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model UserBadge {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  badgeId   String    @map("badge_id") @db.Uuid
+  status    String    @default("awarded")
+  awardedAt DateTime  @default(now()) @map("awarded_at") @db.Timestamptz(6)
+  seenAt    DateTime? @map("seen_at") @db.Timestamptz(6)
+  // The badge's XP reward when it was awarded (0 when skipped).
+  xpAwarded Int       @default(0) @map("xp_awarded")
+  badge     Badge     @relation(fields: [badgeId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profile   Profile   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([userId, badgeId], map: "user_badges_user_badge_key")
+  @@map("user_badges")
+}
+
+// Who was last #1 on the weekly XP leaderboard — one row, so a change of
+// leader can be spotted after each XP award (see lib/weekly-crown.ts).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model WeeklyLeader {
+  id        Int      @id @default(1)
+  userId    String?  @map("user_id") @db.Uuid
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  profile   Profile? @relation(fields: [userId], references: [id], onUpdate: NoAction)
+
+  @@map("weekly_leader")
+}
+
+// A country on the learner's world map, set up by an admin — see section
+// 58 of supabase/schema.sql. `mapKey` is its key in lib/world-map.json.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model WorldCountry {
+  id        String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  mapKey    String              @unique @map("map_key")
+  name      String
+  active    Boolean             @default(true)
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  slides    WorldCountrySlide[]
+  items     WorldItem[]
+
+  @@map("world_countries")
+}
+
+// One slide of a country's tour: some text and, optionally, an image.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model WorldCountrySlide {
+  id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  countryId String       @map("country_id") @db.Uuid
+  position  Int          @default(0)
+  title     String?
+  body      String       @default("")
+  imageKey  String?      @map("image_key")
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  country   WorldCountry @relation(fields: [countryId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([countryId, position], map: "world_country_slides_country_idx")
+  @@map("world_country_slides")
+}
+
+// An item a learner can pick at the end of a country's tour — a PNG.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model WorldItem {
+  id        String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  countryId String          @map("country_id") @db.Uuid
+  name      String
+  imageKey  String          @map("image_key")
+  active    Boolean         @default(true)
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  country   WorldCountry    @relation(fields: [countryId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  owners    UserWorldItem[]
+
+  @@index([countryId], map: "world_items_country_idx")
+  @@map("world_items")
+}
+
+// An item a learner owns, and where it sits in their room: x and y are
+// fractions (0–1) of the room at its centre, z its layer (higher in
+// front) — a real coordinate in case rooms go 3D.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model UserWorldItem {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  itemId    String    @map("item_id") @db.Uuid
+  x         Float     @default(0.5)
+  y         Float     @default(0.5)
+  z         Float     @default(0)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  item      WorldItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profile   Profile   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([userId, itemId], map: "user_world_items_user_item_key")
+  @@map("user_world_items")
+}
+
+// The room's background image — one row, shared by every learner.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model WorldRoom {
+  id            Int      @id @default(1)
+  backgroundKey String?  @map("background_key")
+  updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("world_room")
+}
+
+// Someone who records pronunciations — the names the recording window
+// offers (see RecordDeckAudio). Section 86 of supabase/schema.sql.
+model VoiceRecorder {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name       String
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  recordings Recording[]
+
+  @@map("voice_recorders")
+}
+
+// Who recorded one pronunciation file, by its bunny.net key (the same key
+// as on Word/WordExample.audioFemaleKey etc.). Section 86.
+model Recording {
+  audioKey   String         @id @map("audio_key")
+  recorderId String?        @map("recorder_id") @db.Uuid
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  recorder   VoiceRecorder? @relation(fields: [recorderId], references: [id], onUpdate: NoAction)
+
+  @@index([recorderId], map: "recordings_recorder_idx")
+  @@map("recordings")
+}
+
+// A hand-built lesson on a deck (see lib/lessons.ts and section 90 of
+// supabase/schema.sql): its blocks as JSON (LessonBlock in
+// lib/lesson-types.ts), what finishing it puts into the review queue, and
+// the XP it awards the first time.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Lesson {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  languageDeckId String             @map("language_deck_id") @db.Uuid
+  title          String
+  titleSource    String             @default("") @map("title_source")
+  position       Int                @default(0)
+  blocks         Json               @default("[]")
+  reviewWordIds  String[]           @default([]) @map("review_word_ids") @db.Uuid
+  xpReward       Int                @default(10) @map("xp_reward")
+  requireAllCorrect Boolean            @default(false) @map("require_all_correct")
+  published      Boolean            @default(false)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime           @default(now()) @map("updated_at") @db.Timestamptz(6)
+  languageDeck   LanguageDeck       @relation(fields: [languageDeckId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  completions    LessonCompletion[]
+  words          Word[]
+
+  @@index([languageDeckId, position], map: "lessons_deck_idx")
+  @@map("lessons")
+}
+
+// A learner's first finish of a lesson, with their test score then.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model LessonCompletion {
+  userId      String   @map("user_id") @db.Uuid
+  lessonId    String   @map("lesson_id") @db.Uuid
+  completedAt DateTime @default(now()) @map("completed_at") @db.Timestamptz(6)
+  correct     Int      @default(0)
+  total       Int      @default(0)
+  profile     Profile  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([userId, lessonId])
+  @@map("lesson_completions")
 }

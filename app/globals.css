@@ -1,33 +1,126 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  /* Donguri — a bright, playful palette (same roles, punchier hues) */
-  --washi: #fff9f0; /* warm paper */
-  --washi-soft: #fff0dc; /* deeper paper tone for panels */
-  --sumi: #201a15; /* ink */
-  --sumi-soft: #6b5d4f; /* muted ink for secondary text */
-  --ai: #0a5fc4; /* vivid indigo blue */
+  /* Donguri — cream with sage-green accents: cream page and cards, with
+     (Light mode was cleaned up a touch: less yellow in the creams and
+     soft fills, a lighter sage line, slightly softer ink.)
+     the sage green (the matcha tokens below) for borders, grammar blocks,
+     example panels and highlights. --washi stays light because it's also
+     the text colour on the solid blue/green/pink buttons. */
+  --outer: #f8f5ef; /* behind the page frame — body background */
+  --washi: #fcfaf6; /* page background */
+  --washi-soft: #f4efe4; /* card background */
+  --card-border: #cdd5c7; /* soft sage line */
+  --header: #fefcf8;
+  --header-border: #d7dccf;
+  --sumi: #1a130b; /* main text / ink */
+  --sumi-soft: #36443b; /* muted text — deep green-grey, ~10:1 on cream */
+  --neutral-soft: #e7e8de; /* neutral icon chip (e.g. the search chip) */
+  /* A card lifted above the page — product previews, step cards. Warm
+     ivory so it stands forward from the cream page and cards. */
+  --raised: #fffdf8;
+  /* Lighter still, nearly white — the learn card, where there's a lot to
+     read and the picture should sit on clean paper. */
+  --raised-bright: #fffefb;
+  /* Donguri's acorn cap — a small warm accent for labels and icons,
+     never a main button colour. */
+  --acorn: #7d5733;
+  --acorn-soft: #f3e9da;
+
+  /* Fixed contrast ink — unlike --sumi/--washi, these never invert in
+     .dark, since they're used to contrast arbitrary DB-driven colors
+     (deck/category backgrounds) that have nothing to do with the site's
+     own light/dark theme. */
+  --ink-on-light: #160d04;
+  --ink-on-dark: #fff7ea;
+
+  --ai: #1a54c4; /* vocabulary action */
   --ai-dark: #073f82;
-  --ai-soft: #dceeff;
-  --sakura: #ff5c93; /* vivid cherry blossom pink */
+  --ai-soft: #dbe7f7; /* blue icon chip */
+  --sakura: #e23f8a; /* review action */
   --sakura-dark: #e13d74;
-  --sakura-soft: #ffe3ee;
-  --matcha: #34b24a; /* vivid matcha green */
-  --matcha-dark: #237a34;
-  --matcha-soft: #dff5df;
-  --shu: #e63b24; /* vivid vermillion */
-  --shu-dark: #c22e1b;
+  --sakura-soft: #f8e0ea; /* pink icon chip */
+  /* Sage green — grammar, and the light theme's accent colour. Sampled
+     from the light-mode mock-up: #3b6444 borders, #cfdfd0 fills (now #d8e5d6). */
+  --matcha: #3b6444; /* grammar action, accent borders */
+  --matcha-dark: #2c5234; /* green text — 6.8:1 on --matcha-soft */
+  --matcha-soft: #d8e5d6; /* green chip / panel fill */
+  --shu: #d13d20; /* brand / logo */
+  --shu-dark: #b23217;
   --kin: #ffb800; /* vivid gold */
 
-  --background: var(--washi);
+  /* XP pill / dark button */
+  --pill: #0f0b06;
+  --pill-foreground: #ffffff;
+  --pill-accent: #eee3d0; /* the "Lv 1" badge */
+  --pill-accent-foreground: #0f0b06;
+  --pill-icon: #332415; /* the "?" circle */
+
+  /* Ghost buttons (Profile, Log out, Dev mode) */
+  --ghost-border: #c0cbbe;
+  --ghost-text: #1f2b23;
+  --ghost-hover: #eeeae0;
+
+  /* Tag (e.g. an active deck's name shown as a pill) */
+  --tag: #dbe7f7;
+  --tag-foreground: #1a4fc9;
+
+  /* Streak chart */
+  --chart-line: #1a54c4;
+  --chart-area: #d0d5c3;
+
+  /* Activity chart series: vocab blue, grammar gold, reviews red (the
+     brand red), the daily challenge green — the same solid colours as the
+     dashboard's buttons. Gold alone is deepened a touch with acorn, as on
+     its own it all but vanishes on the cream card. Dark mode softens them
+     all a little toward the card instead, see .dark. */
+  /* The sticker hues (components/ui/hue.ts), so the chart matches the
+     course page's Today cards and pills: learning green (grammar ochre),
+     reviews raspberry, the daily chat lavender. */
+  --chart-vocab: #45936d;
+  --chart-grammar: #ca9c35;
+  --chart-challenge: #8965b8;
+  --chart-review: #c45579;
+  --chart-lesson: #438db4;
+
+  /* Cantonese tones 1-6, colouring Jyutping syllables (see
+     components/vocab/jyutping.tsx). Six clearly separate hues, darkened in
+     light mode so tone 5's yellow still reads on the cream page. */
+  --tone-1: #d6336c;
+  --tone-2: #e8590c;
+  --tone-3: #1c7ed6;
+  --tone-4: #7048e8;
+  --tone-5: #b08400;
+  --tone-6: #2b8a3e;
+
+  --background: var(--outer);
   --foreground: var(--sumi);
 }
 
 @theme inline {
+  --color-tone-1: var(--tone-1);
+  --color-tone-2: var(--tone-2);
+  --color-tone-3: var(--tone-3);
+  --color-tone-4: var(--tone-4);
+  --color-tone-5: var(--tone-5);
+  --color-tone-6: var(--tone-6);
+  --color-outer: var(--outer);
   --color-washi: var(--washi);
   --color-washi-soft: var(--washi-soft);
+  --color-card-border: var(--card-border);
+  --color-header: var(--header);
+  --color-header-border: var(--header-border);
   --color-sumi: var(--sumi);
   --color-sumi-soft: var(--sumi-soft);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-raised: var(--raised);
+  --color-raised-bright: var(--raised-bright);
+  --color-acorn: var(--acorn);
+  --color-acorn-soft: var(--acorn-soft);
+  --color-ink-on-light: var(--ink-on-light);
+  --color-ink-on-dark: var(--ink-on-dark);
   --color-ai: var(--ai);
   --color-ai-dark: var(--ai-dark);
   --color-ai-soft: var(--ai-soft);
@@ -40,39 +133,263 @@
   --color-shu: var(--shu);
   --color-shu-dark: var(--shu-dark);
   --color-kin: var(--kin);
+  --color-pill: var(--pill);
+  --color-pill-foreground: var(--pill-foreground);
+  --color-pill-accent: var(--pill-accent);
+  --color-pill-accent-foreground: var(--pill-accent-foreground);
+  --color-pill-icon: var(--pill-icon);
+  --color-ghost-border: var(--ghost-border);
+  --color-ghost-text: var(--ghost-text);
+  --color-ghost-hover: var(--ghost-hover);
+  --color-tag: var(--tag);
+  --color-tag-foreground: var(--tag-foreground);
+  --color-chart-line: var(--chart-line);
+  --color-chart-area: var(--chart-area);
+  --color-chart-vocab: var(--chart-vocab);
+  --color-chart-grammar: var(--chart-grammar);
+  --color-chart-challenge: var(--chart-challenge);
+  --color-chart-review: var(--chart-review);
+  --color-chart-lesson: var(--chart-lesson);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-open-sans);
   --font-mono: var(--font-geist-mono);
-  --font-fredoka: var(--font-fredoka);
-  --font-zen-maru: var(--font-zen-maru);
+  --font-nunito: var(--font-nunito);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --washi: #17130f;
-    --washi-soft: #1f1912;
-    --sumi: #fff7ea;
-    --sumi-soft: #d9c9b5;
-    --ai: #4e9cff;
-    --ai-dark: #7cb8ff;
-    --ai-soft: #163257;
-    --sakura: #ff7fae;
-    --sakura-dark: #ffa0c4;
-    --sakura-soft: #3d1f2b;
-    --matcha: #5fd470;
-    --matcha-dark: #85e393;
-    --matcha-soft: #1a3320;
-    --shu: #ff6e52;
-    --shu-dark: #ff9075;
-    --kin: #ffcb4d;
+.dark {
+  /* Not part of the light-theme spec this was written against — extrapolated
+     to keep the new tokens from silently falling through to their light
+     values, following the same relationships as the rest of this block. */
+  --outer: #0c0906;
+  --washi: #17130f;
+  --washi-soft: #1f1912;
+  --card-border: #332a1d;
+  --header: #241d14;
+  --header-border: #3a2f20;
+  --sumi: #fff7ea;
+  --sumi-soft: #d9c9b5;
+  --neutral-soft: #3a3020;
+  /* Same as --washi here, so raised cards look exactly as they did. */
+  --raised: #17130f;
+  --raised-bright: #17130f;
+  --acorn: #d9a86c;
+  --acorn-soft: #3a2a1a;
+  --ai: #4e9cff;
+  --ai-dark: #7cb8ff;
+  --ai-soft: #163257;
+  --sakura: #ff7fae;
+  --sakura-dark: #ffa0c4;
+  --sakura-soft: #3d1f2b;
+  --matcha: #5fd470;
+  --matcha-dark: #85e393;
+  --matcha-soft: #1a3320;
+  --shu: #ff6e52;
+  --shu-dark: #ff9075;
+  --kin: #ffcb4d;
+  --chart-vocab: #4fa57b;
+  --chart-grammar: #d4a843;
+  --chart-challenge: #9b7ac6;
+  --chart-review: #d16688;
+  --chart-lesson: #5aa0c6;
 
-    --background: var(--washi);
-    --foreground: var(--sumi);
-  }
+  /* The XP pill is a fixed high-contrast dark badge by design (see the
+     light values in :root) — it reads fine on either page background, so
+     it deliberately isn't re-themed here; only the tokens below are. */
+  --ghost-border: #4a4030;
+  --ghost-text: #e8ddc9;
+  --ghost-hover: #2b2318;
+  --tag: #163257;
+  --tag-foreground: #7cb8ff;
+  --chart-line: #4e9cff;
+  --chart-area: #4a4030;
+  --tone-1: #f06595;
+  --tone-2: #ff922b;
+  --tone-3: #4dabf7;
+  --tone-4: #9775fa;
+  --tone-5: #ffd43b;
+  --tone-6: #69db7c;
+
+  --background: var(--outer);
+  --foreground: var(--sumi);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+/* Site titles — every heading defaults to Nunito. Must live in @layer
+   base — unlayered CSS beats every Tailwind layer regardless of selector
+   specificity, so without this the rule would win over any font utility
+   class applied to a heading instead of losing to it. */
+@layer base {
+  /* Tailwind v4 dropped the pointer cursor from buttons; bring it back for
+     everything clickable (disabled ones keep the default arrow). */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-nunito);
+  }
+}
+
+/* Hanko-style "Completed" stamp on finished deck cards (see
+   components/vocab/completed-stamp.tsx). The speckled mask knocks small
+   gaps out of the ink so it reads as pressed-on rather than printed, and
+   it thumps down onto the card once when it first renders. */
+.completed-stamp {
+  transform: rotate(-14deg);
+  opacity: 0.82;
+  background: color-mix(in srgb, var(--washi) 55%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--shu) 35%, transparent);
+  -webkit-mask-image:
+    radial-gradient(circle at 18% 32%, transparent 0 1.5px, #000 2px),
+    radial-gradient(circle at 63% 71%, transparent 0 1px, #000 1.5px),
+    radial-gradient(circle at 82% 24%, transparent 0 1.2px, #000 1.8px);
+  -webkit-mask-size: 13px 11px, 17px 19px, 23px 15px;
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle at 18% 32%, transparent 0 1.5px, #000 2px),
+    radial-gradient(circle at 63% 71%, transparent 0 1px, #000 1.5px),
+    radial-gradient(circle at 82% 24%, transparent 0 1.2px, #000 1.8px);
+  mask-size: 13px 11px, 17px 19px, 23px 15px;
+  mask-composite: intersect;
+  animation: stamp-in 380ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@keyframes stamp-in {
+  from {
+    transform: rotate(-14deg) scale(1.8);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(-14deg) scale(1);
+    opacity: 0.82;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .completed-stamp {
+    animation: none;
+  }
+}
+
+/* Find a deck modal: Framer animates the dialog itself, but ::backdrop
+   can't be reached from JS, so it fades here. data-closing is set by the
+   component while its exit animation runs. */
+.find-deck-dialog[open] {
+  animation: dialog-in 200ms ease-out;
+}
+
+.find-deck-dialog[data-closing] {
+  animation: dialog-out 150ms ease-in forwards;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .find-deck-dialog[open],
+  .find-deck-dialog[data-closing] {
+    animation: none;
+  }
+}
+
+.find-deck-dialog::backdrop {
+  animation: backdrop-fade-in 200ms ease-out;
+}
+
+.find-deck-dialog[data-closing]::backdrop {
+  animation: backdrop-fade-out 150ms ease-in forwards;
+}
+
+@keyframes backdrop-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes backdrop-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Profile page: the Donguri avatar gently bobs, as if pleased to see you. */
+.profile-bob {
+  animation: profile-bob 3.2s ease-in-out infinite;
+}
+
+@keyframes profile-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(1.5deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-bob {
+    animation: none;
+  }
+}
+
+/* The review's inline lesson (see InlineLesson) eases in under the feedback
+   rather than popping in. */
+@keyframes lesson-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* The daily challenge's lesson buttons flash a gold ring after the learner
+   has paused for a while, to point them at the lesson (see TargetBanner). */
+@keyframes lesson-nudge {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    border-color: var(--color-kin);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-kin) 45%, transparent);
+    border-color: var(--color-kin);
+  }
+}
+
+
+/* A small comic-style icon box: filled with its hue, a white icon, and a
+   darker rim with a hard offset shadow. The colours come in as variables
+   (--sticker, --sticker-ink) worked out by hueVars() in
+   components/ui/hue.ts, so they show the same in every browser. */
+@utility sticker {
+  background-color: var(--sticker);
+  color: #fff;
+  border: 2px solid var(--sticker-ink, var(--sticker));
+  box-shadow: 2px 3px 0 0 var(--sticker-ink, var(--sticker));
 }

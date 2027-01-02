@@ -1,33 +1,100 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { createCategory } from "@/lib/actions/admin-content";
 import { TextField } from "@/components/ui/text-field";
+import { TextareaField } from "@/components/ui/textarea";
+import { FileField } from "@/components/ui/file-field";
+import { MAX_DECK_COVER_BYTES } from "@/lib/options";
+import { ColorField } from "@/components/ui/color-field";
+import { DeckPlacementFields } from "@/components/admin/deck-placement-fields";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { useTranslations } from "@/components/i18n/locale-provider";
+import { Text } from "@/components/ui/text";
 
 type CreateCategoryFormProps = {
   courseId: string;
+  targetLanguage: string;
 };
 
-export function CreateCategoryForm({ courseId }: CreateCategoryFormProps) {
+export function CreateCategoryForm({ courseId, targetLanguage }: CreateCategoryFormProps) {
+  const t = useTranslations();
   const [state, action, pending] = useActionState(createCategory, undefined);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  const handleCoverImageChange = (file: File | null) => {
+    setPreviewUrl((current) => {
+      if (current) URL.revokeObjectURL(current);
+      return file ? URL.createObjectURL(file) : null;
+    });
+  };
 
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="courseId" value={courseId} />
       <TextField
-        label="Category title"
+        label={t("admin_create_category.title_label", "Deck title")}
         name="title"
         placeholder="e.g. Weather"
         errors={state?.errors?.title}
       />
-      {state?.message && (
-        <p className={`text-sm ${state.success ? "text-matcha-dark" : "text-shu"}`}>
-          {state.message}
-        </p>
+      <TextField
+        label={t("admin_create_category.subheading_label", "Subheading")}
+        name="subheading"
+        required={false}
+        placeholder={t("common.optional", "Optional")}
+        errors={state?.errors?.subheading}
+      />
+      <TextareaField
+        label={t("admin_create_category.description_label", "Description")}
+        name="description"
+        placeholder={t("common.optional", "Optional")}
+        errors={state?.errors?.description}
+      />
+      <TextField
+        label={t("admin_create_category.tags_label", "Tags")}
+        name="tags"
+        required={false}
+        placeholder={t(
+          "admin_create_category.tags_placeholder",
+          "e.g. Beginner, JLPT N5 (comma-separated)",
+        )}
+        errors={state?.errors?.tags}
+      />
+      <DeckPlacementFields targetLanguage={targetLanguage} errors={state?.errors} />
+      <FileField
+        label={t("admin_create_category.cover_image_label", "Cover photo")}
+        name="coverImage"
+        accept="image/svg+xml"
+        onChange={handleCoverImageChange}
+        errors={state?.errors?.coverImage}
+        maxBytes={MAX_DECK_COVER_BYTES}
+        maxBytesError={t("admin_create_category.cover_image_too_big", "Cover images must be 70KB or smaller.")}
+        hint={t("admin_create_category.cover_image_hint", "SVG only, up to 70KB.")}
+      />
+      {previewUrl && (
+        // eslint-disable-next-line @next/next/no-img-element -- local blob preview, not a hosted asset.
+        <img
+          src={previewUrl}
+          alt={t("common.preview", "Preview")}
+          className="h-32 w-full rounded-lg object-cover"
+        />
       )}
-      <SubmitButton pending={pending} pendingText="Creating…">
-        Create category
+      <ColorField
+        label={t("admin_create_category.bg_color_label", "Background color")}
+        name="bgColor"
+        clearLabel={t("common.clear", "Clear")}
+        errors={state?.errors?.bgColor}
+      />
+      <ColorField
+        label={t("admin_create_category.primary_color_label", "Primary color")}
+        name="primaryColor"
+        clearLabel={t("common.clear", "Clear")}
+        errors={state?.errors?.primaryColor}
+      />
+      {state?.message && <Text variant="small" tone="danger">{state.message}</Text>}
+      <SubmitButton pending={pending} pendingText={t("admin_create_category.creating", "Creating…")}>
+        {t("admin_create_category.submit", "Create deck")}
       </SubmitButton>
     </form>
   );

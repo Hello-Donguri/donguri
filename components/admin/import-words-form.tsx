@@ -4,22 +4,25 @@ import { useActionState } from "react";
 import { importWords } from "@/lib/actions/admin-content";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { WordImage } from "@/components/ui/word-image";
+import { useTranslations } from "@/components/i18n/locale-provider";
 import type { AdminWordSummary } from "@/lib/definitions";
+import { Text } from "@/components/ui/text";
 
 type ImportWordsFormProps = {
-  targetLessonId: string;
+  targetLanguageDeckId: string;
   // `imageSrc` is precomputed server-side (via `wordImagePath`, which pulls
   // in the server-only bunny.net client) so this client component never has
   // to import that chain itself.
   words: (AdminWordSummary & { imageSrc: string })[];
 };
 
-export function ImportWordsForm({ targetLessonId, words }: ImportWordsFormProps) {
+export function ImportWordsForm({ targetLanguageDeckId, words }: ImportWordsFormProps) {
+  const t = useTranslations();
   const [state, action, pending] = useActionState(importWords, undefined);
 
   return (
     <form action={action} className="flex flex-col gap-4">
-      <input type="hidden" name="targetLessonId" value={targetLessonId} />
+      <input type="hidden" name="targetLanguageDeckId" value={targetLanguageDeckId} />
 
       <div className="flex flex-col gap-2">
         {words.map((word) => (
@@ -41,14 +44,14 @@ export function ImportWordsForm({ targetLessonId, words }: ImportWordsFormProps)
       </div>
 
       {state?.errors?.wordIds?.map((error) => (
-        <p key={error} className="text-sm text-shu">
+        <Text variant="small" tone="danger" key={error}>
           {error}
-        </p>
+        </Text>
       ))}
-      {state?.message && <p className="text-sm text-shu">{state.message}</p>}
+      {state?.message && <Text variant="small" tone="danger">{state.message}</Text>}
 
-      <SubmitButton pending={pending} pendingText="Importing…">
-        Import selected words
+      <SubmitButton pending={pending} pendingText={t("admin_import_form.importing", "Importing…")}>
+        {t("admin_import_form.submit", "Import selected words")}
       </SubmitButton>
     </form>
   );

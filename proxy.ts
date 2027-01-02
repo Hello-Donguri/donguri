@@ -1,10 +1,29 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED_ROUTES = ["/dashboard"];
+const PROTECTED_ROUTES = ["/dashboard", "/onboarding", "/user/"];
 const AUTH_ROUTES = ["/login", "/signup"];
 
 export async function proxy(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+
+  // An OAuth code that landed on the home page instead of /auth/callback:
+  // Supabase sends people to its Site URL when the redirect it was asked
+  // for isn't on its allowed list (e.g. right after a domain change). Pass
+  // it on so the sign-in still completes — the PKCE verifier cookie was set
+  // on this same site, so the exchange works there.
+  if (path === "/" && request.nextUrl.searchParams.has("code")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/callback";
+    if (!url.searchParams.has("next")) url.searchParams.set("next", "/dashboard");
+    return NextResponse.redirect(url);
+  }
+
+  const isProtectedRoute = PROTECTED_ROUTES.some((route) =>
+    path.startsWith(route),
+  );
+  const isAuthRoute = AUTH_ROUTES.includes(path);
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -28,17 +47,15 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  // Do not run any logic between createServerClient and getUser() —
-  // it refreshes the auth token and must run on every request.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const path = request.nextUrl.pathname;
-  const isProtectedRoute = PROTECTED_ROUTES.some((route) =>
-    path.startsWith(route),
-  );
-  const isAuthRoute = AUTH_ROUTES.includes(path);
+  // Do not run any logic between createServerClient and getClaims() —
+  // it refreshes the auth token and must run on every request. getClaims()
+  // verifies the JWT's signature locally against the project's (cached)
+  // asymmetric signing keys, where getUser() made a round trip to the
+  // Supabase auth server on every navigation (~350-480ms measured). The
+  // trade-off: a session revoked server-side stays usable until its access
+  // token expires (default 1 hour), rather than failing immediately.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims ?? null;
 
   if (isProtectedRoute && !user) {
     const url = request.nextUrl.clone();
@@ -47,7 +64,9 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (isAuthRoute && user) {
+  // A guest (anonymous user — see lib/access.ts) is signed in, but still
+  // needs the log-in and sign-up pages to make a real account.
+  if (isAuthRoute && user && !user.is_anonymous) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     url.search = "";
@@ -57,8 +76,24 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+// Scoped to exactly the routes that read `user` below (PROTECTED_ROUTES +
+// AUTH_ROUTES) — statically excluding the whole public site (marketing
+// pages, /chat, static assets, ...) means Next.js skips invoking the proxy
+// for those requests entirely, rather than running it and immediately
+// returning. Every one of those navigations used to pay a full Supabase
+// auth-server round-trip for a `user` value it never used; none of those
+// routes read the session via lib/dal.ts either (grep confirms it), so this
+// is a pure latency win, not a security trade-off — that route tree simply
+// isn't session-gated.
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/dashboard/:path*",
+    "/user/:path*",
+    "/onboarding",
+    "/login",
+    "/signup",
+    // The home page only when it's carrying an OAuth code (see above), so
+    // ordinary visits still skip the proxy.
+    { source: "/", has: [{ type: "query", key: "code" }] },
   ],
 };

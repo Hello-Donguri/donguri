@@ -1,9 +1,18 @@
 import type { Metadata } from "next";
+import { requireAdminProfile, getAdminCategoryOverview, getCourseDuplicateWords } from "@/lib/dal";
+import { AdminDeckGrid } from "@/components/admin/admin-deck-grid";
+import { DuplicateWords } from "@/components/admin/duplicate-words";
+import { AdminWordSearch } from "@/components/admin/admin-word-search";
+import { CourseRecording } from "@/components/admin/course-recording";
+import { BatchWordImages } from "@/components/admin/batch-word-images";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import Link from "next/link";
-import { requireAdminProfile, getAdminCategoryOverview } from "@/lib/dal";
-import { setCategoryActive } from "@/lib/actions/admin-content";
-import { VisibilityToggle } from "@/components/ui/visibility-toggle";
-import { BackLink } from "@/components/ui/back-link";
+import { Plus } from "lucide-react";
+import { PageTitle } from "@/components/ui/page-heading";
+import { HUES, hueVars } from "@/components/ui/hue";
+import { STICKER_PILL } from "@/components/ui/sticker-card";
+import { getTranslator } from "@/lib/i18n/server";
+import { Text } from "@/components/ui/text";
 
 type PageProps = {
   params: Promise<{ courseSlug: string }>;
@@ -12,56 +21,74 @@ type PageProps = {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { courseSlug } = await params;
   const { course } = await getAdminCategoryOverview(courseSlug);
-  return { title: `Categories — ${course.title}` };
+  return { title: `Decks — ${course.title}` };
 }
 
 export default async function AdminCourseCategoriesPage({ params }: PageProps) {
   await requireAdminProfile();
   const { courseSlug } = await params;
-  const { course, categories } = await getAdminCategoryOverview(courseSlug);
+  const [{ course, categories }, duplicates, { t }] = await Promise.all([
+    getAdminCategoryOverview(courseSlug),
+    getCourseDuplicateWords(courseSlug),
+    getTranslator(),
+  ]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <BackLink href="/dashboard/admin/courses" label="Course content" />
-          <h1 className="text-2xl font-semibold text-sumi">{course.title}</h1>
-          <p className="mt-1 text-sumi-soft">Categories in this course.</p>
-        </div>
-        <Link
-          href={`/dashboard/admin/courses/${courseSlug}/categories/new`}
-          className="inline-flex h-10 items-center justify-center rounded-full bg-ai px-5 text-sm font-medium text-washi transition hover:bg-ai-dark"
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-4">
+        <Breadcrumbs
+            items={[
+              { href: "/dashboard", label: t("breadcrumbs.dashboard", "Dashboard") },
+              { href: "/dashboard/admin", label: t("admin_hub.title", "Admin") },
+              { href: "/dashboard/admin/courses", label: t("admin_courses.title", "Course content") },
+              { label: course.title },
+            ]}
+        />
+        {/* The course, as the deck page's header: a golden sticker card,
+            the deck count as a tilted chip, and what can be done with it. */}
+        <section
+          style={hueVars(HUES.goldenOchre)}
+          className="flex flex-col gap-4 rounded-4xl border-2 border-(--sticker-line) bg-raised p-5 shadow-[4px_6px_0_0_var(--sticker-line)] sm:flex-row sm:items-center sm:justify-between sm:p-6"
         >
-          New category
-        </Link>
+          <div className="min-w-0">
+            <PageTitle className="font-nunito font-black">{course.title}</PageTitle>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="sticker -rotate-2 rounded-full px-3 py-0.5 font-nunito text-xs font-black">
+                {t("admin_course_decks.deck_count", "{{count}} decks", { count: categories.length })}
+              </span>
+              <span className="text-sm text-sumi-soft">
+                {t("admin_course_decks.subtitle", "Decks in this course.")}
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <BatchWordImages
+              courseSlug={courseSlug}
+              decks={categories.map((category) => ({ id: category.id, title: category.title }))}
+            />
+            <Link
+              href={`/dashboard/admin/courses/${courseSlug}/categories/new`}
+              style={hueVars(HUES.jadeGreen)}
+              className={STICKER_PILL}
+            >
+              <Plus aria-hidden className="h-4 w-4" strokeWidth={2.5} />
+              {t("admin_course_decks.new_deck", "New deck")}
+            </Link>
+          </div>
+        </section>
       </div>
 
-      <div className="flex flex-col gap-3">
-        {categories.length === 0 && (
-          <p className="text-sumi-soft">No categories yet.</p>
-        )}
-        {categories.map((category) => (
-          <div
-            key={category.id}
-            className="flex items-center justify-between gap-4 rounded-2xl border border-sumi/10 bg-washi-soft p-6"
-          >
-            <Link
-              href={`/dashboard/admin/courses/${courseSlug}/categories/${category.id}`}
-              className="flex-1 transition hover:text-ai"
-            >
-              <h2 className="font-semibold text-sumi">{category.title}</h2>
-              <p className="mt-1 text-sm text-sumi-soft">
-                {category.wordCount} word{category.wordCount === 1 ? "" : "s"}
-              </p>
-            </Link>
-            <VisibilityToggle
-              active={category.active}
-              toggleAction={setCategoryActive.bind(null, category.id)}
-              label={category.title}
-            />
-          </div>
-        ))}
-      </div>
+      {categories.length === 0 && (
+        <Text variant="body" tone="muted">{t("admin_course_decks.no_decks", "No decks yet.")}</Text>
+      )}
+
+      {categories.length > 0 && <AdminWordSearch courseSlug={courseSlug} />}
+
+      {categories.length > 0 && <CourseRecording courseSlug={courseSlug} courseTitle={course.title} />}
+
+      {categories.length > 0 && <DuplicateWords groups={duplicates} courseSlug={courseSlug} />}
+
+      <AdminDeckGrid categories={categories} courseSlug={courseSlug} />
     </div>
   );
 }

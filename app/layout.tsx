@@ -1,35 +1,43 @@
 import type { Metadata } from "next";
-import { Fredoka, Geist, Geist_Mono, Zen_Maru_Gothic } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import GoogleAnalytics from "@/components/vocab/GoogleAnalytics";
 import { WebVitals } from "@/components/WebVitals";
+import { CloseHiddenDialogs } from "@/components/ui/close-hidden-dialogs";
+import { ThemeProvider } from "@/components/theme-provider";
+import { LocaleProvider } from "@/components/i18n/locale-provider";
+import { getLocale } from "@/lib/i18n/get-locale";
+import { getClientDictionary } from "@/lib/i18n/dictionaries";
+import PeeringDonguriAcorn from "@/components/auth/peering-donguri";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+// Self-hosted (app/fonts/) rather than next/font/google: Google started
+// answering with font URLs (fonts.gstatic.com/l/font?kit=…&skey=…) that
+// next/font/google can't parse ("queries have exactly one entry"), which
+// broke the build. Each file is the Latin subset of the Google Fonts
+// variable font, so one file covers every weight in its range.
+
+// Site content — body text everywhere.
+const openSans = localFont({
+  src: "./fonts/open-sans-latin.woff2",
+  variable: "--font-open-sans",
+  weight: "400 700",
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+  src: "./fonts/geist-mono-latin.woff2",
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: "100 900",
+  display: "swap",
 });
 
-// Hello Donguri brand headline font.
-const fredoka = Fredoka({
-  variable: "--font-fredoka",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-});
-
-// Toppan Bunkyu Midashi Gothic (the brand's Japanese headline font) isn't on
-// Google Fonts and has no next/font entry, so it can't be self-hosted here.
-// Zen Maru Gothic is a free, freely-licensed rounded gothic used as a
-// stand-in — swap this loader for next/font/local once real font files or a
-// hosted kit are available.
-const zenMaru = Zen_Maru_Gothic({
-  variable: "--font-zen-maru",
-  subsets: ["latin"],
-  weight: ["700", "900"],
+// Site titles — headings and the wordmark (see the `h1`-`h6` rule in
+// globals.css and font-nunito on the logo).
+const nunito = localFont({
+  src: "./fonts/nunito-latin.woff2",
+  variable: "--font-nunito",
+  weight: "400 900",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -50,13 +58,31 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+// Allowed to block: `<html lang>` comes from the locale cookie, so this
+// layout can't be part of a static shell. It only renders on full page
+// loads — client navigations never re-render the root layout — so the
+// dashboard's instant navigations (see app/dashboard/layout.tsx) aren't
+// affected.
+export const instant = false;
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const locale = await getLocale();
+  const dictionary = getClientDictionary(locale);
+
   return (
     <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${fredoka.variable} ${zenMaru.variable} h-full antialiased`}
+      lang={locale}
+      className={`${openSans.variable} ${geistMono.variable} ${nunito.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+          <LocaleProvider locale={locale} dictionary={dictionary}>
+            {children}
+          </LocaleProvider>
+        </ThemeProvider>
+        <CloseHiddenDialogs />
+      </body>
 
       {/* Google Analytics - @next/third-parties optimized - loads after hydration */}
       <GoogleAnalytics />
