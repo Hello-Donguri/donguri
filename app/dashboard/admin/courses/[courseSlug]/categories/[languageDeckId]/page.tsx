@@ -591,6 +591,27 @@ export default async function AdminCategoryWordsPage({
                   }
                   audio={word.audio}
                 />
+                {/* The recordings' bunny.net keys — the word's, then each
+                    example sentence's — to find a file in storage. */}
+                {(word.audioKeys.female ||
+                  word.audioKeys.male ||
+                  word.exampleAudioKeys.length > 0) && (
+                  <div className="flex flex-col gap-1.5">
+                    <AudioKeyLines keys={word.audioKeys} />
+                    {word.exampleAudioKeys.map((example) => (
+                      <div key={example.id} className="flex min-w-0 flex-col">
+                        <Text
+                          variant="caption"
+                          className="truncate font-semibold"
+                          title={example.en}
+                        >
+                          “{example.en}”
+                        </Text>
+                        <AudioKeyLines keys={example} />
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <GenerateWordImage wordId={word.id} term={word.term} />
 
@@ -694,5 +715,39 @@ export default async function AdminCategoryWordsPage({
         </WordBatchSelection>
       )}
     </div>
+  );
+}
+
+// A recording's bunny.net keys, one line per voice that has one. The key
+// is cut short to fit the card; hover shows it all, one click selects it.
+function AudioKeyLines({
+  keys,
+}: {
+  keys: { female: string | null; male: string | null };
+}) {
+  return (
+    <>
+      {(
+        [
+          ["♀", keys.female],
+          ["♂", keys.male],
+        ] as const
+      ).map(
+        ([symbol, key]) =>
+          key && (
+            <Text
+              key={symbol}
+              variant="caption"
+              title={key}
+              className="flex min-w-0 items-center gap-1"
+            >
+              <span aria-hidden>{symbol}</span>
+              <code className="min-w-0 truncate font-mono text-[11px] select-all">
+                {key}
+              </code>
+            </Text>
+          ),
+      )}
+    </>
   );
 }

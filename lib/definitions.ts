@@ -1514,6 +1514,10 @@ export type AdminWordSummary = {
   imageKey: string | null;
   // The pronunciation recordings' URLs (see wordAudio in lib/images.ts).
   audio: WordAudio | null;
+  // Their bunny.net keys, shown to admins so a file can be found.
+  audioKeys: { female: string | null; male: string | null };
+  // The same for each example sentence that has a recording.
+  exampleAudioKeys: { id: string; en: string; female: string | null; male: string | null }[];
   // How many times learners have listened to the word: each recording,
   // and the browser's read-through (see app/api/listens).
   listens: { female: number; male: number; speech: number };

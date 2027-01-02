@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useDismissableMenu } from "@/components/ui/use-dismissable-menu";
 import { AnimatePresence, motion } from "framer-motion";
-import { Award, BarChart3, BookOpen, Bug, ChevronDown, Flag, Shirt, Clock, RotateCcw, CreditCard, Flame, GraduationCap, LogIn, LogOut, Mail, Menu, Settings, User, UserPlus, Users, X } from "lucide-react";
+import { Award, AudioLines, BarChart3, BookOpen, Bug, ChevronDown, Flag, Shirt, Clock, RotateCcw, CreditCard, Flame, GraduationCap, LogIn, LogOut, Mail, Menu, Settings, User, UserPlus, Users, X } from "lucide-react";
 import { DonguriAvatar } from "@/components/icons/DonguriAvatar";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { LocaleSwitcher } from "@/components/i18n/locale-switcher";
@@ -302,6 +302,14 @@ function AdminMenu({ role, className }: { role: UserRole; className?: string }) 
             >
               <Flag className="h-4 w-4 text-sumi-soft" aria-hidden="true" />
               {t("admin_recording_flags.title", "Flagged for recording")}
+            </Link>
+            <Link
+              href="/dashboard/admin/audio"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sumi transition hover:bg-sumi/5"
+            >
+              <AudioLines className="h-4 w-4 text-sumi-soft" aria-hidden="true" />
+              {t("admin_audio.title", "Audio")}
             </Link>
 
             <div className="my-1 border-t border-card-border" />

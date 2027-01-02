@@ -73,6 +73,9 @@ export async function startCheckout(): Promise<void> {
     customer: customer.stripeCustomerId,
     client_reference_id: profile.id,
     line_items: [{ price: price.id, quantity: 1 }],
+    // Always charge in yen. Without this, Stripe may convert the price into
+    // the visitor's local currency (e.g. euros), whatever the Dashboard says.
+    adaptive_pricing: { enabled: false },
     payment_method_collection: "always",
     subscription_data: {
       metadata: { userId: profile.id },

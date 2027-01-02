@@ -115,6 +115,18 @@ export default async function AdminHubPage() {
           </Text>
         </Link>
         <Link
+          href="/dashboard/admin/audio"
+          className="rounded-2xl border border-card-border bg-washi-soft p-6 transition hover:border-ai/40"
+        >
+          <Text variant="title" as="h2">{t("admin_audio.title", "Audio")}</Text>
+          <Text variant="small" className="mt-1">
+            {t(
+              "admin_hub.audio_subtitle",
+              "Every recording, searchable by who recorded it — play them back or remove one.",
+            )}
+          </Text>
+        </Link>
+        <Link
           href="/dashboard/admin/avatar"
           className="rounded-2xl border border-card-border bg-washi-soft p-6 transition hover:border-ai/40"
         >

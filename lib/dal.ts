@@ -983,6 +983,8 @@ function toAdminWordSummary(word: {
     romanization: string | null;
     enHighlight: string | null;
     jaHighlight: string | null;
+    audioFemaleKey?: string | null;
+    audioMaleKey?: string | null;
   }[];
   alternateAnswers: { id: string; value: string }[];
 }): AdminWordSummary {
@@ -1003,6 +1005,15 @@ function toAdminWordSummary(word: {
     position: word.position,
     imageKey: word.imageKey,
     audio: wordAudio(word),
+    audioKeys: { female: word.audioFemaleKey, male: word.audioMaleKey },
+    exampleAudioKeys: word.examples
+      .filter((example) => example.audioFemaleKey || example.audioMaleKey)
+      .map((example) => ({
+        id: example.id,
+        en: example.en,
+        female: example.audioFemaleKey ?? null,
+        male: example.audioMaleKey ?? null,
+      })),
     active: word.active,
     wordType: word.wordType as WordType | null,
     secondaryWordType: word.secondaryWordType as WordType | null,
