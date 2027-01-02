@@ -875,6 +875,8 @@ model Lesson {
   // Questions put into the review queue when it's finished (see section 94
   // of supabase/schema.sql), each kept as a word with `lessonCard` set.
   reviewCards       Json               @default("[]") @map("review_cards")
+  // "Test yourself" practice questions, in sets (see section 95).
+  practice          Json               @default("[]")
   xpReward          Int                @default(10) @map("xp_reward")
   requireAllCorrect Boolean            @default(false) @map("require_all_correct")
   published         Boolean            @default(false)

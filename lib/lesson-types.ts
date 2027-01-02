@@ -62,12 +62,12 @@ export type LessonTestBlock = {
   questions: LessonQuestion[];
 };
 
-// "Test yourself": questions asked like a test's, with the answer shown
-// straight after, but not scored — they don't count towards the lesson's
-// score, or its "all answers right to finish".
-export type LessonPracticeBlock = {
+// A set of "Test yourself" questions: asked like a test's, with the
+// answer shown straight after, but not scored — they don't count towards
+// the lesson's score, or its "all answers right to finish". Kept apart
+// from the blocks, in the lesson page's own tab.
+export type LessonPracticeSet = {
   id: string;
-  type: "practice";
   title: string;
   questions: LessonQuestion[];
 };
@@ -82,12 +82,11 @@ export type LessonBlock =
   | LessonTextBlock
   | LessonTranslationsBlock
   | LessonAudioBlock
-  | LessonTestBlock
-  | LessonPracticeBlock;
+  | LessonTestBlock;
 
 export type LessonBlockType = LessonBlock["type"];
 
-export const LESSON_BLOCK_TYPES: LessonBlockType[] = ["heading", "text", "translations", "audio", "test", "practice"];
+export const LESSON_BLOCK_TYPES: LessonBlockType[] = ["heading", "text", "translations", "audio", "test"];
 
 // What the builder edits and saves, besides the blocks.
 export type LessonSettings = {
@@ -102,7 +101,16 @@ export type LessonSettings = {
   published: boolean;
 };
 
-export type LessonDraft = LessonSettings & { blocks: LessonBlock[]; reviewCards: LessonReviewCard[] };
+export type LessonDraft = LessonSettings & {
+  blocks: LessonBlock[];
+  practice: LessonPracticeSet[];
+  reviewCards: LessonReviewCard[];
+};
+
+// A new, empty "Test yourself" set, for the builder.
+export function emptyPracticeSet(): LessonPracticeSet {
+  return { id: newBlockId(), title: "", questions: [emptyQuestion("choice")] };
+}
 
 export function newBlockId(): string {
   return crypto.randomUUID();
@@ -121,7 +129,6 @@ export function emptyBlock(type: LessonBlockType): LessonBlock {
     case "audio":
       return { id, type, label: "", audioKey: null, transcript: "" };
     case "test":
-    case "practice":
       return { id, type, title: "", questions: [emptyQuestion("choice")] };
   }
 }
@@ -188,8 +195,7 @@ export function lessonTitleFor(
   return locale === sourceLanguage && lesson.titleSource ? lesson.titleSource : lesson.title;
 }
 
-// How many questions a lesson's tests ask, in all ("Test yourself" blocks
-// aren't counted — they're not scored).
+// How many questions a lesson's tests ask, in all.
 export function questionCount(blocks: LessonBlock[]): number {
   return blocks.reduce((sum, block) => sum + (block.type === "test" ? block.questions.length : 0), 0);
 }

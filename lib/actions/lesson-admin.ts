@@ -68,6 +68,7 @@ export async function saveLesson(lessonId: string, draft: LessonDraft): Promise<
       requireAllCorrect: parsed.data.requireAllCorrect,
       published: parsed.data.published,
       blocks: parsed.data.blocks,
+      practice: parsed.data.practice,
       reviewCards,
       updatedAt: new Date(),
     },

@@ -2929,3 +2929,24 @@ alter table public.lessons add column if not exists review_cards jsonb not null 
 create index if not exists lessons_course_idx on public.lessons (course_id, position);
 
 alter table public.words add column if not exists lesson_card jsonb;
+
+-- 95. Lesson "Test yourself" -------------------------------------------------------------
+-- A lesson's practice questions, in sets (LessonPracticeSet[] — see
+-- lib/lesson-types.ts): shown in the lesson page's own Test yourself tab,
+-- unscored, rather than as blocks in the lesson. Any "practice" blocks
+-- saved before this are moved over.
+
+alter table public.lessons add column if not exists practice jsonb not null default '[]'::jsonb;
+
+update public.lessons l
+set practice = l.practice || coalesce((
+      select jsonb_agg(jsonb_build_object('id', b->'id', 'title', b->'title', 'questions', b->'questions') order by ord)
+      from jsonb_array_elements(l.blocks) with ordinality as x(b, ord)
+      where b->>'type' = 'practice'
+    ), '[]'::jsonb),
+    blocks = coalesce((
+      select jsonb_agg(b order by ord)
+      from jsonb_array_elements(l.blocks) with ordinality as x(b, ord)
+      where b->>'type' <> 'practice'
+    ), '[]'::jsonb)
+where exists (select 1 from jsonb_array_elements(l.blocks) b where b->>'type' = 'practice');

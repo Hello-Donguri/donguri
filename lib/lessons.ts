@@ -12,6 +12,7 @@ import {
   rightAnswer,
   type LessonBlock,
   type LessonDraft,
+  type LessonPracticeSet,
   type LessonReviewCard,
 } from "@/lib/lesson-types";
 import { Prisma } from "@/generated/prisma/client";
@@ -28,6 +29,11 @@ import { scheduleWeeklyCrownCheck } from "@/lib/weekly-crown";
 function readBlocks(json: unknown): LessonBlock[] {
   const parsed = LessonDraftSchema.shape.blocks.safeParse(json);
   return parsed.success ? (parsed.data as LessonBlock[]) : [];
+}
+
+function readPractice(json: unknown): LessonPracticeSet[] {
+  const parsed = LessonDraftSchema.shape.practice.safeParse(json);
+  return parsed.success ? (parsed.data as LessonPracticeSet[]) : [];
 }
 
 function readReviewCards(json: unknown): LessonReviewCard[] {
@@ -131,6 +137,7 @@ export async function getAdminLesson(lessonId: string): Promise<AdminLesson | nu
       requireAllCorrect: lesson.requireAllCorrect ?? false,
       published: lesson.published,
       blocks,
+      practice: readPractice(lesson.practice),
       reviewCards: readReviewCards(lesson.reviewCards),
     },
     audioUrls: audioUrls(blocks),
@@ -241,6 +248,8 @@ export type LearnerLesson = {
   xpReward: number;
   requireAllCorrect: boolean;
   blocks: LessonBlock[];
+  // "Test yourself" sets, for the tab beside the lesson (none: no tab).
+  practice: LessonPracticeSet[];
   audioUrls: Record<string, string>;
   completed: boolean;
   // How many cards finishing it would put into the review queue.
@@ -275,6 +284,7 @@ export async function getLearnerLesson(courseSlug: string, lessonId: string): Pr
     xpReward: lesson.xpReward,
     requireAllCorrect: lesson.requireAllCorrect,
     blocks,
+    practice: readPractice(lesson.practice),
     audioUrls: audioUrls(blocks),
     completed: lessons[index].completions.length > 0,
     reviewItems: readReviewCards(lesson.reviewCards).filter((card) => card.wordId && playableQuestion(card)).length,

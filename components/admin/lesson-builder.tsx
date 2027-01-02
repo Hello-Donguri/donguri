@@ -6,6 +6,7 @@ import {
   ArrowDown,
   ArrowUp,
   AudioLines,
+  ChevronRight,
   BookmarkPlus,
   Eye,
   Lightbulb,
@@ -30,6 +31,7 @@ import { saveLesson } from "@/lib/actions/lesson-admin";
 import {
   LESSON_BLOCK_TYPES,
   emptyBlock,
+  emptyPracticeSet,
   emptyQuestion,
   newBlockId,
   playableQuestion,
@@ -37,7 +39,7 @@ import {
   type LessonBlock,
   type LessonBlockType,
   type LessonDraft,
-  type LessonPracticeBlock,
+  type LessonPracticeSet,
   type LessonQuestion,
   type LessonTestBlock,
   type LessonTranslationsBlock,
@@ -50,7 +52,6 @@ const BLOCK_STYLE: Record<LessonBlockType, { icon: LucideIcon; hue: string }> = 
   translations: { icon: Table2, hue: HUES.oceanBlue },
   audio: { icon: AudioLines, hue: HUES.tangerine },
   test: { icon: ListChecks, hue: HUES.lavender },
-  practice: { icon: Lightbulb, hue: HUES.goldenOchre },
 };
 
 const INPUT =
@@ -205,6 +206,7 @@ export function LessonBuilder({
                 xpReward: draft.xpReward,
                 requireAllCorrect: draft.requireAllCorrect,
                 blocks: preview.blocks,
+                practice: draft.practice,
                 audioUrls,
                 reviewItems: cards,
               }}
@@ -243,6 +245,11 @@ export function LessonBuilder({
             </Reorder.Group>
             <div ref={listEndRef} />
             <Palette onAdd={addBlock} />
+            <PracticeEditor
+              sets={draft.practice}
+              languages={languages}
+              onChange={(practice) => update({ practice })}
+            />
             <ReviewCardsEditor
               cards={draft.reviewCards}
               languages={languages}
@@ -378,7 +385,6 @@ function useBlockNames(): Record<LessonBlockType, string> {
     translations: t("admin_lessons.block_translations", "Translations"),
     audio: t("admin_lessons.block_audio", "Audio"),
     test: t("admin_lessons.block_test", "Test"),
-    practice: t("admin_lessons.block_practice", "Test yourself"),
   };
 }
 
@@ -548,7 +554,6 @@ function BlockEditor({
         </div>
       );
     case "test":
-    case "practice":
       return <TestEditor block={block} languages={languages} onChange={onChange} />;
   }
 }
@@ -619,36 +624,24 @@ function TranslationsEditor({
   );
 }
 
-// A test or "Test yourself" block: its title, then its questions.
+// A test block: its title, then its questions.
 function TestEditor({
   block,
   languages,
   onChange,
 }: {
-  block: LessonTestBlock | LessonPracticeBlock;
+  block: LessonTestBlock;
   languages: Languages;
   onChange: (block: LessonBlock) => void;
 }) {
   const t = useTranslations();
   return (
     <div className="flex flex-col gap-3">
-      {block.type === "practice" && (
-        <p className="text-xs text-sumi-soft">
-          {t(
-            "admin_lessons.practice_hint",
-            "Practice questions: learners see if they're right and the answer straight away, but they aren't scored.",
-          )}
-        </p>
-      )}
       <Field label={t("admin_lessons.test_title", "Test title (optional)")}>
         <input
           className={INPUT}
           value={block.title}
-          placeholder={
-            block.type === "practice"
-              ? t("lesson_player.test_yourself", "Test yourself")
-              : t("lesson_player.quick_test", "Quick test")
-          }
+          placeholder={t("lesson_player.quick_test", "Quick test")}
           onChange={(event) => onChange({ ...block, title: event.target.value })}
         />
       </Field>
@@ -802,6 +795,129 @@ function QuestionsEditor<Q extends LessonQuestion>({
         {t("admin_lessons.add_question", "Add question")}
       </button>
     </>
+  );
+}
+
+// --- Test yourself ----------------------------------------------------------------
+
+// The lesson's "Test yourself" tab: sets of practice questions, each with
+// an optional title (e.g. one per rule). Not blocks in the lesson — with
+// none, learners see no tab.
+function PracticeEditor({
+  sets,
+  languages,
+  onChange,
+}: {
+  sets: LessonPracticeSet[];
+  languages: Languages;
+  onChange: (sets: LessonPracticeSet[]) => void;
+}) {
+  const t = useTranslations();
+  const setSet = (next: LessonPracticeSet) => onChange(sets.map((set) => (set.id === next.id ? next : set)));
+  // Which sets are unfolded — none to start with, then any just added.
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const total = sets.reduce((sum, set) => sum + set.questions.filter(playableQuestion).length, 0);
+  return (
+    <section
+      id="test-yourself"
+      style={hueVars(HUES.goldenOchre)}
+      className="flex flex-col gap-4 rounded-4xl border-2 border-(--sticker-line) bg-raised p-4 shadow-[3px_4px_0_0_var(--sticker-line)] sm:p-5"
+    >
+      <div className="flex items-center gap-2.5">
+        <span className="sticker flex h-8 w-8 shrink-0 -rotate-6 items-center justify-center rounded-lg">
+          <Lightbulb aria-hidden className="h-4 w-4" strokeWidth={2.5} />
+        </span>
+        <h2 className="flex-1 font-nunito font-black text-sumi">
+          {t("lesson_player.test_yourself", "Test yourself")}
+        </h2>
+        <span className="font-nunito text-sm font-extrabold text-sumi-soft">{total}</span>
+      </div>
+      <p className="text-xs text-sumi-soft">
+        {t(
+          "admin_lessons.practice_explain",
+          "Practice questions in their own tab beside the lesson. Learners see the answer straight away and can have as many goes as they like; they aren't scored. With none, the tab isn't shown.",
+        )}
+      </p>
+      {sets.length === 0 && (
+        <p className="rounded-2xl border-2 border-dashed border-(--sticker-line) bg-(--sticker-wash) px-4 py-4 text-center font-nunito text-sm font-bold text-sumi-soft">
+          {t("admin_lessons.practice_empty", "No practice questions yet.")}
+        </p>
+      )}
+      {/* Each set folds away to its title, so a long list stays easy to
+          get around — a new one starts open. */}
+      {sets.map((set, index) => (
+        <details
+          key={set.id}
+          open={open.has(set.id)}
+          onToggle={(event) => {
+            const isOpen = event.currentTarget.open;
+            setOpen((current) => {
+              if (isOpen === current.has(set.id)) return current;
+              const next = new Set(current);
+              if (isOpen) next.add(set.id);
+              else next.delete(set.id);
+              return next;
+            });
+          }}
+          className="group/set rounded-3xl border-2 border-dashed border-(--sticker-line) bg-(--sticker-wash)"
+        >
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 sm:px-4 [&::-webkit-details-marker]:hidden">
+            <ChevronRight
+              aria-hidden
+              className="h-4 w-4 shrink-0 text-(--sticker-ink) transition-transform group-open/set:rotate-90 dark:text-(--sticker)"
+            />
+            <span className="min-w-0 flex-1 truncate font-nunito font-extrabold text-sumi">
+              {set.title || t("admin_lessons.practice_set_untitled", "Set {{n}}", { n: index + 1 })}
+            </span>
+            <span className="shrink-0 font-nunito text-xs font-extrabold text-sumi-soft">
+              {t("lessons_page.questions", "{{n}} questions", { n: set.questions.length })}
+            </span>
+          </summary>
+          <div className="flex flex-col gap-3 border-t-2 border-dashed border-(--sticker-line) p-3 sm:p-4">
+          <div className="flex items-end gap-2">
+            <Field
+              label={t("admin_lessons.practice_set_n", "Set {{n}} title (optional)", { n: index + 1 })}
+              className="flex-1"
+            >
+              <input
+                className={INPUT}
+                value={set.title}
+                placeholder={t("admin_lessons.practice_set_placeholder", "e.g. Rule 1: just add -s")}
+                onChange={(event) => setSet({ ...set, title: event.target.value })}
+              />
+            </Field>
+            <button
+              type="button"
+              className={cn(ICON_BUTTON, "h-10 hover:bg-shu/10 hover:text-shu")}
+              onClick={() => onChange(sets.filter((other) => other.id !== set.id))}
+              aria-label={t("admin_lessons.practice_remove_set", "Remove set")}
+            >
+              <Trash2 aria-hidden className="h-4 w-4" />
+            </button>
+          </div>
+          <QuestionsEditor
+            questions={set.questions}
+            languages={languages}
+            max={50}
+            onChange={(questions) => setSet({ ...set, questions })}
+          />
+          </div>
+        </details>
+      ))}
+      <button
+        type="button"
+        className={cn(SMALL_PILL, "self-start")}
+        disabled={sets.length >= 20}
+        onClick={() => {
+          const set = emptyPracticeSet();
+          setOpen((current) => new Set(current).add(set.id));
+          onChange([...sets, set]);
+        }}
+      >
+        <Plus aria-hidden className="h-3.5 w-3.5" strokeWidth={3} />
+        {t("admin_lessons.practice_add_set", "Add a set of questions")}
+      </button>
+    </section>
   );
 }
 

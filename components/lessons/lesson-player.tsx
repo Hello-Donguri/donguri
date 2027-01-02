@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
+  BookOpenText,
   Check,
   CircleCheck,
   Lightbulb,
@@ -26,7 +27,7 @@ import {
   playableQuestion,
   type LessonAudioBlock,
   type LessonBlock,
-  type LessonPracticeBlock,
+  type LessonPracticeSet,
   type LessonQuestion,
   type LessonTestBlock,
   type LessonTranslationsBlock,
@@ -43,6 +44,8 @@ export type PlayableLesson = {
   // Every answer has to be right (wrong ones retried) to finish.
   requireAllCorrect?: boolean;
   blocks: LessonBlock[];
+  // "Test yourself" sets, in a tab beside the lesson.
+  practice?: LessonPracticeSet[];
   audioUrls: Record<string, string>;
   reviewItems: number;
   completed?: boolean;
@@ -58,7 +61,6 @@ function isEmpty(block: LessonBlock): boolean {
     case "audio":
       return !block.audioKey;
     case "test":
-    case "practice":
       return !block.questions.some(playableQuestion);
   }
 }
@@ -80,9 +82,9 @@ type Answer = { correct: boolean; given: string };
 
 // A hand-built lesson, read top to bottom: its blocks in order, up to the
 // next test — answering that test's questions opens the rest, a stretch at
-// a time ("Test yourself" practice doesn't hold them up, and isn't
-// scored) — and "Finish lesson" at the end, which (on the learner's page)
+// a time — and "Finish lesson" at the end, which (on the learner's page)
 // awards its XP and puts its review items into their queue the first time.
+// "Test yourself" practice is in a tab of its own beside it, unscored.
 // `preview` is the builder's: everything plays, nothing's saved.
 export function LessonPlayer({
   lesson,
@@ -96,17 +98,25 @@ export function LessonPlayer({
   preview?: boolean;
 }) {
   const t = useTranslations();
+  // "Test yourself" blocks go in their own tab; the rest is the lesson.
   const blocks = useMemo(
     () =>
       lesson.blocks
         .filter((block) => !isEmpty(block))
         .map((block) =>
-          block.type === "test" || block.type === "practice"
-            ? { ...block, questions: block.questions.filter(playableQuestion) }
-            : block,
+          block.type === "test" ? { ...block, questions: block.questions.filter(playableQuestion) } : block,
         ),
     [lesson.blocks],
   );
+  // Only sets with something to ask — none at all, and there's no tab.
+  const practice = useMemo(
+    () =>
+      (lesson.practice ?? [])
+        .map((set) => ({ ...set, questions: set.questions.filter(playableQuestion) }))
+        .filter((set) => set.questions.length > 0),
+    [lesson.practice],
+  );
+  const [tab, setTab] = useState<"lesson" | "practice">("lesson");
   const strict = Boolean(lesson.requireAllCorrect);
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   // Whether each question was right the first time — the score kept,
@@ -178,8 +188,75 @@ export function LessonPlayer({
     });
   }
 
+  // Answers in the Test yourself tab, cleared to go again.
+  function resetPractice() {
+    const ids = new Set(practice.flatMap((block) => block.questions.map((question) => question.id)));
+    setAnswers((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !ids.has(id))));
+  }
+
+  const practiceQuestions = practice.flatMap((block) => block.questions);
+  const practiceRight = practiceQuestions.filter((question) => answers[question.id]?.correct).length;
+  const practiceAnswered = practiceQuestions.filter((question) => answers[question.id]).length;
+
   return (
     <div className="flex flex-col gap-5">
+      {practice.length > 0 && (
+        <LessonTabs
+          tab={tab}
+          onChange={setTab}
+          practiceCount={practiceQuestions.length}
+        />
+      )}
+
+      {/* Test yourself: every practice question at once, as often as they
+          like — kept mounted, so answers survive switching tabs. */}
+      {practice.length > 0 && (
+        <div className={cn("flex flex-col gap-5", tab !== "practice" && "hidden")}>
+          <div
+            style={hueVars(HUES.goldenOchre)}
+            className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border-2 border-(--sticker-line) bg-(--sticker-wash) px-4 py-3"
+          >
+            <p className="font-nunito text-sm font-bold text-sumi-soft">
+              {t(
+                "lesson_player.practice_intro",
+                "Practise what the lesson covers. These aren't scored — have as many goes as you like.",
+              )}
+            </p>
+            <div className="flex items-center gap-3">
+              <span className="sticker -rotate-2 rounded-full px-3 py-0.5 font-nunito text-sm font-black">
+                {t("lesson_player.practice_score", "{{right}}/{{total}} right", {
+                  right: practiceRight,
+                  total: practiceQuestions.length,
+                })}
+              </span>
+              {practiceAnswered > 0 && (
+                <Button size="sm" variant="secondary" onClick={resetPractice}>
+                  <RotateCcw aria-hidden className="h-4 w-4" />
+                  {t("lesson_player.practice_reset", "Start again")}
+                </Button>
+              )}
+            </div>
+          </div>
+          {practice.map((set) => (
+            <TestView
+              key={set.id}
+              block={set}
+              practice
+              answers={answers}
+              strict={false}
+              onAnswer={answer}
+              onRetry={retry}
+            />
+          ))}
+          <div className="flex justify-center">
+            <Button size="lg" variant="secondary" onClick={() => setTab("lesson")}>
+              {t("lesson_player.back_to_lesson", "Back to the lesson")}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className={cn("flex flex-col gap-5", tab !== "lesson" && "hidden")}>
       {shown.map((stretch, index) => (
         <div key={index} ref={index === shown.length - 1 ? endRef : undefined} className="flex scroll-mt-24 flex-col gap-5">
           {stretch.map((block) => (
@@ -255,6 +332,64 @@ export function LessonPlayer({
           {error && <p className="text-sm font-semibold text-shu">{error}</p>}
         </div>
       )}
+      </div>
+    </div>
+  );
+}
+
+// "Lesson" and "Test yourself", over the lesson — only when it has
+// practice questions.
+function LessonTabs({
+  tab,
+  onChange,
+  practiceCount,
+}: {
+  tab: "lesson" | "practice";
+  onChange: (tab: "lesson" | "practice") => void;
+  practiceCount: number;
+}) {
+  const t = useTranslations();
+  const tabs = [
+    { key: "lesson" as const, hue: HUES.oceanBlue, icon: BookOpenText, label: t("lesson_player.tab_lesson", "Lesson") },
+    {
+      key: "practice" as const,
+      hue: HUES.goldenOchre,
+      icon: Lightbulb,
+      label: t("lesson_player.test_yourself", "Test yourself"),
+      count: practiceCount,
+    },
+  ];
+  return (
+    <div role="tablist" className="flex flex-wrap gap-2">
+      {tabs.map(({ key, hue, icon: Icon, label, count }) => (
+        <button
+          key={key}
+          type="button"
+          role="tab"
+          aria-selected={tab === key}
+          onClick={() => onChange(key)}
+          style={hueVars(hue)}
+          className={cn(
+            "inline-flex items-center gap-2 rounded-full px-4 py-2 font-nunito text-sm font-extrabold transition",
+            tab === key
+              ? "sticker -rotate-1"
+              : "border-2 border-(--sticker-line) bg-raised text-(--sticker-ink) hover:-translate-y-0.5 hover:bg-(--sticker-wash) dark:text-(--sticker)",
+          )}
+        >
+          <Icon aria-hidden className="h-4 w-4" strokeWidth={2.5} />
+          {label}
+          {count !== undefined && (
+            <span
+              className={cn(
+                "rounded-full px-1.5 text-xs font-black",
+                tab === key ? "bg-white/25" : "bg-(--sticker-wash)",
+              )}
+            >
+              {count}
+            </span>
+          )}
+        </button>
+      ))}
     </div>
   );
 }
@@ -308,8 +443,6 @@ function LessonBlockView({
       return <AudioView block={block} url={block.audioKey ? audioUrls[block.audioKey] : undefined} />;
     case "test":
       return <TestView block={block} answers={answers} strict={strict} onAnswer={onAnswer} onRetry={onRetry} />;
-    case "practice":
-      return <TestView block={block} answers={answers} strict={false} onAnswer={onAnswer} onRetry={onRetry} />;
   }
 }
 
@@ -402,24 +535,25 @@ function AudioView({ block, url }: { block: LessonAudioBlock; url?: string }) {
   );
 }
 
-// A test — or a "Test yourself" block, asked the same way but unscored:
-// golden rather than purple, the answer always shown, and another go
-// offered on each question.
+// A test — or a "Test yourself" set (`practice`), asked the same way but
+// unscored: golden rather than purple, the answer always shown, and
+// another go offered on each question.
 function TestView({
   block,
+  practice = false,
   answers,
   strict,
   onAnswer,
   onRetry,
 }: {
-  block: LessonTestBlock | LessonPracticeBlock;
+  block: LessonTestBlock | LessonPracticeSet;
+  practice?: boolean;
   answers: Record<string, Answer>;
   strict: boolean;
   onAnswer: (question: LessonQuestion, given: string) => void;
   onRetry: (question: LessonQuestion) => void;
 }) {
   const t = useTranslations();
-  const practice = block.type === "practice";
   const Icon = practice ? Lightbulb : Sparkles;
   return (
     <section
@@ -437,11 +571,6 @@ function TestView({
           {block.title ||
             (practice ? t("lesson_player.test_yourself", "Test yourself") : t("lesson_player.quick_test", "Quick test"))}
         </h3>
-        {practice && (
-          <span className="rounded-full border-2 border-(--sticker-line) bg-raised px-2.5 py-0.5 font-nunito text-xs font-extrabold text-(--sticker-ink) dark:text-(--sticker)">
-            {t("lesson_player.practice_chip", "Practice · not scored")}
-          </span>
-        )}
       </div>
       <ol className="flex flex-col gap-4">
         {block.questions.map((question, index) => (
