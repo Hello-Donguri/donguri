@@ -21,14 +21,12 @@ import {
 } from "@/lib/dal";
 import { getTranslator } from "@/lib/i18n/server";
 import { getCompletedLessons, getCourseLessons } from "@/lib/lessons";
-import { lessonTitleFor } from "@/lib/lesson-types";
 import { LessonDevTools } from "@/components/lessons/lesson-dev-tools";
 import { LessonsStrip } from "@/components/lessons/lessons-strip";
 import {
   ArrowLeft,
   BookMarked,
   Globe,
-  Layers,
   Sparkles,
   Sun,
 } from "lucide-react";
@@ -443,8 +441,7 @@ export default async function CourseHomePage({ params }: PageProps) {
   const challengeCardStyle = todayCardStyle(HUES.lavender);
   const challengeCardContent = (
     <TodayCardBody
-      // Beside the Next lesson card, making the Today cards a 2×2 grid.
-      layout="tall"
+      layout="wide"
       glyph="挑"
       locked={challengeLocked}
       badge={<CountBadge count={challengesLeft} />}
@@ -760,7 +757,7 @@ export default async function CourseHomePage({ params }: PageProps) {
               </div>
 
               {/* DAILY CHALLENGE */}
-              <div data-tour="challenge" className="grid">
+              <div data-tour="challenge" className="grid lg:col-span-2">
                 {challengesDone ? (
                   <div
                     aria-disabled="true"
@@ -786,98 +783,6 @@ export default async function CourseHomePage({ params }: PageProps) {
                   </Link>
                 )}
               </div>
-
-              {/* NEXT LESSON: the first of the course's lessons not yet
-                  finished — only when there is one. */}
-              {nextLesson ? (
-                <div className="grid">
-                  <Link
-                    href={lessonHref ?? lessonsHref}
-                    className={todayCardClass("live")}
-                    style={todayCardStyle(HUES.oceanBlue)}
-                  >
-                    <TodayCardBody
-                      glyph="課"
-                      label={t("course_home.lesson_label", "Next lesson")}
-                      title={lessonTitleFor(
-                        nextLesson,
-                        locale,
-                        course.sourceLanguage,
-                      )}
-                      tag={
-                        <span className="sticker inline-flex shrink-0 -rotate-2 items-center gap-1 rounded-full px-2.5 py-0.5 font-nunito text-xs font-black">
-                          <Layers
-                            aria-hidden
-                            className="h-3 w-3"
-                            strokeWidth={2.5}
-                          />
-                          {t("course_home.lesson_deeper", "Deeper topic")}
-                        </span>
-                      }
-                      subtitle={t(
-                        "course_home.lesson_subtitle_count",
-                        "Lesson {{n}} of {{total}} · {{xp}} XP",
-                        {
-                          n: courseLessons.indexOf(nextLesson) + 1,
-                          total: courseLessons.length,
-                          xp: nextLesson.xpReward,
-                        },
-                      )}
-                      cta={
-                        <FakeButton>
-                          {t("course_home.lesson_cta", "Start lesson")}
-                        </FakeButton>
-                      }
-                      picture={
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src="/images/lesson-reader.svg"
-                          alt=""
-                          className="h-full w-full object-contain"
-                        />
-                      }
-                    />
-                  </Link>
-                </div>
-              ) : (
-                // Nothing to do: every lesson is finished, or there
-                // aren't any yet.
-                <div className="grid">
-                  <div
-                    aria-disabled="true"
-                    className={todayCardClass("idle")}
-                    style={todayCardStyle(HUES.oceanBlue)}
-                  >
-                    <TodayCardBody
-                      glyph="課"
-                      label={t("course_home.lesson_label_empty", "Lessons")}
-                      title={
-                        courseLessons.length > 0
-                          ? t(
-                              "course_home.lesson_done_title",
-                              "All lessons done",
-                            )
-                          : t(
-                              "course_home.lesson_none_title",
-                              "Lessons coming soon",
-                            )
-                      }
-                      subtitle={t(
-                        "course_home.lesson_explain",
-                        "Lessons take a closer look at trickier topics, with explanations, examples and quick tests.",
-                      )}
-                      picture={
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src="/images/lesson-reader.svg"
-                          alt=""
-                          className="h-full w-full object-contain"
-                        />
-                      }
-                    />
-                  </div>
-                </div>
-              )}
             </div>
           </section>
 
