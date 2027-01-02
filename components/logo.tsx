@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProBadge } from "@/components/ui/pro-badge";
 
 // `wordmarkClassName` lets a caller hide the "Hello Donguri" text at some
 // breakpoints (e.g. `sr-only md:not-sr-only`) while keeping the link's
@@ -8,10 +9,13 @@ export function Logo({
   href = "/",
   className = "",
   wordmarkClassName = "",
+  pro = false,
 }: {
   href?: string;
   className?: string;
   wordmarkClassName?: string;
+  // A paying member: a gold "PRO" sticker after the wordmark.
+  pro?: boolean;
 }) {
   return (
     <Link
@@ -30,6 +34,7 @@ export function Logo({
       {/* Light mode sits on the sage header, where the red would be too
           faint, so the wordmark is ink; dark mode keeps the red. */}
       <span className={`text-xl text-sumi dark:text-shu ${wordmarkClassName}`}>Hello Donguri</span>
+      {pro && <ProBadge className="-ml-1 -translate-y-1.5" />}
     </Link>
   );
 }

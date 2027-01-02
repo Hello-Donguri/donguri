@@ -22,6 +22,8 @@ import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { BillingActionButton } from "@/components/billing/billing-action-button";
 import DonguriMascot from "@/components/icons/DonguriMascot";
 import { HUES, hueVars } from "@/components/ui/hue";
+import { ProBadge } from "@/components/ui/pro-badge";
+import { WelcomeConfetti } from "@/components/billing/welcome-confetti";
 import { cn } from "@/lib/utils";
 import { Text } from "@/components/ui/text";
 
@@ -112,7 +114,7 @@ export default async function BillingPage({ searchParams }: PageProps) {
 
   return (
     <div className="flex flex-col gap-8">
-      {profile.hasAccess && (
+      {profile.hasAccess && !subscription && (
         <div>
           <PageTitle>{t("billing.heading", "Membership")}</PageTitle>
           <PageSubtitle>
@@ -135,98 +137,172 @@ export default async function BillingPage({ searchParams }: PageProps) {
       {profile.hasAccess && subscription ? (
         <section
           style={hueVars(pastDue ? HUES.raspberry : HUES.jadeGreen)}
-          className="flex max-w-2xl flex-col gap-5 rounded-4xl border-2 border-(--sticker-line) bg-raised p-6 shadow-[4px_6px_0_0_var(--sticker-line)] sm:p-7"
+          className="w-full max-w-4xl overflow-hidden rounded-4xl border-2 border-(--sticker-line) bg-raised shadow-[4px_6px_0_0_var(--sticker-line)]"
         >
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
+          {/* The band: Donguri with a big PRO sticker, the plan and its state. */}
+          <div className="relative border-b-2 border-(--sticker-line) bg-(--sticker-wash) px-6 py-8 sm:px-10">
+            <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
               <span
                 style={hueVars(HUES.goldenOchre)}
-                className="flex h-16 w-16 shrink-0 -rotate-6 items-center justify-center rounded-2xl border-2 border-(--sticker-line) bg-(--sticker-wash) p-2 shadow-[2px_3px_0_0_var(--sticker-line)]"
+                className="relative flex h-24 w-24 shrink-0 -rotate-6 items-center justify-center rounded-3xl border-2 border-(--sticker-line) bg-(--sticker-wash) p-3 shadow-[3px_4px_0_0_var(--sticker-line)] sm:h-28 sm:w-28"
               >
                 <DonguriMascot
                   className="profile-bob h-full w-auto"
                   aria-hidden
                 />
+                <ProBadge
+                  size="lg"
+                  className="absolute -top-3 -right-4 rotate-12"
+                />
               </span>
-              <div>
-                <Text variant="h2" className="font-nunito font-black">
+
+              <div className="flex min-w-0 flex-col items-start gap-2">
+                <span className="sticker -rotate-2 rounded-full px-3 py-0.5 font-nunito text-xs font-black tracking-[0.14em] uppercase">
                   {t("billing.plan_name", "Donguri Membership")}
-                </Text>
-                <p className="font-nunito text-sm font-extrabold text-(--sticker-ink) dark:text-(--sticker)">
-                  {priceLabel}
-                </p>
+                </span>
+                <PageTitle className="font-nunito font-black text-balance">
+                  {pastDue
+                    ? t("billing.pro_title_past_due", "Keep your Pro going")
+                    : status === "trialing"
+                      ? t("billing.pro_title_trial", "You're trying Donguri Pro")
+                      : t("billing.pro_title", "You're a Donguri Pro")}
+                </PageTitle>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-nunito text-base font-extrabold text-(--sticker-ink) dark:text-(--sticker)">
+                    {priceLabel}
+                  </span>
+                  <StatusBadge
+                    status={status}
+                    cancelling={subscription.cancelAtPeriodEnd}
+                    t={t}
+                  />
+                </div>
               </div>
             </div>
-            <StatusBadge
-              status={status}
-              cancelling={subscription.cancelAtPeriodEnd}
-              t={t}
+
+            {/* Charles peeks up from the bottom corner of the band. */}
+            <Image
+              src="/images/charles-profile.svg"
+              alt=""
+              width={1254}
+              height={1254}
+              className="absolute right-6 -bottom-0.5 hidden h-24 w-auto -scale-x-100 md:block"
             />
           </div>
 
-          <div className="flex items-start gap-3 rounded-2xl border-2 border-(--sticker-line) bg-(--sticker-wash) px-4 py-3.5 text-sm text-sumi">
-            <span className="sticker flex h-8 w-8 shrink-0 -rotate-6 items-center justify-center rounded-lg">
-              <CalendarDays aria-hidden className="h-4 w-4" strokeWidth={2.5} />
-            </span>
-            <Text variant="body" tone="inherit" className="self-center">
-              {status === "trialing"
-                ? subscription.cancelAtPeriodEnd
-                  ? t(
-                      "billing.trial_cancelling",
-                      "Your free trial ends on {{date}} and won't renew. You won't be charged.",
-                      {
-                        date: formatDate(subscription.trialEnd),
-                      },
-                    )
-                  : t(
-                      "billing.trial_active",
-                      "Your free trial ends on {{date}}. After that you'll be charged {{price}} unless you cancel before then.",
-                      {
-                        date: formatDate(subscription.trialEnd),
-                        price: priceLabel,
-                      },
-                    )
-                : pastDue
-                  ? t(
-                      "billing.past_due",
-                      "Your last payment didn't go through. Please update your payment method to keep your access.",
-                    )
-                  : subscription.cancelAtPeriodEnd
-                    ? t(
-                        "billing.cancelling",
-                        "Your membership ends on {{date}} and won't renew.",
-                        {
-                          date: formatDate(subscription.currentPeriodEnd),
-                        },
-                      )
-                    : t(
-                        "billing.renews",
-                        "Your membership renews on {{date}}.",
-                        {
-                          date: formatDate(subscription.currentPeriodEnd),
-                        },
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_20rem]">
+            {/* What the membership unlocks, each ticked off. */}
+            <div className="flex flex-col gap-4 px-6 py-7 sm:px-10">
+              <Text variant="h3" as="h2" className="font-nunito font-black">
+                {t("billing.unlocked_heading", "Everything's unlocked")}
+              </Text>
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {features.map((feature, index) => (
+                  <li
+                    key={feature.title}
+                    style={hueVars(feature.hue)}
+                    className="relative flex items-center gap-3 rounded-2xl border-2 border-(--sticker-line) bg-(--sticker-wash) p-3.5 font-nunito text-sm leading-tight font-extrabold text-sumi"
+                  >
+                    <span
+                      className={cn(
+                        "sticker flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+                        index % 2 ? "rotate-6" : "-rotate-6",
                       )}
-            </Text>
-          </div>
+                    >
+                      <feature.icon
+                        aria-hidden
+                        className="h-5 w-5"
+                        strokeWidth={2.5}
+                      />
+                    </span>
+                    <span className="flex-1">{feature.title}</span>
+                    <span
+                      style={hueVars(HUES.jadeGreen)}
+                      className="sticker flex h-6 w-6 shrink-0 rotate-6 items-center justify-center rounded-full shadow-none"
+                    >
+                      <Check
+                        aria-hidden
+                        className="h-3.5 w-3.5"
+                        strokeWidth={3.5}
+                      />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-          <div className="flex flex-col gap-3 border-t-2 border-dashed border-(--sticker-line) pt-5 sm:flex-row sm:items-center sm:justify-between">
-            <Text variant="small">
-              {t(
-                "billing.portal_hint",
-                "Update your card, download invoices or cancel on Stripe's secure page.",
-              )}
-            </Text>
-            <BillingActionButton
-              action={openBillingPortal}
-              hue={pastDue ? HUES.raspberry : HUES.oceanBlue}
-              className="self-start sm:self-auto"
-              pendingText={t("billing.opening", "Opening…")}
-            >
-              <CreditCard aria-hidden className="h-4 w-4" strokeWidth={2.5} />
-              {pastDue
-                ? t("billing.update_payment", "Update payment method")
-                : t("billing.manage", "Manage billing")}
-            </BillingActionButton>
+            {/* The plan: when it renews (or ends), and Stripe's portal. */}
+            <div className="flex flex-col gap-4 border-t-2 border-dashed border-(--sticker-line) px-6 py-7 sm:px-10 lg:border-t-0 lg:border-l-2 lg:px-7">
+              <Text variant="h3" as="h2" className="font-nunito font-black">
+                {t("billing.your_plan", "Your plan")}
+              </Text>
+              <div className="flex items-start gap-3 rounded-2xl border-2 border-(--sticker-line) bg-(--sticker-wash) px-4 py-3.5 text-sm text-sumi">
+                <span className="sticker flex h-8 w-8 shrink-0 -rotate-6 items-center justify-center rounded-lg">
+                  <CalendarDays
+                    aria-hidden
+                    className="h-4 w-4"
+                    strokeWidth={2.5}
+                  />
+                </span>
+                <Text variant="small" tone="inherit" className="self-center">
+                  {status === "trialing"
+                    ? subscription.cancelAtPeriodEnd
+                      ? t(
+                          "billing.trial_cancelling",
+                          "Your free trial ends on {{date}} and won't renew. You won't be charged.",
+                          {
+                            date: formatDate(subscription.trialEnd),
+                          },
+                        )
+                      : t(
+                          "billing.trial_active",
+                          "Your free trial ends on {{date}}. After that you'll be charged {{price}} unless you cancel before then.",
+                          {
+                            date: formatDate(subscription.trialEnd),
+                            price: priceLabel,
+                          },
+                        )
+                    : pastDue
+                      ? t(
+                          "billing.past_due",
+                          "Your last payment didn't go through. Please update your payment method to keep your access.",
+                        )
+                      : subscription.cancelAtPeriodEnd
+                        ? t(
+                            "billing.cancelling",
+                            "Your membership ends on {{date}} and won't renew.",
+                            {
+                              date: formatDate(subscription.currentPeriodEnd),
+                            },
+                          )
+                        : t(
+                            "billing.renews",
+                            "Your membership renews on {{date}}.",
+                            {
+                              date: formatDate(subscription.currentPeriodEnd),
+                            },
+                          )}
+                </Text>
+              </div>
+
+              <BillingActionButton
+                action={openBillingPortal}
+                hue={pastDue ? HUES.raspberry : HUES.oceanBlue}
+                fullWidth
+                pendingText={t("billing.opening", "Opening…")}
+              >
+                <CreditCard aria-hidden className="h-4 w-4" strokeWidth={2.5} />
+                {pastDue
+                  ? t("billing.update_payment", "Update payment method")
+                  : t("billing.manage", "Manage billing")}
+              </BillingActionButton>
+              <Text variant="caption">
+                {t(
+                  "billing.portal_hint",
+                  "Update your card, download invoices or cancel on Stripe's secure page.",
+                )}
+              </Text>
+            </div>
           </div>
         </section>
       ) : profile.hasAccess ? (
@@ -425,18 +501,22 @@ async function CheckoutNotice({
     <>
       {justStarted && (
         <div
-          style={hueVars(HUES.jadeGreen)}
-          className="flex max-w-2xl flex-col gap-4 rounded-4xl border-2 border-(--sticker-line) bg-(--sticker-wash) p-5 shadow-[3px_4px_0_0_var(--sticker-line)] sm:flex-row sm:items-center"
+          style={hueVars(HUES.goldenOchre)}
+          className="relative flex max-w-4xl flex-col gap-4 overflow-hidden rounded-4xl border-2 border-(--sticker-line) bg-(--sticker-wash) p-5 shadow-[3px_4px_0_0_var(--sticker-line)] sm:flex-row sm:items-center sm:p-6"
         >
-          <DonguriMascot
-            className="profile-bob h-16 w-auto shrink-0 self-start sm:self-center"
-            aria-hidden
-          />
-          <div className="flex-1">
+          <WelcomeConfetti />
+          <span className="relative shrink-0 self-start sm:self-center">
+            <DonguriMascot
+              className="profile-bob h-16 w-auto"
+              aria-hidden
+            />
+            <ProBadge className="absolute -top-1 -right-3 rotate-12" />
+          </span>
+          <div className="relative flex-1">
             <Text variant="h3" as="p" className="font-nunito font-black">
               {isTrial
                 ? t("billing.welcome_trial", "Your free trial has started 🎉")
-                : t("billing.welcome_member", "Welcome to Donguri 🎉")}
+                : t("billing.welcome_pro", "Welcome to Donguri Pro 🎉")}
             </Text>
             <Text variant="small">
               {t(
@@ -447,7 +527,8 @@ async function CheckoutNotice({
           </div>
           <Link
             href="/dashboard"
-            className="sticker inline-flex h-11 items-center gap-1.5 self-start rounded-full px-5 font-nunito text-sm font-extrabold transition hover:-translate-y-0.5 sm:self-auto"
+            style={hueVars(HUES.jadeGreen)}
+            className="sticker relative inline-flex h-11 items-center gap-1.5 self-start rounded-full px-5 font-nunito text-sm font-extrabold transition hover:-translate-y-0.5 sm:self-auto"
           >
             {t("billing.start_learning", "Start learning")}
             <ArrowRight aria-hidden className="h-4 w-4" strokeWidth={2.5} />

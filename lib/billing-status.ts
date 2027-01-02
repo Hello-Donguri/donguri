@@ -14,3 +14,9 @@ export function hasActiveAccess(
   if (role === "admin" || role === "tester") return true;
   return subscription?.status != null && ACCESS_STATUSES.has(subscription.status);
 }
+
+// A paying (or trialling) member — not admins and testers, who have access
+// without a subscription. Gets the "PRO" sticker in the header.
+export function isSubscribed(subscription: { status: string | null } | null): boolean {
+  return subscription?.status != null && ACCESS_STATUSES.has(subscription.status);
+}

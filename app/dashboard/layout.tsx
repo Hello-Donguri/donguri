@@ -12,6 +12,7 @@ import { connection } from "next/server";
 import { getOutfit } from "@/lib/avatar";
 import { LevelsProvider } from "@/components/levels/levels-provider";
 import { DEFAULT_COURSE_HREF } from "@/lib/default-course";
+import { isSubscribed } from "@/lib/billing-status";
 
 export default function DashboardLayout({
   children,
@@ -74,6 +75,7 @@ async function loadHeader() {
       role: profile.role,
       isGuest: profile.is_guest,
     },
+    isPro: isSubscribed(profile.subscription),
     outfit,
     streaks,
     xp: profile.xp,
@@ -83,12 +85,13 @@ async function loadHeader() {
 
 // Signed up: back to English for Japanese speakers. Guests: the home page.
 async function DashboardLogo() {
-  const { profile } = await loadHeader();
+  const { profile, isPro } = await loadHeader();
 
   return (
     <Logo
       href={profile.isGuest ? "/" : DEFAULT_COURSE_HREF}
       wordmarkClassName="sr-only md:not-sr-only"
+      pro={isPro}
     />
   );
 }
