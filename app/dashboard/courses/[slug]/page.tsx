@@ -20,9 +20,10 @@ import {
   requireProfile,
 } from "@/lib/dal";
 import { getTranslator } from "@/lib/i18n/server";
-import { getCompletedLessons, getNextLesson } from "@/lib/lessons";
+import { getCompletedLessons, getCourseLessons } from "@/lib/lessons";
 import { lessonTitleFor } from "@/lib/lesson-types";
 import { LessonDevTools } from "@/components/lessons/lesson-dev-tools";
+import { LessonsStrip } from "@/components/lessons/lessons-strip";
 import {
   ArrowLeft,
   BookMarked,
@@ -122,7 +123,7 @@ async function loadCourseHome(slug: string) {
     allowance,
     wordCounts,
     starter,
-    nextLesson,
+    courseLessons,
     completedLessons,
   ] = await Promise.all([
     getCourseDecks(slug),
@@ -137,7 +138,7 @@ async function loadCourseHome(slug: string) {
     getLearningAllowance(),
     getWordListCounts(slug),
     getStarterStatus(slug),
-    getNextLesson(slug),
+    getCourseLessons(slug),
     getCompletedLessons(slug),
   ]);
 
@@ -173,7 +174,7 @@ async function loadCourseHome(slug: string) {
     allowance,
     wordCounts,
     starter,
-    nextLesson,
+    courseLessons,
     completedLessons,
     roomItemCount,
     isAdmin,
@@ -208,7 +209,7 @@ export default async function CourseHomePage({ params }: PageProps) {
       allowance,
       wordCounts,
       starter,
-      nextLesson,
+      courseLessons,
       completedLessons,
       roomItemCount,
       isAdmin,
@@ -398,9 +399,11 @@ export default async function CourseHomePage({ params }: PageProps) {
   // review queue cleared, and the daily challenge done.
   const learntToday =
     (todayActivity?.vocab ?? 0) + (todayActivity?.grammar ?? 0);
-  const lessonHref = nextLesson
-    ? `/dashboard/courses/${slug}/decks/${nextLesson.deckId}/lessons/${nextLesson.id}`
-    : null;
+  // The course's lessons (see LessonsStrip), and the first not yet
+  // finished — the Today grid's "Next lesson".
+  const lessonsHref = `/dashboard/courses/${slug}/lessons`;
+  const nextLesson = courseLessons.find((lesson) => !lesson.completed) ?? null;
+  const lessonHref = nextLesson ? `${lessonsHref}/${nextLesson.id}` : null;
   const todoItems: TodayTodoItem[] = [
     {
       key: "learn",
@@ -784,13 +787,12 @@ export default async function CourseHomePage({ params }: PageProps) {
                 )}
               </div>
 
-              {/* NEXT LESSON: the first hand-built lesson not yet finished
-                  in their active decks (see getNextLesson) — only when
-                  there is one. */}
+              {/* NEXT LESSON: the first of the course's lessons not yet
+                  finished — only when there is one. */}
               {nextLesson ? (
                 <div className="grid">
                   <Link
-                    href={`/dashboard/courses/${slug}/decks/${nextLesson.deckId}/lessons/${nextLesson.id}`}
+                    href={lessonHref ?? lessonsHref}
                     className={todayCardClass("live")}
                     style={todayCardStyle(HUES.oceanBlue)}
                   >
@@ -813,9 +815,13 @@ export default async function CourseHomePage({ params }: PageProps) {
                         </span>
                       }
                       subtitle={t(
-                        "course_home.lesson_subtitle_xp",
-                        "A deeper look at a trickier topic · {{xp}} XP",
-                        { xp: nextLesson.xpReward },
+                        "course_home.lesson_subtitle_count",
+                        "Lesson {{n}} of {{total}} · {{xp}} XP",
+                        {
+                          n: courseLessons.indexOf(nextLesson) + 1,
+                          total: courseLessons.length,
+                          xp: nextLesson.xpReward,
+                        },
                       )}
                       cta={
                         <FakeButton>
@@ -834,8 +840,8 @@ export default async function CourseHomePage({ params }: PageProps) {
                   </Link>
                 </div>
               ) : (
-                // Nothing to do: every lesson in their active decks is
-                // finished, or there aren't any yet.
+                // Nothing to do: every lesson is finished, or there
+                // aren't any yet.
                 <div className="grid">
                   <div
                     aria-disabled="true"
@@ -846,7 +852,7 @@ export default async function CourseHomePage({ params }: PageProps) {
                       glyph="課"
                       label={t("course_home.lesson_label_empty", "Lessons")}
                       title={
-                        completedLessons.length > 0
+                        courseLessons.length > 0
                           ? t(
                               "course_home.lesson_done_title",
                               "All lessons done",
@@ -874,6 +880,14 @@ export default async function CourseHomePage({ params }: PageProps) {
               )}
             </div>
           </section>
+
+          <LessonsStrip
+            lessons={courseLessons}
+            href={lessonsHref}
+            locale={locale}
+            sourceLanguage={course.sourceLanguage}
+            t={t}
+          />
 
           {/* Back into what's been learnt: flagged lessons and every learnt
               word, always shown, each opening its full list. */}

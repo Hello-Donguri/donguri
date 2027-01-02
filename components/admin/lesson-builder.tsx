@@ -8,13 +8,13 @@ import {
   AudioLines,
   BookmarkPlus,
   Eye,
+  Lightbulb,
   GripVertical,
   Heading,
   ListChecks,
   Pencil,
   Plus,
   Save,
-  Search,
   Table2,
   Trash2,
   Type,
@@ -26,18 +26,19 @@ import { LessonAudioRecorder } from "@/components/admin/lesson-audio-recorder";
 import { LessonPlayer } from "@/components/lessons/lesson-player";
 import { Button } from "@/components/ui/button";
 import { HUES, hueVars } from "@/components/ui/hue";
-import { searchCourseWords, type AdminWordSearchResult } from "@/lib/actions/admin-word-search";
 import { saveLesson } from "@/lib/actions/lesson-admin";
 import {
   LESSON_BLOCK_TYPES,
   emptyBlock,
+  emptyQuestion,
   newBlockId,
+  playableQuestion,
   splitLeadHeading,
   type LessonBlock,
   type LessonBlockType,
   type LessonDraft,
+  type LessonPracticeBlock,
   type LessonQuestion,
-  type LessonReviewWord,
   type LessonTestBlock,
   type LessonTranslationsBlock,
 } from "@/lib/lesson-types";
@@ -49,6 +50,7 @@ const BLOCK_STYLE: Record<LessonBlockType, { icon: LucideIcon; hue: string }> = 
   translations: { icon: Table2, hue: HUES.oceanBlue },
   audio: { icon: AudioLines, hue: HUES.tangerine },
   test: { icon: ListChecks, hue: HUES.lavender },
+  practice: { icon: Lightbulb, hue: HUES.goldenOchre },
 };
 
 const INPUT =
@@ -61,30 +63,27 @@ const ICON_BUTTON =
   "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sumi-soft transition hover:bg-(--sticker-wash) hover:text-(--sticker-ink) disabled:pointer-events-none disabled:opacity-30";
 
 // The lesson builder: the lesson's blocks — titles, text in both
-// languages, translation lists, recordings and little tests — added from
-// the palette, dragged into order by their handles and edited in place;
-// beside them its settings (title, XP, published) and what goes into the
-// review queue when it's finished: course words picked here, and the
-// translation rows marked for review. "Preview" plays it as a learner
+// languages, translation lists, recordings, little tests and "Test
+// yourself" practice — added from the palette, dragged into order by
+// their handles and edited in place; under them its review cards, the
+// questions that go into the review queue when it's finished; beside them
+// its settings (title, XP, published). "Preview" plays it as a learner
 // sees it. Nothing's saved until Save (or ⌘S).
 export function LessonBuilder({
   lessonId,
   initial,
   initialAudioUrls,
-  initialReviewWords,
   course,
 }: {
   lessonId: string;
   initial: LessonDraft;
   initialAudioUrls: Record<string, string>;
-  initialReviewWords: LessonReviewWord[];
   course: { slug: string; targetLanguage: string; sourceLanguage: string };
 }) {
   const t = useTranslations();
   const locale = useLocale();
   const [draft, setDraft] = useState(initial);
   const [audioUrls, setAudioUrls] = useState(initialAudioUrls);
-  const [reviewWords, setReviewWords] = useState(initialReviewWords);
   const [dirty, setDirty] = useState(false);
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   const [status, setStatus] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -133,7 +132,7 @@ export function LessonBuilder({
         error: t("admin_lessons.save_failed", "That didn't save. Try again."),
       }));
       if (result.ok) {
-        setDraft((current) => ({ ...current, blocks: result.blocks }));
+        setDraft((current) => ({ ...current, reviewCards: result.reviewCards }));
         setDirty(false);
         setStatus({ tone: "ok", text: t("admin_lessons.saved", "Saved") });
       } else {
@@ -165,11 +164,7 @@ export function LessonBuilder({
   // lesson's title folded into the title.
   const preview = splitLeadHeading(draft.title, draft.blocks);
 
-  const cards = draft.blocks.reduce(
-    (sum, block) =>
-      sum + (block.type === "translations" ? block.items.filter((item) => item.review && item.target && item.source).length : 0),
-    0,
-  );
+  const cards = draft.reviewCards.filter(playableQuestion).length;
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -211,7 +206,7 @@ export function LessonBuilder({
                 requireAllCorrect: draft.requireAllCorrect,
                 blocks: preview.blocks,
                 audioUrls,
-                reviewItems: draft.reviewWordIds.length + cards,
+                reviewItems: cards,
               }}
             />
           </div>
@@ -248,11 +243,16 @@ export function LessonBuilder({
             </Reorder.Group>
             <div ref={listEndRef} />
             <Palette onAdd={addBlock} />
+            <ReviewCardsEditor
+              cards={draft.reviewCards}
+              languages={languages}
+              onChange={(reviewCards) => update({ reviewCards })}
+            />
           </>
         )}
       </div>
 
-      {/* Settings, review items and Save — beside the blocks. */}
+      {/* Settings and Save — beside the blocks. */}
       <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
         <section
           style={hueVars(HUES.goldenOchre)}
@@ -293,7 +293,7 @@ export function LessonBuilder({
               </span>
               <span className="block text-xs text-sumi-soft">
                 {draft.published
-                  ? t("admin_lessons.published_hint", "Learners can see it on the deck.")
+                  ? t("admin_lessons.published_hint_course", "Learners can see it on the course's Lessons page.")
                   : t("admin_lessons.draft_hint", "Only admins can see it.")}
               </span>
             </span>
@@ -335,16 +335,6 @@ export function LessonBuilder({
             {status?.text ?? (dirty ? t("admin_lessons.unsaved", "Unsaved changes") : "")}
           </p>
         </section>
-
-        <ReviewPicker
-          courseSlug={course.slug}
-          words={reviewWords}
-          cards={cards}
-          onChange={(words) => {
-            setReviewWords(words);
-            update({ reviewWordIds: words.map((word) => word.id) });
-          }}
-        />
       </aside>
     </div>
   );
@@ -388,6 +378,7 @@ function useBlockNames(): Record<LessonBlockType, string> {
     translations: t("admin_lessons.block_translations", "Translations"),
     audio: t("admin_lessons.block_audio", "Audio"),
     test: t("admin_lessons.block_test", "Test"),
+    practice: t("admin_lessons.block_practice", "Test yourself"),
   };
 }
 
@@ -557,6 +548,7 @@ function BlockEditor({
         </div>
       );
     case "test":
+    case "practice":
       return <TestEditor block={block} languages={languages} onChange={onChange} />;
   }
 }
@@ -579,14 +571,13 @@ function TranslationsEditor({
         <input className={INPUT} value={block.title} onChange={(event) => onChange({ ...block, title: event.target.value })} />
       </Field>
       <div className="flex flex-col gap-2">
-        <div className="hidden grid-cols-[1fr_1fr_auto_auto] gap-2 px-1 text-xs font-bold text-sumi-soft sm:grid">
+        <div className="hidden grid-cols-[1fr_1fr_auto] gap-2 px-1 text-xs font-bold text-sumi-soft sm:grid">
           <span>{languages.target}</span>
           <span>{languages.source}</span>
-          <span>{t("admin_lessons.review", "Review")}</span>
           <span className="w-8" />
         </div>
         {block.items.map((item) => (
-          <div key={item.id} className="grid grid-cols-[1fr_auto_auto] gap-2 sm:grid-cols-[1fr_1fr_auto_auto]">
+          <div key={item.id} className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1fr_1fr_auto]">
             <input
               className={INPUT}
               aria-label={languages.target}
@@ -601,21 +592,6 @@ function TranslationsEditor({
               value={item.source}
               onChange={(event) => setItem(item.id, { source: event.target.value })}
             />
-            <button
-              type="button"
-              onClick={() => setItem(item.id, { review: !item.review })}
-              aria-pressed={item.review}
-              title={t("admin_lessons.review_hint", "Put this into the learner's reviews when they finish")}
-              className={cn(
-                "inline-flex h-10 items-center justify-center gap-1 rounded-xl px-2.5 font-nunito text-xs font-extrabold transition",
-                item.review
-                  ? "sticker"
-                  : "border-2 border-card-border text-sumi-soft hover:border-(--sticker-line)",
-              )}
-            >
-              <BookmarkPlus aria-hidden className="h-4 w-4" />
-              <span className="sm:sr-only">{t("admin_lessons.review", "Review")}</span>
-            </button>
             <button
               type="button"
               className={cn(ICON_BUTTON, "h-10 hover:bg-shu/10 hover:text-shu")}
@@ -633,7 +609,7 @@ function TranslationsEditor({
         className={cn(SMALL_PILL, "self-start")}
         disabled={block.items.length >= 100}
         onClick={() =>
-          onChange({ ...block, items: [...block.items, { id: newBlockId(), target: "", source: "", review: true }] })
+          onChange({ ...block, items: [...block.items, { id: newBlockId(), target: "", source: "" }] })
         }
       >
         <Plus aria-hidden className="h-3.5 w-3.5" strokeWidth={3} />
@@ -643,30 +619,73 @@ function TranslationsEditor({
   );
 }
 
+// A test or "Test yourself" block: its title, then its questions.
 function TestEditor({
   block,
   languages,
   onChange,
 }: {
-  block: LessonTestBlock;
+  block: LessonTestBlock | LessonPracticeBlock;
   languages: Languages;
   onChange: (block: LessonBlock) => void;
 }) {
   const t = useTranslations();
-  const setQuestion = (question: LessonQuestion) =>
-    onChange({ ...block, questions: block.questions.map((item) => (item.id === question.id ? question : item)) });
-
   return (
     <div className="flex flex-col gap-3">
+      {block.type === "practice" && (
+        <p className="text-xs text-sumi-soft">
+          {t(
+            "admin_lessons.practice_hint",
+            "Practice questions: learners see if they're right and the answer straight away, but they aren't scored.",
+          )}
+        </p>
+      )}
       <Field label={t("admin_lessons.test_title", "Test title (optional)")}>
         <input
           className={INPUT}
           value={block.title}
-          placeholder={t("lesson_player.quick_test", "Quick test")}
+          placeholder={
+            block.type === "practice"
+              ? t("lesson_player.test_yourself", "Test yourself")
+              : t("lesson_player.quick_test", "Quick test")
+          }
           onChange={(event) => onChange({ ...block, title: event.target.value })}
         />
       </Field>
-      {block.questions.map((question, index) => {
+      <QuestionsEditor
+        questions={block.questions}
+        languages={languages}
+        max={30}
+        onChange={(questions) => onChange({ ...block, questions })}
+      />
+    </div>
+  );
+}
+
+// A list of questions — multiple choice or typed — each with its prompt in
+// both languages and its answers. At least one stays, unless `allowEmpty`.
+function QuestionsEditor<Q extends LessonQuestion>({
+  questions,
+  languages,
+  max,
+  allowEmpty = false,
+  label,
+  onChange,
+}: {
+  questions: Q[];
+  languages: Languages;
+  max: number;
+  allowEmpty?: boolean;
+  label?: (n: number) => string;
+  onChange: (questions: Q[]) => void;
+}) {
+  const t = useTranslations();
+  const setQuestion = (question: LessonQuestion) =>
+    onChange(questions.map((item) => (item.id === question.id ? ({ ...item, ...question } as Q) : item)));
+
+  return (
+    <>
+      {questions.map((question, index) => {
         const list = question.kind === "choice" ? question.options : question.answers;
         const setList = (values: string[]) =>
           setQuestion(question.kind === "choice" ? { ...question, options: values } : { ...question, answers: values });
@@ -674,7 +693,7 @@ function TestEditor({
           <div key={question.id} className="flex flex-col gap-2 rounded-3xl border-2 border-(--sticker-line) bg-(--sticker-wash) p-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-nunito text-sm font-black text-(--sticker-ink) dark:text-(--sticker)">
-                {t("admin_lessons.question_n", "Question {{n}}", { n: index + 1 })}
+                {label ? label(index + 1) : t("admin_lessons.question_n", "Question {{n}}", { n: index + 1 })}
               </span>
               <select
                 className="rounded-lg border-2 border-(--sticker-line) bg-raised px-2 py-1 text-xs font-bold text-sumi"
@@ -707,8 +726,8 @@ function TestEditor({
               <button
                 type="button"
                 className={cn(ICON_BUTTON, "hover:bg-shu/10 hover:text-shu")}
-                disabled={block.questions.length <= 1}
-                onClick={() => onChange({ ...block, questions: block.questions.filter((item) => item.id !== question.id) })}
+                disabled={!allowEmpty && questions.length <= 1}
+                onClick={() => onChange(questions.filter((item) => item.id !== question.id))}
                 aria-label={t("admin_lessons.remove_question", "Remove question")}
               >
                 <Trash2 aria-hidden className="h-4 w-4" />
@@ -776,138 +795,67 @@ function TestEditor({
       <button
         type="button"
         className={cn(SMALL_PILL, "self-start")}
-        disabled={block.questions.length >= 30}
-        onClick={() =>
-          onChange({
-            ...block,
-            questions: [
-              ...block.questions,
-              { id: newBlockId(), kind: "choice", prompt: "", source: "", options: ["", ""] },
-            ],
-          })
-        }
+        disabled={questions.length >= max}
+        onClick={() => onChange([...questions, emptyQuestion("choice") as Q])}
       >
         <Plus aria-hidden className="h-3.5 w-3.5" strokeWidth={3} />
         {t("admin_lessons.add_question", "Add question")}
       </button>
-    </div>
+    </>
   );
 }
 
-// --- Review items ---------------------------------------------------------------
+// --- Review cards -----------------------------------------------------------------
 
-// What finishing the lesson puts into the review queue: course words
-// searched for and picked here, plus the lesson's own cards (translation
-// rows marked for review — counted, edited in their blocks).
-function ReviewPicker({
-  courseSlug,
-  words,
+// What finishing the lesson puts into the learner's review queue: questions
+// written here, each asked as written when it comes due (and again on the
+// usual schedule, like a word).
+function ReviewCardsEditor({
   cards,
+  languages,
   onChange,
 }: {
-  courseSlug: string;
-  words: LessonReviewWord[];
-  cards: number;
-  onChange: (words: LessonReviewWord[]) => void;
+  cards: LessonDraft["reviewCards"];
+  languages: Languages;
+  onChange: (cards: LessonDraft["reviewCards"]) => void;
 }) {
   const t = useTranslations();
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<AdminWordSearchResult[]>([]);
-  const [searching, startSearch] = useTransition();
-  const picked = new Set(words.map((word) => word.id));
-
-  useEffect(() => {
-    const q = query.trim();
-    if (!q) return;
-    const timer = window.setTimeout(() => {
-      startSearch(async () => {
-        const found = await searchCourseWords(courseSlug, q).catch(() => ({ results: [] }));
-        setResults(found.results);
-      });
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [courseSlug, query]);
-
   return (
     <section
-      style={hueVars(HUES.oceanBlue)}
-      className="flex flex-col gap-3 rounded-4xl border-2 border-(--sticker-line) bg-raised p-5 shadow-[3px_4px_0_0_var(--sticker-line)]"
+      id="review-cards"
+      style={hueVars(HUES.raspberry)}
+      className="flex flex-col gap-3 rounded-4xl border-2 border-(--sticker-line) bg-raised p-4 shadow-[3px_4px_0_0_var(--sticker-line)] sm:p-5"
     >
       <div className="flex items-center gap-2.5">
         <span className="sticker flex h-8 w-8 shrink-0 -rotate-6 items-center justify-center rounded-lg">
           <BookmarkPlus aria-hidden className="h-4 w-4" strokeWidth={2.5} />
         </span>
-        <h2 className="font-nunito font-black text-sumi">{t("admin_lessons.review_heading", "Into reviews")}</h2>
+        <h2 className="flex-1 font-nunito font-black text-sumi">
+          {t("admin_lessons.review_cards_heading", "Review cards")}
+        </h2>
+        <span className="font-nunito text-sm font-extrabold text-sumi-soft">
+          {cards.filter(playableQuestion).length}
+        </span>
       </div>
       <p className="text-xs text-sumi-soft">
         {t(
-          "admin_lessons.review_explain",
-          "When a learner finishes, these go into their review queue: the course words picked below, and {{count}} translation rows marked Review.",
-          { count: cards },
+          "admin_lessons.review_cards_explain",
+          "When a learner finishes the lesson, these questions go into their review queue and come back on the usual spaced-repetition schedule.",
         )}
       </p>
-
-      <label className="relative">
-        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-sumi-soft" />
-        <input
-          className={cn(INPUT, "pl-9")}
-          value={query}
-          placeholder={t("admin_lessons.search_words", "Search the course's words")}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            if (!event.target.value.trim()) setResults([]);
-          }}
-        />
-      </label>
-      {query.trim() && (
-        <ul className={cn("flex max-h-56 flex-col gap-1 overflow-y-auto", searching && "opacity-60")}>
-          {results.length === 0 && !searching && (
-            <li className="px-2 py-1 text-sm text-sumi-soft">{t("admin_lessons.no_matches", "No matching words.")}</li>
-          )}
-          {results.map((word) => (
-            <li key={word.id}>
-              <button
-                type="button"
-                disabled={picked.has(word.id)}
-                onClick={() =>
-                  onChange([...words, { id: word.id, term: word.term, translation: word.translation, deck: word.deck.title }])
-                }
-                className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left transition hover:bg-(--sticker-wash) disabled:opacity-40"
-              >
-                <Plus aria-hidden className="h-4 w-4 shrink-0 text-(--sticker-ink) dark:text-(--sticker)" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-bold text-sumi">{word.term}</span>
-                  <span className="block truncate text-xs text-sumi-soft">
-                    {word.translation} · {word.deck.title}
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+      {cards.length === 0 && (
+        <p className="rounded-2xl border-2 border-dashed border-(--sticker-line) bg-(--sticker-wash) px-4 py-4 text-center font-nunito text-sm font-bold text-sumi-soft">
+          {t("admin_lessons.review_cards_empty", "No review cards yet.")}
+        </p>
       )}
-
-      {words.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5">
-          {words.map((word) => (
-            <li
-              key={word.id}
-              title={`${word.translation} · ${word.deck}`}
-              className="inline-flex items-center gap-1 rounded-full border-2 border-(--sticker-line) bg-(--sticker-wash) py-0.5 pr-1 pl-2.5 font-nunito text-sm font-extrabold text-(--sticker-ink) dark:text-(--sticker)"
-            >
-              {word.term}
-              <button
-                type="button"
-                onClick={() => onChange(words.filter((other) => other.id !== word.id))}
-                aria-label={t("admin_lessons.remove_word", "Remove {{term}}", { term: word.term })}
-                className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-raised"
-              >
-                <X aria-hidden className="h-3 w-3" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <QuestionsEditor
+        questions={cards}
+        languages={languages}
+        max={50}
+        allowEmpty
+        label={(n) => t("admin_lessons.card_n", "Card {{n}}", { n })}
+        onChange={onChange}
+      />
     </section>
   );
 }

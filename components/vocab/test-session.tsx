@@ -14,7 +14,7 @@ import {
   completeQuiz,
   refreshDashboardHeader,
 } from "@/lib/actions/vocab";
-import type { QuizOption, QuizQuestion } from "@/lib/definitions";
+import type { LessonCardQuestion, QuizOption, QuizQuestion } from "@/lib/definitions";
 import { gradeAnswer, type GradeResult } from "@/lib/answer-check";
 import { useBackgroundSaves } from "@/lib/use-background-saves";
 import {
@@ -109,7 +109,9 @@ export const TestSession = ({
   const [streakBonus, setStreakBonus] = useState(0);
   const [levelUpInfo, setLevelUpInfo] = useState<LevelUpInfo | null>(null);
 
-  const question = quiz[quizIndex];
+  // A lesson's review cards only ever come up in reviews (see
+  // getReviewQueue), never a post-learn test.
+  const question = quiz[quizIndex] as Exclude<QuizQuestion, LessonCardQuestion>;
   // The feedback banner, scrolled into view when it appears — on a phone
   // the question can run past the bottom of the screen, and the banner
   // comes in under it.

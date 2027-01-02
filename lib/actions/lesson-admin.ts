@@ -5,45 +5,46 @@ import { redirect } from "next/navigation";
 import { buildLessonAudioKey, imageUrl, uploadImage } from "@/lib/bunny";
 import { requireAdminProfile } from "@/lib/dal";
 import { LessonDraftSchema } from "@/lib/lesson-schema";
-import type { LessonBlock, LessonDraft } from "@/lib/lesson-types";
-import { syncLessonCards } from "@/lib/lessons";
+import type { LessonDraft, LessonReviewCard } from "@/lib/lesson-types";
+import { ensureLessonItemsDeck, syncReviewCards } from "@/lib/lessons";
 import { prisma } from "@/lib/prisma";
 
 // The admin side of hand-built lessons (see lib/lessons.ts): making,
 // saving, ordering and deleting them, and their recordings.
 
-function adminDeckPath(courseSlug: string, deckId: string) {
-  return `/dashboard/admin/courses/${courseSlug}/categories/${deckId}`;
+// The course's admin page, where its lessons are listed.
+function adminCoursePath(courseSlug: string) {
+  return `/dashboard/admin/courses/${courseSlug}`;
 }
 
-async function deckWithCourse(languageDeckId: string) {
-  return prisma.languageDeck.findUniqueOrThrow({
-    where: { id: languageDeckId },
-    select: { id: true, courseId: true, course: { select: { slug: true } } },
-  });
+function revalidateLessons(courseSlug: string) {
+  revalidatePath(adminCoursePath(courseSlug), "layout");
+  revalidatePath(`/dashboard/courses/${courseSlug}`, "layout");
 }
 
-// A new, empty draft at the end of the deck's lessons — then off to the
+// A new, empty draft at the end of the course's lessons — then off to the
 // builder.
-export async function createLesson(languageDeckId: string): Promise<void> {
+export async function createLesson(courseId: string): Promise<void> {
   await requireAdminProfile();
-  const deck = await deckWithCourse(languageDeckId);
-  const last = await prisma.lesson.aggregate({ where: { languageDeckId }, _max: { position: true } });
+  const course = await prisma.course.findUniqueOrThrow({ where: { id: courseId }, select: { slug: true } });
+  // Where its study time is kept, even before it has any review cards.
+  await ensureLessonItemsDeck(courseId);
+  const last = await prisma.lesson.aggregate({ where: { courseId }, _max: { position: true } });
   const lesson = await prisma.lesson.create({
-    data: { languageDeckId, title: "New lesson", position: (last._max.position ?? 0) + 1 },
+    data: { courseId, title: "New lesson", position: (last._max?.position ?? 0) + 1 },
     select: { id: true },
   });
-  redirect(`${adminDeckPath(deck.course.slug, deck.id)}/lessons/${lesson.id}`);
+  redirect(`${adminCoursePath(course.slug)}/lessons/${lesson.id}`);
 }
 
 export type SaveLessonResult =
-  | { ok: true; blocks: LessonBlock[]; savedAt: string }
+  | { ok: true; reviewCards: LessonReviewCard[]; savedAt: string }
   | { ok: false; error: string };
 
-// The builder's Save: checked against LessonDraftSchema, the lesson's own
-// review cards brought in step with its translation rows (see
-// syncLessonCards), then stored. Hands back the blocks with those cards'
-// word ids, so the builder keeps them.
+// The builder's Save: checked against LessonDraftSchema, its review cards
+// brought in step with the words they're kept as (see syncReviewCards),
+// then stored. Hands back the cards with their word ids, so the builder
+// keeps them.
 export async function saveLesson(lessonId: string, draft: LessonDraft): Promise<SaveLessonResult> {
   await requireAdminProfile();
   const parsed = LessonDraftSchema.safeParse(draft);
@@ -53,22 +54,11 @@ export async function saveLesson(lessonId: string, draft: LessonDraft): Promise<
 
   const lesson = await prisma.lesson.findUnique({
     where: { id: lessonId },
-    select: { languageDeck: { select: { id: true, courseId: true, course: { select: { slug: true } } } } },
+    select: { courseId: true, course: { select: { slug: true } } },
   });
   if (!lesson) return { ok: false, error: "This lesson no longer exists." };
-  const { languageDeck } = lesson;
 
-  // Picked review words must be in this course (and not its hidden cards).
-  const words = await prisma.word.findMany({
-    where: {
-      id: { in: parsed.data.reviewWordIds },
-      languageDeck: { courseId: languageDeck.courseId, isLessonItems: false },
-    },
-    select: { id: true },
-  });
-  const valid = new Set(words.map((word) => word.id));
-
-  const blocks = await syncLessonCards(lessonId, languageDeck.courseId, parsed.data.blocks as LessonBlock[]);
+  const reviewCards = await syncReviewCards(lessonId, lesson.courseId, parsed.data.reviewCards as LessonReviewCard[]);
   const saved = await prisma.lesson.update({
     where: { id: lessonId },
     data: {
@@ -77,46 +67,41 @@ export async function saveLesson(lessonId: string, draft: LessonDraft): Promise<
       xpReward: parsed.data.xpReward,
       requireAllCorrect: parsed.data.requireAllCorrect,
       published: parsed.data.published,
-      reviewWordIds: parsed.data.reviewWordIds.filter((id) => valid.has(id)),
-      blocks,
+      blocks: parsed.data.blocks,
+      reviewCards,
       updatedAt: new Date(),
     },
     select: { updatedAt: true },
   });
 
-  revalidatePath(adminDeckPath(languageDeck.course.slug, languageDeck.id));
-  revalidatePath(`/dashboard/courses/${languageDeck.course.slug}`, "layout");
-  return { ok: true, blocks, savedAt: saved.updatedAt.toISOString() };
+  revalidateLessons(lesson.course.slug);
+  return { ok: true, reviewCards, savedAt: saved.updatedAt.toISOString() };
 }
 
-// Gone for good — its completions with it. Its own review cards are
-// switched off (learners keep their history on them) rather than deleted.
+// Gone for good — its completions with it. Its review cards are switched
+// off (learners keep their history on them) rather than deleted.
 export async function deleteLesson(lessonId: string): Promise<void> {
   await requireAdminProfile();
   const lesson = await prisma.lesson.findUnique({
     where: { id: lessonId },
-    select: { languageDeck: { select: { id: true, course: { select: { slug: true } } } } },
+    select: { course: { select: { slug: true } } },
   });
   if (!lesson) return;
   await prisma.$transaction([
     prisma.word.updateMany({ where: { lessonId }, data: { active: false } }),
     prisma.lesson.delete({ where: { id: lessonId } }),
   ]);
-  revalidatePath(adminDeckPath(lesson.languageDeck.course.slug, lesson.languageDeck.id));
-  revalidatePath(`/dashboard/courses/${lesson.languageDeck.course.slug}`, "layout");
+  revalidateLessons(lesson.course.slug);
 }
 
-// The deck page's lesson order, after one's moved up or down.
-export async function reorderLessons(languageDeckId: string, lessonIds: string[]): Promise<void> {
+// The course's lesson order, after one's moved.
+export async function reorderLessons(courseId: string, lessonIds: string[]): Promise<void> {
   await requireAdminProfile();
-  const deck = await deckWithCourse(languageDeckId);
+  const course = await prisma.course.findUniqueOrThrow({ where: { id: courseId }, select: { slug: true } });
   await prisma.$transaction(
-    lessonIds.map((id, index) =>
-      prisma.lesson.updateMany({ where: { id, languageDeckId }, data: { position: index + 1 } }),
-    ),
+    lessonIds.map((id, index) => prisma.lesson.updateMany({ where: { id, courseId }, data: { position: index + 1 } })),
   );
-  revalidatePath(adminDeckPath(deck.course.slug, deck.id));
-  revalidatePath(`/dashboard/courses/${deck.course.slug}`, "layout");
+  revalidateLessons(course.slug);
 }
 
 const MAX_AUDIO_BYTES = 20 * 1024 * 1024;

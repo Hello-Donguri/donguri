@@ -11,13 +11,7 @@ const id = z.string().min(1).max(64);
 
 const Heading = z.object({ id, type: z.literal("heading"), target: text(200), source: text(200) });
 const Text = z.object({ id, type: z.literal("text"), target: text(5000), source: text(5000) });
-const TranslationItem = z.object({
-  id,
-  target: text(200),
-  source: text(200),
-  review: z.boolean(),
-  wordId: z.uuid().nullish(),
-});
+const TranslationItem = z.object({ id, target: text(200), source: text(200) });
 const Translations = z.object({
   id,
   type: z.literal("translations"),
@@ -53,6 +47,12 @@ const Question = z.discriminatedUnion("kind", [
   }),
 ]);
 const Test = z.object({ id, type: z.literal("test"), title: text(200), questions: z.array(Question).max(30) });
+const Practice = z.object({ id, type: z.literal("practice"), title: text(200), questions: z.array(Question).max(30) });
+// A review card: a question, with the word it's kept as once saved.
+export const ReviewCardSchema = z.union([
+  Question.options[0].extend({ wordId: z.uuid().nullish() }),
+  Question.options[1].extend({ wordId: z.uuid().nullish() }),
+]);
 
 export const LessonDraftSchema = z.object({
   title: text(200).pipe(z.string().min(1, { error: "Give the lesson a title." })),
@@ -60,6 +60,6 @@ export const LessonDraftSchema = z.object({
   xpReward: z.number().int().min(0).max(1000),
   requireAllCorrect: z.boolean().default(false),
   published: z.boolean(),
-  reviewWordIds: z.array(z.uuid()).max(200),
-  blocks: z.array(z.discriminatedUnion("type", [Heading, Text, Translations, Audio, Test])).max(200),
+  blocks: z.array(z.discriminatedUnion("type", [Heading, Text, Translations, Audio, Test, Practice])).max(200),
+  reviewCards: z.array(ReviewCardSchema).max(50).default([]),
 }) satisfies z.ZodType<LessonDraft, unknown>;

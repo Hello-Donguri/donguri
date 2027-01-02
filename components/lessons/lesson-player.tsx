@@ -4,9 +4,9 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
-  BookmarkPlus,
   Check,
   CircleCheck,
+  Lightbulb,
   Pause,
   Play,
   RotateCcw,
@@ -26,6 +26,7 @@ import {
   playableQuestion,
   type LessonAudioBlock,
   type LessonBlock,
+  type LessonPracticeBlock,
   type LessonQuestion,
   type LessonTestBlock,
   type LessonTranslationsBlock,
@@ -57,6 +58,7 @@ function isEmpty(block: LessonBlock): boolean {
     case "audio":
       return !block.audioKey;
     case "test":
+    case "practice":
       return !block.questions.some(playableQuestion);
   }
 }
@@ -78,7 +80,8 @@ type Answer = { correct: boolean; given: string };
 
 // A hand-built lesson, read top to bottom: its blocks in order, up to the
 // next test — answering that test's questions opens the rest, a stretch at
-// a time — and "Finish lesson" at the end, which (on the learner's page)
+// a time ("Test yourself" practice doesn't hold them up, and isn't
+// scored) — and "Finish lesson" at the end, which (on the learner's page)
 // awards its XP and puts its review items into their queue the first time.
 // `preview` is the builder's: everything plays, nothing's saved.
 export function LessonPlayer({
@@ -98,7 +101,9 @@ export function LessonPlayer({
       lesson.blocks
         .filter((block) => !isEmpty(block))
         .map((block) =>
-          block.type === "test" ? { ...block, questions: block.questions.filter(playableQuestion) } : block,
+          block.type === "test" || block.type === "practice"
+            ? { ...block, questions: block.questions.filter(playableQuestion) }
+            : block,
         ),
     [lesson.blocks],
   );
@@ -303,11 +308,12 @@ function LessonBlockView({
       return <AudioView block={block} url={block.audioKey ? audioUrls[block.audioKey] : undefined} />;
     case "test":
       return <TestView block={block} answers={answers} strict={strict} onAnswer={onAnswer} onRetry={onRetry} />;
+    case "practice":
+      return <TestView block={block} answers={answers} strict={false} onAnswer={onAnswer} onRetry={onRetry} />;
   }
 }
 
 function TranslationsView({ block }: { block: LessonTranslationsBlock }) {
-  const t = useTranslations();
   const items = block.items.filter((item) => item.target || item.source);
   return (
     <section
@@ -325,18 +331,7 @@ function TranslationsView({ block }: { block: LessonTranslationsBlock }) {
         {items.map((item) => (
           <li key={item.id} className="grid grid-cols-1 gap-x-4 gap-y-0.5 px-4 py-2.5 sm:grid-cols-2 sm:items-center">
             <span className="font-nunito text-lg font-extrabold text-sumi">{item.target}</span>
-            <span className="flex items-center justify-between gap-2 text-sumi-soft">
-              {item.source}
-              {item.review && (
-                <span
-                  title={t("lesson_player.goes_to_reviews", "Goes into your reviews")}
-                  className="shrink-0 text-(--sticker-ink) dark:text-(--sticker)"
-                >
-                  <BookmarkPlus aria-hidden className="h-4 w-4" />
-                  <span className="sr-only">{t("lesson_player.goes_to_reviews", "Goes into your reviews")}</span>
-                </span>
-              )}
-            </span>
+            <span className="text-sumi-soft">{item.source}</span>
           </li>
         ))}
       </ul>
@@ -407,6 +402,9 @@ function AudioView({ block, url }: { block: LessonAudioBlock; url?: string }) {
   );
 }
 
+// A test — or a "Test yourself" block, asked the same way but unscored:
+// golden rather than purple, the answer always shown, and another go
+// offered on each question.
 function TestView({
   block,
   answers,
@@ -414,25 +412,36 @@ function TestView({
   onAnswer,
   onRetry,
 }: {
-  block: LessonTestBlock;
+  block: LessonTestBlock | LessonPracticeBlock;
   answers: Record<string, Answer>;
   strict: boolean;
   onAnswer: (question: LessonQuestion, given: string) => void;
   onRetry: (question: LessonQuestion) => void;
 }) {
   const t = useTranslations();
+  const practice = block.type === "practice";
+  const Icon = practice ? Lightbulb : Sparkles;
   return (
     <section
-      style={hueVars(HUES.lavender)}
-      className="flex flex-col gap-4 rounded-4xl border-2 border-(--sticker-line) bg-(--sticker-wash) p-5 shadow-[4px_6px_0_0_var(--sticker-line)] sm:p-6"
+      style={hueVars(practice ? HUES.goldenOchre : HUES.lavender)}
+      className={cn(
+        "flex flex-col gap-4 rounded-4xl border-2 border-(--sticker-line) bg-(--sticker-wash) p-5 sm:p-6",
+        practice ? "border-dashed" : "shadow-[4px_6px_0_0_var(--sticker-line)]",
+      )}
     >
-      <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2.5">
         <span className="sticker flex h-9 w-9 shrink-0 -rotate-6 items-center justify-center rounded-xl">
-          <Sparkles aria-hidden className="h-4.5 w-4.5" strokeWidth={2.5} />
+          <Icon aria-hidden className="h-4.5 w-4.5" strokeWidth={2.5} />
         </span>
         <h3 className="font-nunito text-lg font-black text-sumi">
-          {block.title || t("lesson_player.quick_test", "Quick test")}
+          {block.title ||
+            (practice ? t("lesson_player.test_yourself", "Test yourself") : t("lesson_player.quick_test", "Quick test"))}
         </h3>
+        {practice && (
+          <span className="rounded-full border-2 border-(--sticker-line) bg-raised px-2.5 py-0.5 font-nunito text-xs font-extrabold text-(--sticker-ink) dark:text-(--sticker)">
+            {t("lesson_player.practice_chip", "Practice · not scored")}
+          </span>
+        )}
       </div>
       <ol className="flex flex-col gap-4">
         {block.questions.map((question, index) => (
@@ -454,6 +463,16 @@ function TestView({
                 strict={strict}
                 onAnswer={onAnswer}
               />
+            )}
+            {practice && answers[question.id] && (
+              <button
+                type="button"
+                onClick={() => onRetry(question)}
+                className="inline-flex items-center gap-1.5 self-start font-nunito text-sm font-extrabold text-sumi-soft transition hover:text-sumi"
+              >
+                <RotateCcw aria-hidden className="h-3.5 w-3.5" />
+                {t("lesson_player.another_go", "Have another go")}
+              </button>
             )}
             {strict && answers[question.id]?.correct === false && (
               <div

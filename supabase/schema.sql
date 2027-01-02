@@ -2882,3 +2882,50 @@ alter table public.deck_study_time add constraint deck_study_time_mode_check
 -- shown in its place when the app is in that language. Empty for none.
 
 alter table public.lessons add column if not exists title_source text not null default '';
+
+-- 94. Lessons stand alone ------------------------------------------------------------------
+-- Lessons belong to the course, not a deck: a handful per course, opened
+-- from the course's Lessons page in any order. Their review items are now
+-- only their own review cards (`review_cards`, LessonQuestion[] — see
+-- lib/lesson-types.ts), each kept as a word in the course's hidden
+-- lesson-items deck (section 90) with the question itself in
+-- `words.lesson_card`, so the review queue schedules it like any other word
+-- and asks it as written. Picked course words (`review_word_ids`) and
+-- translation rows marked for review are gone.
+
+alter table public.lessons add column if not exists course_id uuid references public.courses (id) on delete cascade;
+
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'lessons' and column_name = 'language_deck_id'
+  ) then
+    update public.lessons l set course_id = d.course_id
+    from public.language_decks d
+    where d.id = l.language_deck_id and l.course_id is null;
+  end if;
+end $$;
+
+alter table public.lessons alter column course_id set not null;
+
+-- `language_deck_id` and `review_word_ids` are no longer used, but kept
+-- (nullable) until every environment sharing this database runs the
+-- course-level code: older deploys still read them. Drop them after that.
+alter table public.lessons alter column language_deck_id drop not null;
+
+-- Until then, a lesson made by older code (deck only) gets its deck's course.
+create or replace function public.lessons_fill_course_id() returns trigger language plpgsql as $f$
+begin
+  if new.course_id is null and new.language_deck_id is not null then
+    select course_id into new.course_id from public.language_decks where id = new.language_deck_id;
+  end if;
+  return new;
+end $f$;
+drop trigger if exists lessons_fill_course_id on public.lessons;
+create trigger lessons_fill_course_id before insert on public.lessons
+  for each row execute function public.lessons_fill_course_id();
+alter table public.lessons add column if not exists review_cards jsonb not null default '[]'::jsonb;
+create index if not exists lessons_course_idx on public.lessons (course_id, position);
+
+alter table public.words add column if not exists lesson_card jsonb;

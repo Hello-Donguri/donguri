@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import type {
+  LessonCardQuestion,
   FollowCounts,
   FollowLists,
   FollowUser,
@@ -86,6 +87,8 @@ import { blankInputs, inputAnswers, plainTerm, stripGrammarMarks } from "@/lib/g
 import { extractStarMark } from "@/lib/star-mark";
 import { keepGrammarInOrder, orderLearnCandidates } from "@/lib/learn-order";
 import { isLatinTypeable } from "@/lib/language";
+import { ReviewCardSchema } from "@/lib/lesson-schema";
+import { playableQuestion } from "@/lib/lesson-types";
 import { RELEASED_DECK, testDeckFilter } from "@/lib/deck-visibility";
 import { levelForXp, type Outfit } from "@/lib/levels";
 import { getLevelThresholds, getOutfits } from "@/lib/avatar";
@@ -474,7 +477,6 @@ export const getAdminCategoryOverview = cache(
             examples: { select: { audioFemaleKey: true, audioMaleKey: true } },
           },
         },
-        lessons: { select: { published: true } },
       },
     });
 
@@ -498,10 +500,6 @@ export const getAdminCategoryOverview = cache(
           isStarter: languageDeck.isStarter,
           subheading: languageDeck.subheading,
           coverImage: deckCoverImagePath(languageDeck),
-          lessons: {
-            total: languageDeck.lessons.length,
-            published: languageDeck.lessons.filter((lesson) => lesson.published).length,
-          },
           media: {
             total: words.length,
             svgImages: words.filter((word) => word.imageKey?.toLowerCase().endsWith(".svg")).length,
@@ -1225,7 +1223,11 @@ export const getLearntWords = cache(async (courseSlug: string): Promise<LearntWo
       userId: user.id,
       skipped: false,
       lastSeenAt: { not: null },
-      word: { active: true, languageDeck: { courseId: course.id, active: true, ...testDeckFilter(user) } },
+      // Lessons' review cards aren't words (see FinishedLessons instead).
+      word: {
+        active: true,
+        languageDeck: { courseId: course.id, active: true, isLessonItems: false, ...testDeckFilter(user) },
+      },
     },
     orderBy: { introducedAt: "desc" },
     select: {
@@ -1261,6 +1263,7 @@ export const getWordListCounts = cache(async (courseSlug: string) => {
     where p.user_id = ${user.id}::uuid
       and w.active
       and d.active
+      and not d.is_lesson_items
       and d.course_id = ${course.id}::uuid
   `;
   return { flagged: Number(row?.flagged ?? 0), learnt: Number(row?.learnt ?? 0) };
@@ -1298,7 +1301,6 @@ function toLanguageDeckSummary(languageDeck: {
   levels: number[];
   position: number;
   words: LanguageDeckWordRow[];
-  _count?: { lessons: number };
 }): LanguageDeckSummary {
   const words = languageDeck.words.map((word) => ({
     id: word.id,
@@ -1327,7 +1329,6 @@ function toLanguageDeckSummary(languageDeck: {
       : null;
 
   return {
-    lessonCount: languageDeck._count?.lessons ?? 0,
     id: languageDeck.id,
     title: languageDeck.title,
     subheading: languageDeck.subheading,
@@ -1383,8 +1384,6 @@ export const getCourseDecks = cache(async (courseSlug: string) => {
             progress: { where: { userId: user.id }, select: LANGUAGE_DECK_PROGRESS_SELECT },
           },
         },
-        // Published lessons, for the deck library's count.
-        _count: { select: { lessons: { where: { published: true } } } },
       },
     }),
     getActiveDeckIds(course.id, user.id),
@@ -1662,7 +1661,7 @@ export const getDailyActivityCounts = cache(
       prisma.lessonCompletion.findMany({
         where: {
           userId: user.id,
-          lesson: { languageDeck: { courseId: course.id } },
+          lesson: { courseId: course.id },
           completedAt: { gte: rangeStart, lt: rangeEndExclusive },
         },
         select: { completedAt: true },
@@ -3136,6 +3135,7 @@ export const getReviewQueue = cache(
             forms: { orderBy: { position: "asc" } },
             examples: { orderBy: { position: "asc" } },
             alternateAnswers: { select: { value: true } },
+            lesson: { select: { id: true, title: true, titleSource: true } },
           },
         },
       },
@@ -3145,6 +3145,13 @@ export const getReviewQueue = cache(
       return [];
     }
 
+    // A lesson's review card is asked as written (see lessonCardQuestion).
+    const cardQuestions = new Map<string, QuizQuestion>();
+    for (const progress of dueProgress) {
+      const question = lessonCardQuestion(progress.word);
+      if (question) cardQuestions.set(progress.wordId, question);
+    }
+
     const grammarPool = dueProgress.some((progress) => progress.word.path === "grammar")
       ? await loadGrammarPool(course, user)
       : null;
@@ -3152,6 +3159,8 @@ export const getReviewQueue = cache(
     return withInlineSvgs(
       shuffle(
         dueProgress.map((progress) => {
+          const card = cardQuestions.get(progress.wordId);
+          if (card) return card;
           const question = buildTypedQuestion(
             {
               ...withPreferredSpelling(progress.word, useUs),
@@ -3174,6 +3183,28 @@ export const getReviewQueue = cache(
     );
   },
 );
+
+// A lesson review card's word (see syncReviewCards in lib/lessons.ts) as
+// its question: the card as the lesson builder wrote it, its options
+// shuffled. Null for any other word, or a card that can't be asked.
+function lessonCardQuestion(word: {
+  id: string;
+  lessonCard: Prisma.JsonValue | null;
+  lesson: { id: string; title: string; titleSource: string } | null;
+}): LessonCardQuestion | null {
+  if (!word.lessonCard || !word.lesson) return null;
+  const parsed = ReviewCardSchema.safeParse(word.lessonCard);
+  if (!parsed.success || !playableQuestion(parsed.data)) return null;
+  const card = parsed.data;
+  return {
+    kind: "lesson-card",
+    wordId: word.id,
+    path: "vocab",
+    card,
+    options: card.kind === "choice" ? shuffle(card.options.filter(Boolean)) : [],
+    lesson: word.lesson,
+  };
+}
 
 // The spec a review or test question is graded against (see AnswerSpec), matching
 // the action that records it: submitMarkedClozeAnswer, submitFormAnswer,

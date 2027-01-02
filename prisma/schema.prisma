@@ -130,6 +130,7 @@ model Course {
   motivations            Json?
   enrollments            CourseEnrollment[]
   languageDecks          LanguageDeck[]
+  lessons                Lesson[]
   dailyChallengeAttempts DailyChallengeAttempt[]
   badges                 Badge[]
 
@@ -201,7 +202,6 @@ model LanguageDeck {
   // The course's hidden deck of lesson review cards — never listed to
   // learners or in the deck library (see section 90 of supabase/schema.sql).
   isLessonItems Boolean              @default(false) @map("is_lesson_items")
-  lessons       Lesson[]
   course        Course               @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   activations   UserDeckActivation[]
   studyTime     DeckStudyTime[]
@@ -280,6 +280,9 @@ model Word {
   // supabase/schema.sql).
   lessonId           String?               @map("lesson_id") @db.Uuid
   lesson             Lesson?               @relation(fields: [lessonId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  // A lesson review card's question (a LessonQuestion), asked as written
+  // in the review queue (see section 94 of supabase/schema.sql).
+  lessonCard         Json?                 @map("lesson_card")
   alternateAnswers   WordAlternateAnswer[]
   examples           WordExample[]
   forms              WordForm[]
@@ -857,29 +860,31 @@ model Recording {
   @@map("recordings")
 }
 
-// A hand-built lesson on a deck (see lib/lessons.ts and section 90 of
+// A hand-built lesson in a course (see lib/lessons.ts and sections 90 and 94 of
 // supabase/schema.sql): its blocks as JSON (LessonBlock in
 // lib/lesson-types.ts), what finishing it puts into the review queue, and
 // the XP it awards the first time.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model Lesson {
-  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  languageDeckId String             @map("language_deck_id") @db.Uuid
-  title          String
-  titleSource    String             @default("") @map("title_source")
-  position       Int                @default(0)
-  blocks         Json               @default("[]")
-  reviewWordIds  String[]           @default([]) @map("review_word_ids") @db.Uuid
-  xpReward       Int                @default(10) @map("xp_reward")
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  courseId          String             @map("course_id") @db.Uuid
+  title             String
+  titleSource       String             @default("") @map("title_source")
+  position          Int                @default(0)
+  blocks            Json               @default("[]")
+  // Questions put into the review queue when it's finished (see section 94
+  // of supabase/schema.sql), each kept as a word with `lessonCard` set.
+  reviewCards       Json               @default("[]") @map("review_cards")
+  xpReward          Int                @default(10) @map("xp_reward")
   requireAllCorrect Boolean            @default(false) @map("require_all_correct")
-  published      Boolean            @default(false)
-  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime           @default(now()) @map("updated_at") @db.Timestamptz(6)
-  languageDeck   LanguageDeck       @relation(fields: [languageDeckId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  completions    LessonCompletion[]
-  words          Word[]
+  published         Boolean            @default(false)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime           @default(now()) @map("updated_at") @db.Timestamptz(6)
+  course            Course             @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  completions       LessonCompletion[]
+  words             Word[]
 
-  @@index([languageDeckId, position], map: "lessons_deck_idx")
+  @@index([courseId, position], map: "lessons_course_idx")
   @@map("lessons")
 }
 

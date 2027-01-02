@@ -12,16 +12,16 @@ import type { LessonSummary } from "@/lib/lessons";
 const ICON_PILL =
   "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-(--sticker-line) bg-raised text-(--sticker-ink) transition hover:-translate-y-0.5 hover:bg-(--sticker-wash) disabled:pointer-events-none disabled:opacity-40 dark:text-(--sticker)";
 
-// The admin deck page's Lessons card: the deck's hand-built lessons in
+// The admin course page's Lessons card: the course's hand-built lessons in
 // order — each to open in the builder, move up or down, or delete — and
-// "New lesson".
-export function DeckLessons({
-  deckId,
-  deckPath,
+// "New lesson". Learners see them on the course's Lessons page.
+export function CourseLessons({
+  courseId,
+  coursePath,
   lessons,
 }: {
-  deckId: string;
-  deckPath: string;
+  courseId: string;
+  coursePath: string;
   lessons: LessonSummary[];
 }) {
   const t = useTranslations();
@@ -35,7 +35,7 @@ export function DeckLessons({
     startTransition(async () => {
       setShown(next);
       await reorderLessons(
-        deckId,
+        courseId,
         next.map((item) => item.id),
       );
     });
@@ -70,12 +70,12 @@ export function DeckLessons({
           </h2>
           <p className="text-sm text-sumi-soft">
             {t(
-              "admin_lessons.hint",
-              "Hand-built pages of text, translations, audio and little tests, shown on this deck.",
+              "admin_lessons.hint_course",
+              "Hand-built pages of text, translations, audio and little tests, on the course's Lessons page.",
             )}
           </p>
         </div>
-        <form action={createLesson.bind(null, deckId)}>
+        <form action={createLesson.bind(null, courseId)}>
           <button type="submit" style={hueVars(HUES.jadeGreen)} className={STICKER_PILL}>
             <Plus aria-hidden className="h-4 w-4" strokeWidth={2.5} />
             {t("admin_lessons.new", "New lesson")}
@@ -85,7 +85,7 @@ export function DeckLessons({
 
       {shown.length === 0 ? (
         <p className="rounded-2xl border-2 border-dashed border-(--sticker-line) bg-(--sticker-wash) px-4 py-5 text-center font-nunito text-sm font-bold text-sumi-soft">
-          {t("admin_lessons.empty", "No lessons on this deck yet.")}
+          {t("admin_lessons.empty_course", "No lessons in this course yet.")}
         </p>
       ) : (
         <ol className="flex flex-col gap-2">
@@ -98,16 +98,16 @@ export function DeckLessons({
                 {index + 1}
               </span>
               <Link
-                href={`${deckPath}/lessons/${lesson.id}`}
+                href={`${coursePath}/lessons/${lesson.id}`}
                 className="min-w-0 flex-1 font-nunito font-extrabold text-sumi hover:underline"
               >
                 {lesson.title}
                 <span className="block text-xs font-semibold text-sumi-soft">
-                  {t("admin_lessons.summary", "{{blocks}} blocks · {{questions}} questions · {{xp}} XP", {
-                    blocks: lesson.blocks,
-                    questions: lesson.questions,
-                    xp: lesson.xpReward,
-                  })}
+                  {t(
+                    "admin_lessons.summary_cards",
+                    "{{blocks}} blocks · {{questions}} questions · {{cards}} review cards · {{xp}} XP",
+                    { blocks: lesson.blocks, questions: lesson.questions, cards: lesson.reviewCards, xp: lesson.xpReward },
+                  )}
                 </span>
               </Link>
               <span
@@ -138,7 +138,7 @@ export function DeckLessons({
                   <ArrowDown aria-hidden className="h-4 w-4" strokeWidth={2.5} />
                 </button>
                 <Link
-                  href={`${deckPath}/lessons/${lesson.id}`}
+                  href={`${coursePath}/lessons/${lesson.id}`}
                   className={ICON_PILL}
                   aria-label={t("admin_lessons.edit", "Edit")}
                 >

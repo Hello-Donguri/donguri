@@ -50,16 +50,14 @@ function deckBand(deck: LanguageDeckSummary): Band | undefined {
 // Cards for decks without a level take a neutral blue.
 const NO_BAND_HUE = HUES.oceanBlue;
 
-// What a deck teaches, for the Vocabulary / Grammar / Lessons switch. A
-// deck with both shows under either; Lessons is the decks with published
-// lessons.
-const KINDS = ["all", "vocab", "grammar", "lessons"] as const;
+// What a deck teaches, for the Vocabulary / Grammar switch. A deck with
+// both shows under either.
+const KINDS = ["all", "vocab", "grammar"] as const;
 type Kind = (typeof KINDS)[number];
 
 function hasKind(deck: LanguageDeckSummary, kind: Kind): boolean {
   if (kind === "vocab") return deck.vocabCount > 0;
   if (kind === "grammar") return deck.grammarCount > 0;
-  if (kind === "lessons") return deck.lessonCount > 0;
   return true;
 }
 
@@ -122,10 +120,8 @@ export function DeckExplore({
   const showChips = levels.length > 1 && !search;
   const [kind, setKind] = useState<Kind>("all");
   // Only offered when the course has both kinds of deck to choose between.
-  // Lessons only once some deck has them.
-  const kinds = KINDS.filter((key) => key !== "lessons" || decks.some((deck) => deck.lessonCount > 0));
-  const showKinds =
-    kinds.length > 3 || (decks.some((deck) => deck.vocabCount > 0) && decks.some((deck) => deck.grammarCount > 0));
+  const kinds = KINDS;
+  const showKinds = decks.some((deck) => deck.vocabCount > 0) && decks.some((deck) => deck.grammarCount > 0);
   const shown = decks.filter(
     (deck) =>
       hasKind(deck, kind) &&
@@ -136,9 +132,7 @@ export function DeckExplore({
       ? t("deck_explore.kind_vocab", "Vocabulary")
       : key === "grammar"
         ? t("deck_explore.kind_grammar", "Grammar")
-        : key === "lessons"
-          ? t("deck_explore.kind_lessons", "Lessons")
-          : t("deck_explore.kind_all", "All decks");
+        : t("deck_explore.kind_all", "All decks");
   const core = shown.filter((deck) => deck.tier === "core");
   const extra = shown.filter((deck) => deck.tier === "extra");
 
@@ -366,10 +360,6 @@ function LibraryDeckCard({
         ? t("deck_card.words", "{{n}} words", { n: deck.vocabCount })
         : t("deck_card.vocab_words", "{{n}} vocabulary words", { n: deck.vocabCount })),
     deck.grammarCount > 0 && t("deck_card.grammar_points", "{{n}} grammar points", { n: deck.grammarCount }),
-    deck.lessonCount > 0 &&
-      (deck.lessonCount === 1
-        ? t("deck_card.lesson_one", "1 lesson")
-        : t("deck_card.lessons", "{{n}} lessons", { n: deck.lessonCount })),
   ].filter(Boolean);
 
   const add = () =>

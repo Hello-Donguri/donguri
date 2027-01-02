@@ -4,42 +4,44 @@ import { ArrowLeft, BookOpenText, Sparkles } from "lucide-react";
 import { LessonPlayer } from "@/components/lessons/lesson-player";
 import { HUES, hueVars } from "@/components/ui/hue";
 import { getTranslator } from "@/lib/i18n/server";
-import { splitLeadHeading } from "@/lib/lesson-types";
+import { lessonTitleFor, splitLeadHeading } from "@/lib/lesson-types";
 import { getLearnerLesson } from "@/lib/lessons";
 
 type PageProps = {
-  params: Promise<{ slug: string; deckId: string; lessonId: string }>;
+  params: Promise<{ slug: string; lessonId: string }>;
 };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { slug, deckId, lessonId } = await params;
-  const lesson = await getLearnerLesson(slug, deckId, lessonId);
+  const { slug, lessonId } = await params;
+  const lesson = await getLearnerLesson(slug, lessonId);
   return { title: `${lesson.title} — ${lesson.course.title}` };
 }
 
-// A hand-built lesson on a deck (see LessonPlayer).
+// One of the course's hand-built lessons (see LessonPlayer), opened from
+// its Lessons page or the course page's "Next lesson".
 export default async function LessonPage({ params }: PageProps) {
-  const { slug, deckId, lessonId } = await params;
-  const [lesson, { t }] = await Promise.all([getLearnerLesson(slug, deckId, lessonId), getTranslator()]);
-  const deckHref = `/dashboard/courses/${slug}/decks/${deckId}`;
+  const { slug, lessonId } = await params;
+  const [lesson, { t, locale }] = await Promise.all([getLearnerLesson(slug, lessonId), getTranslator()]);
+  const lessonsHref = `/dashboard/courses/${slug}/lessons`;
   // An opening title block that repeats the lesson's title isn't shown
   // twice: its Japanese line goes under the title here instead.
-  // Otherwise the lesson's Japanese title, if it has one.
+  // Otherwise the lesson's title in the other language, if it has one.
   const lead = splitLeadHeading(lesson.title, lesson.blocks);
   const { blocks } = lead;
-  const subtitle = lead.subtitle || lesson.titleSource;
+  const title = lessonTitleFor(lesson, locale);
+  const subtitle = lead.subtitle || (title === lesson.title ? lesson.titleSource : lesson.title);
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       {/* No breadcrumb — just a quiet way back out, like the review page. */}
       <div className="flex justify-start">
         <Link
-          href={`/dashboard/courses/${slug}`}
+          href={lessonsHref}
           prefetch
           className="group inline-flex items-center gap-1.5 text-sm font-medium text-sumi-soft transition hover:text-sumi"
         >
           <ArrowLeft aria-hidden className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-          {t("test_session.back_to_course", "Back to course")}
+          {t("lessons_page.back", "All lessons")}
         </Link>
       </div>
 
@@ -50,7 +52,7 @@ export default async function LessonPage({ params }: PageProps) {
             className="sticker inline-flex -rotate-2 items-center gap-1.5 rounded-full px-3 py-0.5 font-nunito text-xs font-black"
           >
             <BookOpenText aria-hidden className="h-3.5 w-3.5" strokeWidth={2.5} />
-            {t("lesson_player.label", "Lesson")}
+            {t("lessons_page.lesson_n", "Lesson {{n}}", { n: lesson.number })}
           </span>
           <span
             style={hueVars(HUES.goldenOchre)}
@@ -61,7 +63,7 @@ export default async function LessonPage({ params }: PageProps) {
           </span>
         </div>
         <div>
-          <h1 className="font-nunito text-3xl leading-tight font-black text-sumi sm:text-4xl">{lesson.title}</h1>
+          <h1 className="font-nunito text-3xl leading-tight font-black text-sumi sm:text-4xl">{title}</h1>
           {subtitle && <p className="mt-1 font-nunito text-lg font-bold text-sumi-soft">{subtitle}</p>}
         </div>
       </header>
@@ -69,7 +71,7 @@ export default async function LessonPage({ params }: PageProps) {
       <LessonPlayer
         lesson={{ ...lesson, blocks }}
         courseSlug={slug}
-        nextHref={lesson.nextLessonId ? `${deckHref}/lessons/${lesson.nextLessonId}` : null}
+        nextHref={lesson.nextLessonId ? `${lessonsHref}/${lesson.nextLessonId}` : null}
       />
     </div>
   );

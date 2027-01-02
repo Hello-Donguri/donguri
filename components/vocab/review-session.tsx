@@ -9,6 +9,7 @@ import {
   submitFormAnswer,
   submitMarkedClozeAnswer,
   submitTypedAnswer,
+  submitLessonCardAnswer,
   completeQuiz,
   refreshDashboardHeader,
 } from "@/lib/actions/vocab";
@@ -40,7 +41,7 @@ import { LevelUpModal } from "@/components/donguri/level-up-modal";
 import { StreakCelebration } from "@/components/vocab/streak-celebration";
 import { markLevelUpSeen } from "@/lib/actions/donguri";
 import { Button } from "@/components/ui/button";
-import { useTranslations } from "@/components/i18n/locale-provider";
+import { useLocale, useTranslations } from "@/components/i18n/locale-provider";
 import { Jyutping, JyutpingInput } from "@/components/vocab/jyutping";
 import { InlineLesson, LessonButton, loadLesson } from "@/components/vocab/word-lesson";
 import { FlagButton } from "@/components/vocab/flag-button";
@@ -49,6 +50,9 @@ import { useAnswerSound } from "@/lib/use-answer-sound";
 import { useStudyTime } from "@/lib/study-time";
 import { Text } from "@/components/ui/text";
 import { HUE_VAR_CLASSES, HUES, hueVars } from "@/components/ui/hue";
+import Link from "next/link";
+import { BookOpenText } from "lucide-react";
+import { isRightAnswer, lessonTitleFor, rightAnswer } from "@/lib/lesson-types";
 
 type ReviewSessionProps = {
   quiz: QuizQuestion[];
@@ -149,14 +153,15 @@ const ReviewSessionQuestions = ({
   useStudyTime("review", finished ? null : question?.wordId);
 
   // `getReviewQueue` (lib/dal.ts) only ever builds these four kinds via
-  // `buildTypedQuestion` — narrowing here (rather than a broader
-  // QuizQuestion prop type) is what lets the JSX below access
-  // `clozeSentence`/`prompt`/etc. without a cast.
+  // `buildTypedQuestion`, plus lessons' review cards — narrowing here
+  // (rather than a broader QuizQuestion prop type) is what lets the JSX
+  // below access `clozeSentence`/`prompt`/etc. without a cast.
   if (
     question.kind !== "type-form" &&
     question.kind !== "type-answer" &&
     question.kind !== "form-choice" &&
-    question.kind !== "multiple-choice"
+    question.kind !== "multiple-choice" &&
+    question.kind !== "lesson-card"
   ) {
     throw new Error(`ReviewSession received an unexpected question kind: ${question.kind}`);
   }
@@ -175,9 +180,11 @@ const ReviewSessionQuestions = ({
   // Fetch this question's lesson in the background while it's being
   // answered, so it's ready to show the moment they get it wrong. A route
   // handler fetch at low priority, so it never holds up the answer itself.
+  // (A lesson's review card has its lesson page instead.)
+  const isLessonCard = question.kind === "lesson-card";
   useEffect(() => {
-    loadLesson(courseSlug, question.wordId);
-  }, [courseSlug, question.wordId]);
+    if (!isLessonCard) loadLesson(courseSlug, question.wordId);
+  }, [courseSlug, question.wordId, isLessonCard]);
 
   // Answers graded here and recorded in the background (see
   // useBackgroundSaves); each rise in XP pops up as it lands.
@@ -210,6 +217,13 @@ const ReviewSessionQuestions = ({
   // marked wrong with the answer shown (see RetryReason).
   const handleSubmit = async (skip = false) => {
     if (feedback || pending || (!skip && !answerReady)) return;
+
+    // A lesson's typed review card: graded as the lesson grades it.
+    if (question.kind === "lesson-card") {
+      const answer = skip ? "" : typedAnswer;
+      answerLessonCard(question.wordId, question.card, answer);
+      return;
+    }
 
     // Graded here and shown straight away; recorded in the background.
     const spec = question.answerSpec;
@@ -345,8 +359,22 @@ const ReviewSessionQuestions = ({
     }
   };
 
+  // A lesson's review card, either kind: shown right away, recorded in
+  // the background (see submitLessonCardAnswer).
+  const answerLessonCard = (wordId: string, card: Parameters<typeof isRightAnswer>[0], answer: string) => {
+    const correct = isRightAnswer(card, answer);
+    setFeedback({ selected: answer, correct, correctAnswer: rightAnswer(card) });
+    recordResult(correct);
+    save(() => submitLessonCardAnswer(wordId, answer));
+  };
+
   const handleChoice = async (option: string) => {
     if (feedback || pending) return;
+
+    if (question.kind === "lesson-card") {
+      answerLessonCard(question.wordId, question.card, option);
+      return;
+    }
 
     // Graded here and shown straight away; what each option means arrives
     // with the background save.
@@ -567,7 +595,7 @@ const ReviewSessionQuestions = ({
             </div>
           </div>
 
-          <div className="mb-2 flex w-full justify-end">
+          <div className={`mb-2 flex w-full justify-end ${isLessonCard ? "hidden" : ""}`}>
             <FlagButton
               courseSlug={courseSlug}
               wordId={question.wordId}
@@ -583,7 +611,9 @@ const ReviewSessionQuestions = ({
             />
           </div>
 
-          {question.kind === "type-form" || question.kind === "form-choice" ? (
+          {question.kind === "lesson-card" ? (
+            <LessonCardPrompt question={question} courseSlug={courseSlug} />
+          ) : question.kind === "type-form" || question.kind === "form-choice" ? (
             <>
               <ClozeCard
                 sentence={question.clozeSentence}
@@ -656,7 +686,14 @@ const ReviewSessionQuestions = ({
             </div>
           )}
 
-          {question.kind === "form-choice" ? (
+          {question.kind === "lesson-card" && question.card.kind === "choice" ? (
+            <FormChoiceOptions
+              options={question.options.map((text) => ({ text, romanization: null }))}
+              feedback={feedback}
+              disabled={pending || Boolean(feedback)}
+              onChoose={handleChoice}
+            />
+          ) : question.kind === "form-choice" ? (
             <FormChoiceOptions
               options={question.options}
               feedback={feedback}
@@ -804,11 +841,11 @@ const ReviewSessionQuestions = ({
           )}
 
           {/* Wrong: the lesson, right here. Right: still a tap away. */}
-          {feedback && !feedback.correct && (
+          {feedback && !feedback.correct && !isLessonCard && (
             <InlineLesson courseSlug={courseSlug} wordId={question.wordId} />
           )}
 
-          {feedback && feedback.correct && (
+          {feedback && feedback.correct && !isLessonCard && (
             <div className="mt-3 flex justify-center">
               <LessonButton courseSlug={courseSlug} wordId={question.wordId} />
             </div>
@@ -818,3 +855,38 @@ const ReviewSessionQuestions = ({
     </section>
   );
 };
+
+// A lesson's review card (see LessonCardQuestion): which lesson it's from
+// — a link back to it — then the question as the lesson asked it.
+function LessonCardPrompt({
+  question,
+  courseSlug,
+}: {
+  question: Extract<QuizQuestion, { kind: "lesson-card" }>;
+  courseSlug: string;
+}) {
+  const t = useTranslations();
+  const locale = useLocale();
+  return (
+    <div className="w-full rounded-3xl border-2 border-(--sticker-line) bg-(--sticker-wash) p-7 text-center sm:p-9">
+      <Link
+        href={`/dashboard/courses/${courseSlug}/lessons/${question.lesson.id}`}
+        style={hueVars(HUES.oceanBlue)}
+        className="sticker inline-flex -rotate-2 items-center gap-1.5 rounded-full px-3 py-0.5 font-nunito text-xs font-black transition hover:rotate-0"
+      >
+        <BookOpenText aria-hidden className="h-3.5 w-3.5" strokeWidth={2.5} />
+        {t("review_session.from_lesson", "From the lesson: {{title}}", {
+          title: lessonTitleFor(question.lesson, locale),
+        })}
+      </Link>
+      <Text variant="h1" as="p" className="mt-4 font-nunito text-2xl font-black sm:text-3xl">
+        {question.card.prompt}
+      </Text>
+      {question.card.source && (
+        <Text variant="body" tone="muted" className="mt-2 font-bold">
+          {question.card.source}
+        </Text>
+      )}
+    </div>
+  );
+}

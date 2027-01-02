@@ -4,8 +4,6 @@ import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { DeckPreview } from "@/components/vocab/deck-preview";
 import { getTranslator } from "@/lib/i18n/server";
 import { TextLink } from "@/components/ui/text-link";
-import { DeckLessonList } from "@/components/lessons/deck-lesson-list";
-import { getDeckLessons } from "@/lib/lessons";
 
 type PageProps = {
   params: Promise<{ slug: string; deckId: string }>;
@@ -27,11 +25,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function DeckPage({ params }: PageProps) {
   const { slug, deckId } = await params;
 
-  const [{ course, deck }, { t, locale }, lessons] = await Promise.all([
-    getDeckDetail(slug, deckId),
-    getTranslator(),
-    getDeckLessons(slug, deckId),
-  ]);
+  const [{ course, deck }, { t }] = await Promise.all([getDeckDetail(slug, deckId), getTranslator()]);
 
   return (
     <div className="flex flex-col gap-8">
@@ -45,13 +39,6 @@ export default async function DeckPage({ params }: PageProps) {
       />
 
       <DeckPreview deck={deck} t={t} showProgress titleAs="h1" />
-
-      <DeckLessonList
-        lessons={lessons}
-        hrefFor={(lessonId) => `/dashboard/courses/${slug}/decks/${deckId}/lessons/${lessonId}`}
-        locale={locale}
-        t={t}
-      />
 
       <div className="rounded-2xl border border-card-border bg-washi-soft p-6 text-sm text-sumi-soft">
         {t("deck_page.activate_prefix", "Activate this deck on the")}{" "}

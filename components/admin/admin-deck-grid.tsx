@@ -4,7 +4,6 @@ import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  BookOpenText,
   ChevronDown,
   FlaskConical,
   Hourglass,
@@ -498,27 +497,8 @@ function DeckCard({
             </Link>
           </Text>
           <Text variant="small">{contentCount(category, t)}</Text>
-          {(category.isTest || category.isUpcoming || category.tags.length > 0 || category.lessons.total > 0) && (
+          {(category.isTest || category.isUpcoming || category.tags.length > 0) && (
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {category.lessons.total > 0 && (
-                <Link
-                  href={`${href}#lessons`}
-                  style={hueVars(HUES.oceanBlue)}
-                  className="sticker flex -rotate-1 items-center gap-1 rounded-full px-2.5 py-0.5 font-nunito text-xs font-extrabold transition hover:-translate-y-0.5"
-                >
-                  <BookOpenText className="h-3 w-3" aria-hidden />
-                  {category.lessons.total === 1
-                    ? t("admin_course_decks.lessons_badge_one", "1 lesson")
-                    : t("admin_course_decks.lessons_badge", "{{count}} lessons", { count: category.lessons.total })}
-                  {category.lessons.published < category.lessons.total && (
-                    <span className="font-bold opacity-80">
-                      {t("admin_course_decks.lessons_drafts", "· {{count}} in draft", {
-                        count: category.lessons.total - category.lessons.published,
-                      })}
-                    </span>
-                  )}
-                </Link>
-              )}
               {category.isUpcoming && (
                 <span className="sticker flex -rotate-2 items-center gap-1 rounded-full px-2.5 py-0.5 font-nunito text-xs font-extrabold">
                   <Hourglass className="h-3 w-3" aria-hidden />

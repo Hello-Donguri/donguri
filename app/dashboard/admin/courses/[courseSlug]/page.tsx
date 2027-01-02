@@ -5,6 +5,8 @@ import { DuplicateWords } from "@/components/admin/duplicate-words";
 import { AdminWordSearch } from "@/components/admin/admin-word-search";
 import { CourseRecording } from "@/components/admin/course-recording";
 import { BatchWordImages } from "@/components/admin/batch-word-images";
+import { CourseLessons } from "@/components/admin/course-lessons";
+import { getAdminCourseLessons } from "@/lib/lessons";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import Link from "next/link";
 import { Plus } from "lucide-react";
@@ -32,6 +34,7 @@ export default async function AdminCourseCategoriesPage({ params }: PageProps) {
     getCourseDuplicateWords(courseSlug),
     getTranslator(),
   ]);
+  const lessons = await getAdminCourseLessons(course.id);
 
   return (
     <div className="flex flex-col gap-8">
@@ -77,6 +80,12 @@ export default async function AdminCourseCategoriesPage({ params }: PageProps) {
           </div>
         </section>
       </div>
+
+      <CourseLessons
+        courseId={course.id}
+        coursePath={`/dashboard/admin/courses/${courseSlug}`}
+        lessons={lessons}
+      />
 
       {categories.length === 0 && (
         <Text variant="body" tone="muted">{t("admin_course_decks.no_decks", "No decks yet.")}</Text>

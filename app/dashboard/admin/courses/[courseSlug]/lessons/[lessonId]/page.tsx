@@ -7,7 +7,7 @@ import { getTranslator } from "@/lib/i18n/server";
 import { getAdminLesson } from "@/lib/lessons";
 
 type PageProps = {
-  params: Promise<{ courseSlug: string; languageDeckId: string; lessonId: string }>;
+  params: Promise<{ courseSlug: string; lessonId: string }>;
 };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -16,13 +16,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: `${lesson?.draft.title ?? "Lesson"} — Donguri` };
 }
 
-// The lesson builder (see LessonBuilder), for one of a deck's lessons.
+// The lesson builder (see LessonBuilder), for one of a course's lessons.
 export default async function AdminLessonPage({ params }: PageProps) {
-  const { courseSlug, languageDeckId, lessonId } = await params;
-  const deckPath = `/dashboard/admin/courses/${courseSlug}/categories/${languageDeckId}`;
+  const { courseSlug, lessonId } = await params;
+  const coursePath = `/dashboard/admin/courses/${courseSlug}`;
   const [lesson, { t }] = await Promise.all([getAdminLesson(lessonId), getTranslator()]);
-  if (!lesson || lesson.deck.id !== languageDeckId || lesson.course.slug !== courseSlug) {
-    redirect(deckPath);
+  if (!lesson || lesson.course.slug !== courseSlug) {
+    redirect(coursePath);
   }
 
   return (
@@ -32,8 +32,8 @@ export default async function AdminLessonPage({ params }: PageProps) {
           { href: "/dashboard", label: t("breadcrumbs.dashboard", "Dashboard") },
           { href: "/dashboard/admin", label: t("admin_hub.title", "Admin") },
           { href: "/dashboard/admin/courses", label: t("admin_courses.title", "Course content") },
-          { href: `/dashboard/admin/courses/${courseSlug}`, label: lesson.course.title },
-          { href: deckPath, label: lesson.deck.title },
+          { href: coursePath, label: lesson.course.title },
+          { href: `${coursePath}#lessons`, label: t("admin_lessons.heading", "Lessons") },
           { label: lesson.draft.title },
         ]}
       />
@@ -44,7 +44,6 @@ export default async function AdminLessonPage({ params }: PageProps) {
         lessonId={lesson.id}
         initial={lesson.draft}
         initialAudioUrls={lesson.audioUrls}
-        initialReviewWords={lesson.reviewWords}
         course={lesson.course}
       />
     </div>

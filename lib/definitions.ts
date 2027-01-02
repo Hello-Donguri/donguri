@@ -1,3 +1,4 @@
+import type { LessonQuestion } from "@/lib/lesson-types";
 import * as z from "zod";
 // Kept in lib/options.ts, which client components import from directly —
 // importing anything that isn't a type from here bundles zod into the page.
@@ -622,6 +623,19 @@ export type TypeAnswerQuestion = {
   promptAudio: WordAudio | null;
 };
 
+// A lesson's review card (see LessonReviewCard in lib/lesson-types.ts):
+// its question asked as written — picked from `options` (already shuffled)
+// or typed — and graded against `card` as the lesson grades it (see
+// isRightAnswer). `lesson` is where it came from, to go back to.
+export type LessonCardQuestion = {
+  kind: "lesson-card";
+  wordId: string;
+  path: "vocab";
+  card: LessonQuestion;
+  options: string[];
+  lesson: { id: string; title: string; titleSource: string };
+};
+
 export type QuizQuestion = (
   | MultipleChoiceQuestion
   | TypeFormQuestion
@@ -629,6 +643,7 @@ export type QuizQuestion = (
   | CustomChoiceQuestion
   | CustomTypeQuestion
   | TypeAnswerQuestion
+  | LessonCardQuestion
 ) & {
   // What the answer is checked against, on the review's questions (see
   // getReviewQueue) — so it's graded in the browser the moment Check is
@@ -698,9 +713,6 @@ export type LanguageDeckSummary = {
   // all-cloze quiz for the grammar half) without a second round trip.
   vocabCount: number;
   grammarCount: number;
-  // Its published hand-built lessons (see lib/lessons.ts) — the deck
-  // library's count; 0 where it isn't looked up.
-  lessonCount: number;
   position: number;
   totalWords: number;
   // Words with any practice history (revealed or quizzed at least once),
@@ -1456,9 +1468,6 @@ export type AdminCategorySummary = {
   isStarter: boolean;
   subheading: string | null;
   coverImage: string | null;
-  // Its hand-built lessons (see lib/lessons.ts): how many, and how many of
-  // those are published.
-  lessons: { total: number; published: number };
   // How many of the deck's words have each kind of media — what's left to
   // make before the deck can go live. `svgImages` is how many have an SVG picture.
   // `sentences` counts its words' example sentences, and the sentence

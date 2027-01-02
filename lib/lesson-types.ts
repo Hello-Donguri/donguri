@@ -22,15 +22,11 @@ export type LessonTextBlock = {
   source: string;
 };
 
-// One row of a translation list. `review`: finishing the lesson puts it
-// into the learner's review queue, as a card of its own — kept as a word
-// in the course's hidden lesson-items deck (`wordId`, set on save).
+// One row of a translation list.
 export type LessonTranslationItem = {
   id: string;
   target: string;
   source: string;
-  review: boolean;
-  wordId?: string | null;
 };
 
 export type LessonTranslationsBlock = {
@@ -66,16 +62,32 @@ export type LessonTestBlock = {
   questions: LessonQuestion[];
 };
 
+// "Test yourself": questions asked like a test's, with the answer shown
+// straight after, but not scored — they don't count towards the lesson's
+// score, or its "all answers right to finish".
+export type LessonPracticeBlock = {
+  id: string;
+  type: "practice";
+  title: string;
+  questions: LessonQuestion[];
+};
+
+// A question put into the learner's review queue when they finish the
+// lesson, kept as a word in the course's hidden lesson-items deck
+// (`wordId`, set on save) so it comes back on the usual schedule.
+export type LessonReviewCard = LessonQuestion & { wordId?: string | null };
+
 export type LessonBlock =
   | LessonHeadingBlock
   | LessonTextBlock
   | LessonTranslationsBlock
   | LessonAudioBlock
-  | LessonTestBlock;
+  | LessonTestBlock
+  | LessonPracticeBlock;
 
 export type LessonBlockType = LessonBlock["type"];
 
-export const LESSON_BLOCK_TYPES: LessonBlockType[] = ["heading", "text", "translations", "audio", "test"];
+export const LESSON_BLOCK_TYPES: LessonBlockType[] = ["heading", "text", "translations", "audio", "test", "practice"];
 
 // What the builder edits and saves, besides the blocks.
 export type LessonSettings = {
@@ -88,14 +100,9 @@ export type LessonSettings = {
   // before the lesson can be finished and its XP earned.
   requireAllCorrect: boolean;
   published: boolean;
-  // Course words picked to go into the review queue when it's finished.
-  reviewWordIds: string[];
 };
 
-export type LessonDraft = LessonSettings & { blocks: LessonBlock[] };
-
-// A picked review word, as the builder lists it.
-export type LessonReviewWord = { id: string; term: string; translation: string; deck: string };
+export type LessonDraft = LessonSettings & { blocks: LessonBlock[]; reviewCards: LessonReviewCard[] };
 
 export function newBlockId(): string {
   return crypto.randomUUID();
@@ -110,17 +117,26 @@ export function emptyBlock(type: LessonBlockType): LessonBlock {
     case "text":
       return { id, type, target: "", source: "" };
     case "translations":
-      return { id, type, title: "", items: [{ id: newBlockId(), target: "", source: "", review: true }] };
+      return { id, type, title: "", items: [{ id: newBlockId(), target: "", source: "" }] };
     case "audio":
       return { id, type, label: "", audioKey: null, transcript: "" };
     case "test":
-      return {
-        id,
-        type,
-        title: "",
-        questions: [{ id: newBlockId(), kind: "choice", prompt: "", source: "", options: ["", ""] }],
-      };
+    case "practice":
+      return { id, type, title: "", questions: [emptyQuestion("choice")] };
   }
+}
+
+// A blank question of either kind, for the builder.
+export function emptyQuestion(kind: LessonQuestion["kind"]): LessonQuestion {
+  return kind === "choice"
+    ? { id: newBlockId(), kind, prompt: "", source: "", options: ["", ""] }
+    : { id: newBlockId(), kind, prompt: "", source: "", answers: [""] };
+}
+
+// The answer to show once a question's been answered: the right option,
+// or the first accepted typed answer.
+export function rightAnswer(question: LessonQuestion): string {
+  return question.kind === "choice" ? question.options[0] : (question.answers.find(Boolean) ?? "");
 }
 
 // A question worth asking: it has a prompt and something to answer.
@@ -172,7 +188,8 @@ export function lessonTitleFor(
   return locale === sourceLanguage && lesson.titleSource ? lesson.titleSource : lesson.title;
 }
 
-// How many questions a lesson's tests ask, in all.
+// How many questions a lesson's tests ask, in all ("Test yourself" blocks
+// aren't counted — they're not scored).
 export function questionCount(blocks: LessonBlock[]): number {
   return blocks.reduce((sum, block) => sum + (block.type === "test" ? block.questions.length : 0), 0);
 }

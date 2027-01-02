@@ -41,7 +41,7 @@ export function FinishedLessons({
         {lessons.map((lesson) => (
           <li key={lesson.id}>
             <Link
-              href={`/dashboard/courses/${courseSlug}/decks/${lesson.deckId}/lessons/${lesson.id}`}
+              href={`/dashboard/courses/${courseSlug}/lessons/${lesson.id}`}
               style={hueVars(HUES.jadeGreen)}
               className="group flex items-center gap-3 rounded-2xl border-2 border-(--sticker-line) bg-(--sticker-wash) px-3 py-2.5 transition hover:-translate-y-0.5"
             >
@@ -52,7 +52,6 @@ export function FinishedLessons({
                 <span className="block truncate font-nunito font-extrabold text-sumi">{lessonTitleFor(lesson, locale)}</span>
                 <span className="block truncate text-xs font-semibold text-sumi-soft">
                   {[
-                    lesson.deckTitle,
                     lesson.total > 0
                       ? t("finished_lessons.score", "{{correct}}/{{total}} right", {
                           correct: lesson.correct,

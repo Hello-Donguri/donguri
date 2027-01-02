@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { ReviewCardSchema } from "@/lib/lesson-schema";
+import { isRightAnswer, rightAnswer } from "@/lib/lesson-types";
 import {
   bumpStreak,
   ensureDeckActivations,
@@ -439,6 +441,23 @@ async function formOptionMeanings(
   for (const form of forms) meanings[form.value] = { text: form.word.translation, romanization: null };
   for (const word of words) meanings[word.term] = { text: word.translation, romanization: null };
   return meanings;
+}
+
+// A lesson review card answered in a review (see LessonCardQuestion):
+// checked against the card as saved, as the lesson checks it, then
+// recorded like any review answer — it moves the card along its schedule.
+export async function submitLessonCardAnswer(
+  wordId: string,
+  given: string,
+): Promise<{ correct: boolean; correctAnswer: string; xp: number }> {
+  const user = await requireLearner();
+  const word = await prisma.word.findUniqueOrThrow({ where: { id: wordId }, select: { lessonCard: true } });
+  const parsed = ReviewCardSchema.safeParse(word.lessonCard);
+  if (!parsed.success) throw new Error("That isn't a lesson review card.");
+
+  const correct = isRightAnswer(parsed.data, given);
+  const { xp } = await recordAnswer(user.id, wordId, correct, true);
+  return { correct, correctAnswer: rightAnswer(parsed.data), xp };
 }
 
 // Checks a selected option against a hand-authored question's correct index.

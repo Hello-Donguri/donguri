@@ -53,13 +53,15 @@ export async function POST(request: NextRequest) {
       do update set seconds = challenge_study_time.seconds + excluded.seconds, updated_at = now()
     `;
   } else if (mode === "lesson") {
-    // By lesson, added to its deck; lessons since deleted drop out.
+    // By lesson, added to its course's hidden lesson-items deck (see
+    // ensureLessonItemsDeck); lessons since deleted drop out.
     await prisma.$executeRaw`
       insert into public.deck_study_time (user_id, language_deck_id, day, mode, seconds)
-      select ${profile.id}::uuid, l.language_deck_id, (now() at time zone 'utc')::date, 'lesson', sum(e.seconds)::int
+      select ${profile.id}::uuid, d.id, (now() at time zone 'utc')::date, 'lesson', sum(e.seconds)::int
       from unnest(${ids}::uuid[], ${seconds}::int[]) as e(lesson_id, seconds)
       join public.lessons l on l.id = e.lesson_id
-      group by l.language_deck_id
+      join public.language_decks d on d.course_id = l.course_id and d.is_lesson_items
+      group by d.id
       on conflict (user_id, language_deck_id, day, mode)
       do update set seconds = deck_study_time.seconds + excluded.seconds, updated_at = now()
     `;
