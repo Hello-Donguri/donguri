@@ -50,6 +50,7 @@ export function TodayCardBody({
   cta,
   picture,
   badge,
+  tag,
   locked = false,
   layout = "tall",
   titleLive = false,
@@ -62,6 +63,10 @@ export function TodayCardBody({
   cta?: ReactNode;
   picture: ReactNode;
   badge?: ReactNode;
+  // A small chip after the label, in the header row (Next lesson's
+  // "Deeper topic") — there rather than under the text, so the card stays
+  // as short as the others.
+  tag?: ReactNode;
   locked?: boolean;
   layout?: "tall" | "wide";
   // Announce title changes (the review card's live count).
@@ -100,9 +105,18 @@ export function TodayCardBody({
                 badge
               )}
             </span>
-            <span className={cn(labelClass, "@max-[23rem]:max-w-[calc(100%-9rem)]", wide && "@[23rem]:hidden")}>
+            <span
+              className={cn(
+                labelClass,
+                "@max-[23rem]:max-w-[calc(100%-9rem)]",
+                wide && "@[23rem]:hidden",
+                tag && "whitespace-nowrap",
+              )}
+            >
               {label}
             </span>
+            {/* Not on a phone, where the picture sits in that corner. */}
+            {tag && <span className="hidden @[23rem]:contents">{tag}</span>}
           </div>
 
           <div className={cn("mt-4", wide && "@[23rem]:mt-0")}>

@@ -2,7 +2,16 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BookOpen, ChartColumnBig, Clock, Flame, MessageCircle, Puzzle, type LucideIcon } from "lucide-react";
+import {
+  BookOpen,
+  BookOpenText,
+  ChartColumnBig,
+  Clock,
+  Flame,
+  MessageCircle,
+  Puzzle,
+  type LucideIcon,
+} from "lucide-react";
 import type { DailyActivityCount } from "@/lib/definitions";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
@@ -39,7 +48,7 @@ const BAR_RADIUS = 4;
 const MAX_STREAK_DOTS = 14;
 
 // Vocab green, grammar ochre, reviews raspberry, the daily challenge
-// lavender — the sticker hues of the Today cards (see
+// lavender, lessons blue — the sticker hues of the Today cards (see
 // --chart-* in globals.css), shared by the bars, legend and hover card.
 // Tailwind's scanner needs each class spelled out as a literal somewhere in
 // source — `` `fill-${colorClass}` `` would never be generated — so every
@@ -87,8 +96,18 @@ const SERIES = [
     tile: "border-chart-challenge/25 bg-chart-challenge/10",
     label: "text-sumi",
   },
+  {
+    key: "lesson",
+    labelKey: "streak_chart.series_lesson",
+    fallback: "Lessons",
+    bgClass: "bg-chart-lesson",
+    strokeClass: "stroke-chart-lesson",
+    icon: BookOpenText,
+    tile: "border-chart-lesson/25 bg-chart-lesson/10",
+    label: "text-sumi",
+  },
 ] as const satisfies readonly {
-  key: keyof Pick<DailyActivityCount, "vocab" | "grammar" | "review" | "challenge">;
+  key: keyof Pick<DailyActivityCount, "vocab" | "grammar" | "review" | "challenge" | "lesson">;
   labelKey: string;
   fallback: string;
   bgClass: string;
@@ -100,7 +119,7 @@ const SERIES = [
 
 // The key's pills and the hover card's boxes, in the routine's order
 // rather than the stack's.
-const TOOLTIP_ORDER = ["vocab", "grammar", "review", "challenge"].map(
+const TOOLTIP_ORDER = ["vocab", "grammar", "review", "lesson", "challenge"].map(
   (key) => SERIES.find((series) => series.key === key)!,
 );
 
@@ -167,7 +186,7 @@ export function StreakChart({
   const tooltipRef = useRef<HTMLDivElement>(null);
   const [tooltipPos, setTooltipPos] = useState<{ left: number; top: number } | null>(null);
 
-  const totals = data.map((day) => day.vocab + day.grammar + day.review + day.challenge);
+  const totals = data.map((day) => day.vocab + day.grammar + day.review + day.challenge + day.lesson);
   const max = Math.max(1, ...totals);
   const n = data.length;
 
@@ -279,7 +298,7 @@ export function StreakChart({
           preserveAspectRatio="none"
           className="h-full w-full overflow-visible"
           role="img"
-          aria-label={t("streak_chart.aria_label", "Vocabulary, grammar, reviews and daily challenges completed per day")}
+          aria-label={t("streak_chart.aria_label_lessons", "Vocabulary, grammar, reviews, lessons and daily challenges completed per day")}
         >
           <defs>
             {/* A subtle lighter-at-the-top wash per series — same hue and
@@ -370,14 +389,15 @@ export function StreakChart({
                   tabIndex={0}
                   role="img"
                   aria-label={t(
-                    "streak_chart.day_summary",
-                    "{{date}}: {{vocab}} vocabulary, {{grammar}} grammar, {{review}} reviewed, {{challenge}} daily challenge",
+                    "streak_chart.day_summary_lessons",
+                    "{{date}}: {{vocab}} vocabulary, {{grammar}} grammar, {{review}} reviewed, {{lesson}} lessons, {{challenge}} daily challenge",
                     {
                       date: formatDayFull(day.date),
                       vocab: day.vocab,
                       grammar: day.grammar,
                       review: day.review,
                       challenge: day.challenge,
+                      lesson: day.lesson,
                     },
                   )}
                   onPointerEnter={() => setHovered(i)}
@@ -480,7 +500,7 @@ export function StreakChart({
           card's clipping and widened the whole page on phones. */}
       <div className="sr-only">
         <table>
-          <caption>{t("streak_chart.aria_label", "Vocabulary, grammar, reviews and daily challenges completed per day")}</caption>
+          <caption>{t("streak_chart.aria_label_lessons", "Vocabulary, grammar, reviews, lessons and daily challenges completed per day")}</caption>
           <thead>
             <tr>
               <th>{t("streak_chart.table_date", "Date")}</th>

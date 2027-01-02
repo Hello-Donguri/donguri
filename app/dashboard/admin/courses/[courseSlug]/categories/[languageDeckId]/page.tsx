@@ -38,6 +38,8 @@ import {
   WordSelectCheckbox,
 } from "@/components/admin/word-batch-selection";
 import { DeckMediaSummary } from "@/components/admin/deck-media-summary";
+import { DeckLessons } from "@/components/admin/deck-lessons";
+import { getAdminDeckLessons } from "@/lib/lessons";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { imageUrl } from "@/lib/bunny";
 import { prisma } from "@/lib/prisma";
@@ -96,6 +98,7 @@ export default async function AdminCategoryWordsPage({
     moveTargets,
     lessonSlugs,
     recordingFlags,
+    lessons,
   ] = await Promise.all([
     getAdminCategoryWords(languageDeckId),
     getDeckRecordingItems(languageDeckId),
@@ -104,6 +107,7 @@ export default async function AdminCategoryWordsPage({
     getCourseLessonSlugs(courseSlug),
     // Flagged as reading oddly while recording (see RecordDeckAudio).
     getRecordingFlags(languageDeckId),
+    getAdminDeckLessons(languageDeckId),
   ]);
   const { t } = await getTranslator();
 
@@ -267,6 +271,8 @@ export default async function AdminCategoryWordsPage({
           </div>
         </div>
       </section>
+
+      <DeckLessons deckId={languageDeckId} deckPath={deckPath} lessons={lessons} />
 
       {words.length > 0 && (
         <DeckMediaSummary

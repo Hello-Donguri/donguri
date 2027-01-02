@@ -60,6 +60,13 @@ export function buildWordAudioKey(mime: string): string {
   return buildImageKey("audio", mime);
 }
 
+// A recording in a hand-built lesson (see LessonAudioBlock) — under its
+// own folder, apart from the words' pronunciation recordings, so the
+// recordings' clean-up (lib/audio-cleanup.ts) never touches it.
+export function buildLessonAudioKey(mime: string): string {
+  return buildImageKey("lessons/audio", mime);
+}
+
 export function buildBadgeImageKey(mime: string): string {
   return buildImageKey("badges", mime);
 }

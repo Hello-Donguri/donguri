@@ -83,6 +83,7 @@
   --chart-grammar: #ca9c35;
   --chart-challenge: #8965b8;
   --chart-review: #c45579;
+  --chart-lesson: #438db4;
 
   /* Cantonese tones 1-6, colouring Jyutping syllables (see
      components/vocab/jyutping.tsx). Six clearly separate hues, darkened in
@@ -148,6 +149,7 @@
   --color-chart-grammar: var(--chart-grammar);
   --color-chart-challenge: var(--chart-challenge);
   --color-chart-review: var(--chart-review);
+  --color-chart-lesson: var(--chart-lesson);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-open-sans);
@@ -189,6 +191,7 @@
   --chart-grammar: #d4a843;
   --chart-challenge: #9b7ac6;
   --chart-review: #d16688;
+  --chart-lesson: #5aa0c6;
 
   /* The XP pill is a fixed high-contrast dark badge by design (see the
      light values in :root) — it reads fine on either page background, so

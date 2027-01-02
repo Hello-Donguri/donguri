@@ -380,7 +380,7 @@ export const getEnrolledCourses = cache(
         course: {
           include: {
             languageDecks: {
-              where: { isStarter: false, ...testDeckFilter(user) },
+              where: { isStarter: false, isLessonItems: false, ...testDeckFilter(user) },
               select: {
                 words: {
                   select: {
@@ -462,7 +462,7 @@ export const getAdminCategoryOverview = cache(
     }
 
     const languageDecks = await prisma.languageDeck.findMany({
-      where: { courseId: course.id },
+      where: { courseId: course.id, isLessonItems: false },
       orderBy: { position: "asc" },
       include: {
         words: {
@@ -474,6 +474,7 @@ export const getAdminCategoryOverview = cache(
             examples: { select: { audioFemaleKey: true, audioMaleKey: true } },
           },
         },
+        lessons: { select: { published: true } },
       },
     });
 
@@ -497,6 +498,10 @@ export const getAdminCategoryOverview = cache(
           isStarter: languageDeck.isStarter,
           subheading: languageDeck.subheading,
           coverImage: deckCoverImagePath(languageDeck),
+          lessons: {
+            total: languageDeck.lessons.length,
+            published: languageDeck.lessons.filter((lesson) => lesson.published).length,
+          },
           media: {
             total: words.length,
             svgImages: words.filter((word) => word.imageKey?.toLowerCase().endsWith(".svg")).length,
@@ -552,7 +557,7 @@ export async function getCourseDuplicateWords(courseSlug: string): Promise<Dupli
   const words = await prisma.word.findMany({
     // Only the live decks — not test or upcoming decks (copies for trying things
     // out) or the starter deck (guests' first words, taken from the others).
-    where: { path: "vocab", languageDeck: { course: { slug: courseSlug }, ...RELEASED_DECK, isStarter: false } },
+    where: { path: "vocab", languageDeck: { course: { slug: courseSlug }, ...RELEASED_DECK, isStarter: false, isLessonItems: false } },
     orderBy: [{ languageDeck: { position: "asc" } }, { position: "asc" }],
     select: {
       id: true,
@@ -833,6 +838,7 @@ export const getMoveTargetDecks = cache(async (languageDeckId: string) => {
   const decks = await prisma.languageDeck.findMany({
     where: {
       id: { not: languageDeckId },
+      isLessonItems: false,
       course: { targetLanguage: deck.course.targetLanguage, sourceLanguage: deck.course.sourceLanguage },
     },
     orderBy: [{ course: { position: "asc" } }, { position: "asc" }],
@@ -1117,7 +1123,7 @@ export const getAvailableCourses = cache(async (): Promise<AvailableCourse[]> =>
 // without memoizing, that's 3+ redundant course+enrollment round trips to
 // Postgres for one page view. One combined query instead of two separate
 // ones for the same reason.
-const requireEnrolledCourse = cache(async (courseSlug: string) => {
+export const requireEnrolledCourse = cache(async (courseSlug: string) => {
   const user = await requireLearner();
 
   const enrollment = await prisma.courseEnrollment.findFirst({
@@ -1292,6 +1298,7 @@ function toLanguageDeckSummary(languageDeck: {
   levels: number[];
   position: number;
   words: LanguageDeckWordRow[];
+  _count?: { lessons: number };
 }): LanguageDeckSummary {
   const words = languageDeck.words.map((word) => ({
     id: word.id,
@@ -1320,6 +1327,7 @@ function toLanguageDeckSummary(languageDeck: {
       : null;
 
   return {
+    lessonCount: languageDeck._count?.lessons ?? 0,
     id: languageDeck.id,
     title: languageDeck.title,
     subheading: languageDeck.subheading,
@@ -1364,7 +1372,7 @@ export const getCourseDecks = cache(async (courseSlug: string) => {
 
   const [languageDecks, activeDeckIds] = await Promise.all([
     prisma.languageDeck.findMany({
-      where: { courseId: course.id, active: true, isStarter: false, ...testDeckFilter(user) },
+      where: { courseId: course.id, active: true, isStarter: false, isLessonItems: false, ...testDeckFilter(user) },
       orderBy: { position: "asc" },
       include: {
         words: {
@@ -1375,6 +1383,8 @@ export const getCourseDecks = cache(async (courseSlug: string) => {
             progress: { where: { userId: user.id }, select: LANGUAGE_DECK_PROGRESS_SELECT },
           },
         },
+        // Published lessons, for the deck library's count.
+        _count: { select: { lessons: { where: { published: true } } } },
       },
     }),
     getActiveDeckIds(course.id, user.id),
@@ -1398,13 +1408,13 @@ export const getCourseDecks = cache(async (courseSlug: string) => {
 // not, means the user has touched this before"). Read-only, so it's safe to
 // run while prefetching or rendering: that default is only written down
 // (see `ensureDeckActivations`) once the user changes their selection.
-const getActiveDeckIds = cache(
+export const getActiveDeckIds = cache(
   async (courseId: string, userId: string): Promise<string[]> => {
     const user = await requireLearner();
     const activations = await prisma.userDeckActivation.findMany({
       // Not the starter deck, even if it was chosen before it became one —
       // it's only for guests' first words (see getStarterWordIds).
-      where: { userId, languageDeck: { courseId, isStarter: false, ...testDeckFilter(user) } },
+      where: { userId, languageDeck: { courseId, isStarter: false, isLessonItems: false, ...testDeckFilter(user) } },
       select: { languageDeckId: true, active: true },
     });
 
@@ -1432,7 +1442,7 @@ const getActiveDeckIds = cache(
 // TOEIC 600 rather than on the basics. Otherwise, and when no deck has
 // been sorted into a level yet, the course's first deck.
 async function getDefaultDeck(courseId: string, toeicLevel: ToeicLevel | null = null) {
-  const where = { courseId, active: true, ...RELEASED_DECK, isStarter: false };
+  const where = { courseId, active: true, ...RELEASED_DECK, isStarter: false, isLessonItems: false };
   const select = { id: true, title: true };
 
   if (toeicLevel && toeicLevel !== "not_sure") {
@@ -1535,7 +1545,7 @@ export const getDeckDetail = cache(
     const { user, course, useUs } = await requireEnrolledCourse(courseSlug);
 
     const languageDeck = await prisma.languageDeck.findFirst({
-      where: { id: deckId, courseId: course.id, active: true, isStarter: false, ...testDeckFilter(user) },
+      where: { id: deckId, courseId: course.id, active: true, isStarter: false, isLessonItems: false, ...testDeckFilter(user) },
       include: {
         words: {
           where: { active: true },
@@ -1569,7 +1579,7 @@ export const getDeckDetail = cache(
 export const getPublicDeckDetail = cache(
   async (courseSlug: string, deckId: string) => {
     const languageDeck = await prisma.languageDeck.findFirst({
-      where: { id: deckId, active: true, ...RELEASED_DECK, isStarter: false, course: { slug: courseSlug, active: true } },
+      where: { id: deckId, active: true, ...RELEASED_DECK, isStarter: false, isLessonItems: false, course: { slug: courseSlug, active: true } },
       include: {
         course: true,
         words: {
@@ -1621,11 +1631,12 @@ export const getDailyActivityCounts = cache(
     const rangeEnd = today;
     const rangeEndExclusive = addDays(rangeEnd, 1);
 
-    const [progress, reviews, challengeAttempts] = await Promise.all([
+    const [progress, reviews, challengeAttempts, lessonCompletions] = await Promise.all([
       prisma.userWordProgress.findMany({
         where: {
           userId: user.id,
-          word: { languageDeck: { courseId: course.id } },
+          // A lesson's own cards count as the lesson, not words learnt.
+          word: { languageDeck: { courseId: course.id, isLessonItems: false } },
           introducedAt: { gte: rangeStart, lt: rangeEndExclusive },
         },
         select: { introducedAt: true, word: { select: { path: true } } },
@@ -1648,7 +1659,21 @@ export const getDailyActivityCounts = cache(
         },
         select: { challengeDate: true },
       }),
+      prisma.lessonCompletion.findMany({
+        where: {
+          userId: user.id,
+          lesson: { languageDeck: { courseId: course.id } },
+          completedAt: { gte: rangeStart, lt: rangeEndExclusive },
+        },
+        select: { completedAt: true },
+      }),
     ]);
+
+    const lessonCounts = new Map<string, number>();
+    for (const { completedAt } of lessonCompletions) {
+      const day = toUTCDateString(completedAt);
+      lessonCounts.set(day, (lessonCounts.get(day) ?? 0) + 1);
+    }
 
     const vocabCounts = new Map<string, number>();
     const grammarCounts = new Map<string, number>();
@@ -1683,6 +1708,7 @@ export const getDailyActivityCounts = cache(
         grammar: grammarCounts.get(date) ?? 0,
         review: reviewedWords.get(date)?.size ?? 0,
         challenge: challengeCounts.get(date) ?? 0,
+        lesson: lessonCounts.get(date) ?? 0,
       });
     }
 
@@ -2256,9 +2282,14 @@ async function getWeeklyActivity(userId: string): Promise<DailyActivityCount[]> 
   const rangeStart = addDays(today, -6);
   const rangeEnd = addDays(today, 1);
 
-  const [progress, reviews, attempts] = await Promise.all([
+  const [progress, reviews, attempts, lessonCompletions] = await Promise.all([
     prisma.userWordProgress.findMany({
-      where: { userId, skipped: false, introducedAt: { gte: rangeStart, lt: rangeEnd } },
+      where: {
+        userId,
+        skipped: false,
+        introducedAt: { gte: rangeStart, lt: rangeEnd },
+        word: { languageDeck: { isLessonItems: false } },
+      },
       select: { introducedAt: true, word: { select: { path: true } } },
     }),
     prisma.reviewEvent.findMany({
@@ -2269,12 +2300,16 @@ async function getWeeklyActivity(userId: string): Promise<DailyActivityCount[]> 
       where: { userId, skipped: false, challengeDate: { gte: rangeStart, lt: rangeEnd } },
       select: { challengeDate: true },
     }),
+    prisma.lessonCompletion.findMany({
+      where: { userId, completedAt: { gte: rangeStart, lt: rangeEnd } },
+      select: { completedAt: true },
+    }),
   ]);
 
   const days = new Map<string, DailyActivityCount>();
   for (let day = rangeStart; day < rangeEnd; day = addDays(day, 1)) {
     const date = toUTCDateString(day);
-    days.set(date, { date, vocab: 0, grammar: 0, review: 0, challenge: 0 });
+    days.set(date, { date, vocab: 0, grammar: 0, review: 0, challenge: 0, lesson: 0 });
   }
   for (const { introducedAt, word } of progress) {
     const day = days.get(toUTCDateString(introducedAt));
@@ -2293,6 +2328,10 @@ async function getWeeklyActivity(userId: string): Promise<DailyActivityCount[]> 
   for (const { challengeDate } of attempts) {
     const day = days.get(toUTCDateString(challengeDate));
     if (day) day.challenge++;
+  }
+  for (const { completedAt } of lessonCompletions) {
+    const day = days.get(toUTCDateString(completedAt));
+    if (day) day.lesson++;
   }
   return [...days.values()];
 }
@@ -2532,7 +2571,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 function publicLessonWhere(courseSlug: string) {
   return {
     active: true,
-    languageDeck: { active: true, ...RELEASED_DECK, course: { slug: courseSlug, active: true } },
+    languageDeck: { active: true, ...RELEASED_DECK, isLessonItems: false, course: { slug: courseSlug, active: true } },
   } as const;
 }
 
@@ -2850,7 +2889,7 @@ export const getTestQueueForCourse = cache(
     if (vocabWords.length > 0) {
       const distractorPool = await prisma.word.findMany({
         where: {
-          languageDeck: { courseId: course.id, active: true, ...testDeckFilter(user) },
+          languageDeck: { courseId: course.id, active: true, isLessonItems: false, ...testDeckFilter(user) },
           path: "vocab",
           active: true,
         },
@@ -3736,6 +3775,7 @@ export async function getShowcaseDecks(courseSlug: string): Promise<ShowcaseDeck
       course: { slug: courseSlug },
       active: true,
       isStarter: false,
+      isLessonItems: false,
       tier: "core",
       ...RELEASED_DECK,
       words: { some: { active: true, path: "vocab" } },

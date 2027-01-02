@@ -7,10 +7,12 @@ import { useEffect, useRef } from "react";
 // several decks, so their time is kept per word on screen and
 // app/api/study-time adds it to that word's deck (deck_study_time). Daily
 // challenge chats with Charles Duck are timed per course instead
-// (challenge_study_time).
+// (challenge_study_time), and hand-built lessons per lesson (added to the
+// lesson's deck, mode "lesson").
 
-export type StudyMode = "learn" | "test" | "review" | "challenge";
-// `id` is the word on screen, or for "challenge" the course's slug.
+export type StudyMode = "learn" | "test" | "review" | "challenge" | "lesson";
+// `id` is the word on screen, for "challenge" the course's slug, and for
+// "lesson" the lesson's id.
 export type StudyTimeEntry = { id: string; seconds: number };
 
 // Stop counting after this long with no clicks, keys, taps or scrolling —

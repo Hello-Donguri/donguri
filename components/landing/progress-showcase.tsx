@@ -49,6 +49,7 @@ const ACTIVITY: DailyActivityCount[] = [
   grammar,
   review,
   challenge,
+  lesson: 0,
 }));
 
 // Made-up learners, each a Donguri in a different outfit.

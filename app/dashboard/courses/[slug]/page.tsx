@@ -20,7 +20,10 @@ import {
   requireProfile,
 } from "@/lib/dal";
 import { getTranslator } from "@/lib/i18n/server";
-import { ArrowLeft, BookMarked, Globe, Sparkles, Sun } from "lucide-react";
+import { getCompletedLessons, getNextLesson } from "@/lib/lessons";
+import { lessonTitleFor } from "@/lib/lesson-types";
+import { LessonDevTools } from "@/components/lessons/lesson-dev-tools";
+import { ArrowLeft, BookMarked, Globe, Layers, Sparkles, Sun } from "lucide-react";
 import { HUES } from "@/components/ui/hue";
 import {
   TodayCardBody,
@@ -35,6 +38,7 @@ import { Greeting } from "@/components/dashboard/greeting";
 import { ProfileSnapshot } from "@/components/dashboard/profile-snapshot";
 import { FollowCounts } from "@/components/social/follow-counts";
 import { TodaySummary } from "@/components/dashboard/today-summary";
+import { TODAY_TODO_ICONS, TodayTodo, type TodayTodoItem } from "@/components/dashboard/today-todo";
 import { AppTour } from "@/components/tour/app-tour";
 import { TourButton } from "@/components/tour/tour-button";
 import { formatXp } from "@/lib/levels";
@@ -107,6 +111,8 @@ async function loadCourseHome(slug: string) {
     allowance,
     wordCounts,
     starter,
+    nextLesson,
+    completedLessons,
   ] = await Promise.all([
     getCourseDecks(slug),
     getCourseStreak(slug),
@@ -120,6 +126,8 @@ async function loadCourseHome(slug: string) {
     getLearningAllowance(),
     getWordListCounts(slug),
     getStarterStatus(slug),
+    getNextLesson(slug),
+    getCompletedLessons(slug),
   ]);
 
   const isAdmin = profile.role === "admin";
@@ -153,6 +161,8 @@ async function loadCourseHome(slug: string) {
     allowance,
     wordCounts,
     starter,
+    nextLesson,
+    completedLessons,
     roomItemCount,
     isAdmin,
     reviewQueueDebug,
@@ -184,6 +194,8 @@ export default async function CourseHomePage({ params }: PageProps) {
       allowance,
       wordCounts,
       starter,
+      nextLesson,
+      completedLessons,
       roomItemCount,
       isAdmin,
       reviewQueueDebug,
@@ -191,7 +203,7 @@ export default async function CourseHomePage({ params }: PageProps) {
       badges,
       weeklyBadges,
     },
-    { t },
+    { t, locale },
     courseGreeting,
   ] = await Promise.all([
     loadCourseHome(slug),
@@ -366,10 +378,46 @@ export default async function CourseHomePage({ params }: PageProps) {
   const challengeLockedHref =
     profile.tier === "guest" ? "/signup" : "/dashboard/billing";
   const challengesDone = !challengeLocked && challengesLeft === 0;
+
+  // Today's to-do (see TodayTodo): three words (or a lesson) learnt, the
+  // review queue cleared, and the daily challenge done.
+  const learntToday = (todayActivity?.vocab ?? 0) + (todayActivity?.grammar ?? 0);
+  const lessonHref = nextLesson
+    ? `/dashboard/courses/${slug}/decks/${nextLesson.deckId}/lessons/${nextLesson.id}`
+    : null;
+  const todoItems: TodayTodoItem[] = [
+    {
+      key: "learn",
+      icon: TODAY_TODO_ICONS.learn,
+      hue: HUES.jadeGreen,
+      label: t("today_todo.learn", "Learn 3 words or a lesson"),
+      done: learntToday >= 3 || (todayActivity?.lesson ?? 0) > 0,
+      href: hasNewWords && !learnLocked ? `/dashboard/courses/${slug}/learn` : lessonHref,
+    },
+    {
+      key: "review",
+      icon: TODAY_TODO_ICONS.review,
+      hue: HUES.raspberry,
+      label: t("today_todo.review", "Clear your reviews"),
+      done: !profile.is_guest && reviewQueue.dueCount === 0,
+      href: `/dashboard/courses/${slug}/review`,
+      locked: profile.is_guest,
+    },
+    {
+      key: "challenge",
+      icon: TODAY_TODO_ICONS.challenge,
+      hue: HUES.lavender,
+      label: t("today_todo.challenge", "Do the daily challenge"),
+      done: !challengeLocked && ((todayActivity?.challenge ?? 0) > 0 || challengeStatus.attemptsToday > 0),
+      href: challengeLocked ? challengeLockedHref : `/dashboard/courses/${slug}/daily-challenge`,
+      locked: challengeLocked,
+    },
+  ];
   const challengeCardStyle = todayCardStyle(HUES.lavender);
   const challengeCardContent = (
     <TodayCardBody
-      layout="wide"
+      // Beside the Next lesson card, making the Today cards a 2×2 grid.
+      layout="tall"
       glyph="挑"
       locked={challengeLocked}
       badge={<CountBadge count={challengesLeft} />}
@@ -551,6 +599,7 @@ export default async function CourseHomePage({ params }: PageProps) {
             }
           >
             <TourButton label={t("tour.take_tour", "Take the tour")} />
+            <TodayTodo items={todoItems} t={t} className="mt-3 max-w-xl" />
           </Greeting>
         )}
 
@@ -566,6 +615,15 @@ export default async function CourseHomePage({ params }: PageProps) {
         {isAdmin && (
           <div className="mt-4">
             <StreakDevTools courseSlug={slug} />
+          </div>
+        )}
+
+        {isAdmin && (
+          <div className="mt-4">
+            <LessonDevTools
+              courseSlug={slug}
+              lessons={completedLessons.map(({ id, title }) => ({ id, title }))}
+            />
           </div>
         )}
 
@@ -675,7 +733,7 @@ export default async function CourseHomePage({ params }: PageProps) {
               </div>
 
               {/* DAILY CHALLENGE */}
-              <div data-tour="challenge" className="grid lg:col-span-2">
+              <div data-tour="challenge" className="grid">
                 {challengesDone ? (
                   <div
                     aria-disabled="true"
@@ -701,6 +759,81 @@ export default async function CourseHomePage({ params }: PageProps) {
                   </Link>
                 )}
               </div>
+
+              {/* NEXT LESSON: the first hand-built lesson not yet finished
+                  in their active decks (see getNextLesson) — only when
+                  there is one. */}
+              {nextLesson ? (
+                <div className="grid">
+                  <Link
+                    href={`/dashboard/courses/${slug}/decks/${nextLesson.deckId}/lessons/${nextLesson.id}`}
+                    className={todayCardClass("live")}
+                    style={todayCardStyle(HUES.oceanBlue)}
+                  >
+                    <TodayCardBody
+                      glyph="課"
+                      label={t("course_home.lesson_label", "Next lesson")}
+                      title={lessonTitleFor(nextLesson, locale, course.sourceLanguage)}
+                      tag={
+                        <span className="sticker inline-flex shrink-0 -rotate-2 items-center gap-1 rounded-full px-2.5 py-0.5 font-nunito text-xs font-black">
+                          <Layers aria-hidden className="h-3 w-3" strokeWidth={2.5} />
+                          {t("course_home.lesson_deeper", "Deeper topic")}
+                        </span>
+                      }
+                      subtitle={t(
+                        "course_home.lesson_subtitle_xp",
+                        "A deeper look at a trickier topic · {{xp}} XP",
+                        { xp: nextLesson.xpReward },
+                      )}
+                      cta={
+                        <FakeButton>
+                          {t("course_home.lesson_cta", "Start lesson")}
+                        </FakeButton>
+                      }
+                      picture={
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src="/images/lesson-reader.svg"
+                          alt=""
+                          className="h-full w-full object-contain"
+                        />
+                      }
+                    />
+                  </Link>
+                </div>
+              ) : (
+                // Nothing to do: every lesson in their active decks is
+                // finished, or there aren't any yet.
+                <div className="grid">
+                  <div
+                    aria-disabled="true"
+                    className={todayCardClass("idle")}
+                    style={todayCardStyle(HUES.oceanBlue)}
+                  >
+                    <TodayCardBody
+                      glyph="課"
+                      label={t("course_home.lesson_label_empty", "Lessons")}
+                      title={
+                        completedLessons.length > 0
+                          ? t("course_home.lesson_done_title", "All lessons done")
+                          : t("course_home.lesson_none_title", "Lessons coming soon")
+                      }
+                      subtitle={t(
+                        "course_home.lesson_explain",
+                        "Lessons take a closer look at trickier topics, with explanations, examples and quick tests.",
+                      )}
+                      picture={
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src="/images/lesson-reader.svg"
+                          alt=""
+                          className="h-full w-full object-contain"
+                        />
+                      }
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </section>
 

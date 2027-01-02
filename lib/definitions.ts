@@ -698,6 +698,9 @@ export type LanguageDeckSummary = {
   // all-cloze quiz for the grammar half) without a second round trip.
   vocabCount: number;
   grammarCount: number;
+  // Its published hand-built lessons (see lib/lessons.ts) — the deck
+  // library's count; 0 where it isn't looked up.
+  lessonCount: number;
   position: number;
   totalWords: number;
   // Words with any practice history (revealed or quizzed at least once),
@@ -1453,6 +1456,9 @@ export type AdminCategorySummary = {
   isStarter: boolean;
   subheading: string | null;
   coverImage: string | null;
+  // Its hand-built lessons (see lib/lessons.ts): how many, and how many of
+  // those are published.
+  lessons: { total: number; published: number };
   // How many of the deck's words have each kind of media — what's left to
   // make before the deck can go live. `svgImages` is how many have an SVG picture.
   // `sentences` counts its words' example sentences, and the sentence
@@ -1522,6 +1528,8 @@ export type DailyActivityCount = {
   grammar: number;
   review: number;
   challenge: number;
+  // Hand-built lessons finished (see lib/lessons.ts).
+  lesson: number;
 };
 
 // Today's daily-challenge attempt count for a course, and the fixed cap —

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getCourseHome, getCourseTitle, getLearntWords } from "@/lib/dal";
+import { getCourseHome, getCourseTitle, getLearntWords, requireProfile } from "@/lib/dal";
 import { getTranslator } from "@/lib/i18n/server";
 import { STAGE_LEVELS, STAGES, stageLabels } from "@/lib/srs";
 import Link from "next/link";
@@ -7,6 +7,9 @@ import { ArrowLeft } from "lucide-react";
 import { PageTitle, PageSubtitle } from "@/components/ui/page-heading";
 import { WordList } from "@/components/vocab/word-list";
 import { WordGarden, type GardenLevel } from "@/components/vocab/word-garden";
+import { FinishedLessons } from "@/components/lessons/finished-lessons";
+import { LessonDevTools } from "@/components/lessons/lesson-dev-tools";
+import { getCompletedLessons } from "@/lib/lessons";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -25,10 +28,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function LearntWordsPage({ params }: PageProps) {
   const { slug } = await params;
   // getCourseHome checks they're enrolled; nothing it returns is shown.
-  const [, words, { t, locale }] = await Promise.all([
+  const [, words, { t, locale }, lessons, profile] = await Promise.all([
     getCourseHome(slug),
     getLearntWords(slug),
     getTranslator(),
+    getCompletedLessons(slug),
+    requireProfile(),
   ]);
   const stages = stageLabels(locale);
   const levels = gardenLevels(words, locale, {
@@ -75,6 +80,13 @@ export default async function LearntWordsPage({ params }: PageProps) {
               : t("word_list.garden_body", "Every review helps them grow — from a seed all the way to a Master Oak.")
           }
         />
+      )}
+
+      {/* The lessons they've finished — and, for admins in dev mode, a way
+          to mark them not done again. */}
+      <FinishedLessons courseSlug={slug} lessons={lessons} locale={locale} t={t} />
+      {profile.role === "admin" && (
+        <LessonDevTools courseSlug={slug} lessons={lessons.map(({ id, title }) => ({ id, title }))} />
       )}
 
       <WordList

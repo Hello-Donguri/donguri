@@ -2811,3 +2811,74 @@ alter table public.profiles
     'kumamoto', 'oita', 'miyazaki', 'kagoshima', 'okinawa', 'outside_japan',
     'other'
   ));
+
+-- 90. Lessons ----------------------------------------------------------------------------
+-- Hand-built lessons attached to a deck (see lib/lessons.ts), made in the
+-- admin lesson builder: an ordered list of blocks — titles, text in both
+-- languages, translation lists, recorded audio and little tests — stored
+-- as JSON (`blocks`, see LessonBlock in lib/lesson-types.ts). Learners
+-- open them from the deck page and the course page; finishing one the
+-- first time awards `xp_reward` and puts words into their review queue:
+-- the course words the admin picked (`review_word_ids`), and the lesson's
+-- own translation rows marked for review, kept as words in a hidden
+-- per-course deck (`language_decks.is_lesson_items`, never listed) so the
+-- review queue treats them like any other word. `words.lesson_id` says
+-- which lesson made a word there.
+
+create table if not exists public.lessons (
+  id uuid primary key default gen_random_uuid(),
+  language_deck_id uuid not null references public.language_decks (id) on delete cascade,
+  title text not null,
+  position integer not null default 0,
+  blocks jsonb not null default '[]'::jsonb,
+  review_word_ids uuid[] not null default '{}',
+  xp_reward integer not null default 10 check (xp_reward between 0 and 1000),
+  published boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists lessons_deck_idx on public.lessons (language_deck_id, position);
+
+alter table public.lessons enable row level security;
+
+create table if not exists public.lesson_completions (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  lesson_id uuid not null references public.lessons (id) on delete cascade,
+  completed_at timestamptz not null default now(),
+  correct integer not null default 0,
+  total integer not null default 0,
+  primary key (user_id, lesson_id)
+);
+
+alter table public.lesson_completions enable row level security;
+
+alter table public.language_decks add column if not exists is_lesson_items boolean not null default false;
+
+create unique index if not exists language_decks_one_lesson_items_per_course
+  on public.language_decks (course_id) where is_lesson_items;
+
+alter table public.words add column if not exists lesson_id uuid references public.lessons (id) on delete set null;
+
+create index if not exists words_lesson_idx on public.words (lesson_id) where lesson_id is not null;
+
+-- 91. Lessons: all answers right to finish ---------------------------------------------
+-- When set, a learner has to get every test question in the lesson right
+-- (retrying wrong ones) before they can finish it and earn its XP.
+
+alter table public.lessons add column if not exists require_all_correct boolean not null default false;
+
+-- 92. Lesson study time ----------------------------------------------------------------
+-- Time spent on hand-built lessons (section 90) counts towards the "hours
+-- spent learning" too: kept in deck_study_time (section 69) under the
+-- lesson's deck, with its own mode.
+
+alter table public.deck_study_time drop constraint if exists deck_study_time_mode_check;
+alter table public.deck_study_time add constraint deck_study_time_mode_check
+  check (mode in ('learn', 'test', 'review', 'lesson'));
+
+-- 93. Lesson titles in the learner's language -------------------------------------------
+-- A lesson's title in the course's source language (Japanese on en-for-ja),
+-- shown in its place when the app is in that language. Empty for none.
+
+alter table public.lessons add column if not exists title_source text not null default '';

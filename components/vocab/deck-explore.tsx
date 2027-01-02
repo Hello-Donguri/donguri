@@ -50,14 +50,16 @@ function deckBand(deck: LanguageDeckSummary): Band | undefined {
 // Cards for decks without a level take a neutral blue.
 const NO_BAND_HUE = HUES.oceanBlue;
 
-// What a deck teaches, for the Vocabulary / Grammar switch. A deck with
-// both shows under either.
-const KINDS = ["all", "vocab", "grammar"] as const;
+// What a deck teaches, for the Vocabulary / Grammar / Lessons switch. A
+// deck with both shows under either; Lessons is the decks with published
+// lessons.
+const KINDS = ["all", "vocab", "grammar", "lessons"] as const;
 type Kind = (typeof KINDS)[number];
 
 function hasKind(deck: LanguageDeckSummary, kind: Kind): boolean {
   if (kind === "vocab") return deck.vocabCount > 0;
   if (kind === "grammar") return deck.grammarCount > 0;
+  if (kind === "lessons") return deck.lessonCount > 0;
   return true;
 }
 
@@ -120,7 +122,10 @@ export function DeckExplore({
   const showChips = levels.length > 1 && !search;
   const [kind, setKind] = useState<Kind>("all");
   // Only offered when the course has both kinds of deck to choose between.
-  const showKinds = decks.some((deck) => deck.vocabCount > 0) && decks.some((deck) => deck.grammarCount > 0);
+  // Lessons only once some deck has them.
+  const kinds = KINDS.filter((key) => key !== "lessons" || decks.some((deck) => deck.lessonCount > 0));
+  const showKinds =
+    kinds.length > 3 || (decks.some((deck) => deck.vocabCount > 0) && decks.some((deck) => deck.grammarCount > 0));
   const shown = decks.filter(
     (deck) =>
       hasKind(deck, kind) &&
@@ -131,7 +136,9 @@ export function DeckExplore({
       ? t("deck_explore.kind_vocab", "Vocabulary")
       : key === "grammar"
         ? t("deck_explore.kind_grammar", "Grammar")
-        : t("deck_explore.kind_all", "All decks");
+        : key === "lessons"
+          ? t("deck_explore.kind_lessons", "Lessons")
+          : t("deck_explore.kind_all", "All decks");
   const core = shown.filter((deck) => deck.tier === "core");
   const extra = shown.filter((deck) => deck.tier === "extra");
 
@@ -212,7 +219,7 @@ export function DeckExplore({
           style={hueVars(HUES.lavender)}
           className="-mt-2 flex w-full gap-1 self-start rounded-full border-2 border-(--sticker-line) bg-(--sticker-wash) p-1 sm:w-auto"
         >
-          {KINDS.map((key) => {
+          {kinds.map((key) => {
             const selected = key === kind;
             return (
               <button
@@ -222,7 +229,7 @@ export function DeckExplore({
                 aria-checked={selected}
                 onClick={() => setKind(key)}
                 className={cn(
-                  "min-w-0 flex-1 cursor-pointer rounded-full px-4 py-1.5 font-nunito text-sm font-extrabold whitespace-nowrap transition sm:flex-none",
+                  "min-w-0 flex-1 cursor-pointer rounded-full px-2 py-1.5 font-nunito text-sm font-extrabold whitespace-nowrap transition sm:flex-none sm:px-4",
                   selected
                     ? "sticker shadow-[1px_2px_0_0_var(--sticker-ink)]"
                     : "border-2 border-transparent text-(--sticker-ink) hover:bg-(--sticker-band)",
@@ -359,6 +366,10 @@ function LibraryDeckCard({
         ? t("deck_card.words", "{{n}} words", { n: deck.vocabCount })
         : t("deck_card.vocab_words", "{{n}} vocabulary words", { n: deck.vocabCount })),
     deck.grammarCount > 0 && t("deck_card.grammar_points", "{{n}} grammar points", { n: deck.grammarCount }),
+    deck.lessonCount > 0 &&
+      (deck.lessonCount === 1
+        ? t("deck_card.lesson_one", "1 lesson")
+        : t("deck_card.lessons", "{{n}} lessons", { n: deck.lessonCount })),
   ].filter(Boolean);
 
   const add = () =>

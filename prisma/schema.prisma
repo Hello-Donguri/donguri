@@ -81,6 +81,7 @@ model Profile {
   wordProgress           UserWordProgress[]
   dailyChallengeAttempts DailyChallengeAttempt[]
   xpEvents               XpEvent[]
+  lessonCompletions      LessonCompletion[]
   reviewEvents           ReviewEvent[]
   deckStudyTime          DeckStudyTime[]
   challengeStudyTime     ChallengeStudyTime[]
@@ -197,6 +198,10 @@ model LanguageDeck {
   // of supabase/schema.sql.
   tier          String               @default("core")
   levels        Int[]                @default([]) @db.SmallInt
+  // The course's hidden deck of lesson review cards — never listed to
+  // learners or in the deck library (see section 90 of supabase/schema.sql).
+  isLessonItems Boolean              @default(false) @map("is_lesson_items")
+  lessons       Lesson[]
   course        Course               @relation(fields: [courseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   activations   UserDeckActivation[]
   studyTime     DeckStudyTime[]
@@ -270,6 +275,11 @@ model Word {
   // that's also a phrase) — see section 56 of supabase/schema.sql.
   secondaryWordType  String?               @map("secondary_word_type")
   progress           UserWordProgress[]
+  // The lesson that made this word, when it's one of a lesson's own review
+  // cards in the course's hidden lesson-items deck (see section 90 of
+  // supabase/schema.sql).
+  lessonId           String?               @map("lesson_id") @db.Uuid
+  lesson             Lesson?               @relation(fields: [lessonId], references: [id], onDelete: SetNull, onUpdate: NoAction)
   alternateAnswers   WordAlternateAnswer[]
   examples           WordExample[]
   forms              WordForm[]
@@ -845,4 +855,45 @@ model Recording {
 
   @@index([recorderId], map: "recordings_recorder_idx")
   @@map("recordings")
+}
+
+// A hand-built lesson on a deck (see lib/lessons.ts and section 90 of
+// supabase/schema.sql): its blocks as JSON (LessonBlock in
+// lib/lesson-types.ts), what finishing it puts into the review queue, and
+// the XP it awards the first time.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model Lesson {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  languageDeckId String             @map("language_deck_id") @db.Uuid
+  title          String
+  titleSource    String             @default("") @map("title_source")
+  position       Int                @default(0)
+  blocks         Json               @default("[]")
+  reviewWordIds  String[]           @default([]) @map("review_word_ids") @db.Uuid
+  xpReward       Int                @default(10) @map("xp_reward")
+  requireAllCorrect Boolean            @default(false) @map("require_all_correct")
+  published      Boolean            @default(false)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime           @default(now()) @map("updated_at") @db.Timestamptz(6)
+  languageDeck   LanguageDeck       @relation(fields: [languageDeckId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  completions    LessonCompletion[]
+  words          Word[]
+
+  @@index([languageDeckId, position], map: "lessons_deck_idx")
+  @@map("lessons")
+}
+
+// A learner's first finish of a lesson, with their test score then.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model LessonCompletion {
+  userId      String   @map("user_id") @db.Uuid
+  lessonId    String   @map("lesson_id") @db.Uuid
+  completedAt DateTime @default(now()) @map("completed_at") @db.Timestamptz(6)
+  correct     Int      @default(0)
+  total       Int      @default(0)
+  profile     Profile  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([userId, lessonId])
+  @@map("lesson_completions")
 }

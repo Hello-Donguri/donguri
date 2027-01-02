@@ -1,4 +1,4 @@
-import { BookOpen, Clock, MessageCircle } from "lucide-react";
+import { BookOpen, BookOpenText, Clock, MessageCircle } from "lucide-react";
 import type { DailyActivityCount } from "@/lib/definitions";
 import type { TFunction } from "@/lib/i18n/translate";
 import { cn } from "@/lib/utils";
@@ -35,6 +35,15 @@ export function TodaySummary({
       icon: Clock,
       hue: HUES.raspberry,
       label: t("course_home.today_reviewed", "{{count}} reviewed today", { count: today.review }),
+    },
+    today.lesson > 0 && {
+      key: "lesson",
+      icon: BookOpenText,
+      hue: HUES.oceanBlue,
+      label:
+        today.lesson === 1
+          ? t("course_home.today_lesson_one", "1 lesson done")
+          : t("course_home.today_lessons", "{{count}} lessons done", { count: today.lesson }),
     },
     today.challenge > 0 && {
       key: "challenge",

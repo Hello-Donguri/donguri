@@ -35,7 +35,7 @@ export async function searchCourseWords(
   const contains = { contains: q, mode: "insensitive" as const };
   const words = await prisma.word.findMany({
     where: {
-      languageDeck: { course: { slug: courseSlug } },
+      languageDeck: { course: { slug: courseSlug }, isLessonItems: false },
       OR: [{ term: contains }, { translation: contains }, { usSpelling: contains }],
     },
     orderBy: [{ languageDeck: { position: "asc" } }, { position: "asc" }],
