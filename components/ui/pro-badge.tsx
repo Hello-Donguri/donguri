@@ -2,17 +2,20 @@ import { HUES, hueVars } from "@/components/ui/hue";
 import { cn } from "@/lib/utils";
 
 // The little gold "PRO" sticker for paying members: slapped on the header
-// wordmark, and big on the membership page.
+// wordmark, and big on the membership page. `kind="admin"` makes it a
+// raspberry "ADMIN" one instead, for admins in the header.
 export function ProBadge({
   size = "sm",
+  kind = "pro",
   className,
 }: {
   size?: "sm" | "lg";
+  kind?: "pro" | "admin";
   className?: string;
 }) {
   return (
     <span
-      style={hueVars(HUES.goldenOchre)}
+      style={hueVars(kind === "admin" ? HUES.raspberry : HUES.goldenOchre)}
       className={cn(
         "sticker inline-flex shrink-0 -rotate-6 items-center rounded-md font-nunito leading-none font-black tracking-[0.12em] uppercase",
         size === "sm"
@@ -21,7 +24,7 @@ export function ProBadge({
         className,
       )}
     >
-      Pro
+      {kind === "admin" ? "Admin" : "Pro"}
     </span>
   );
 }

@@ -18,7 +18,6 @@ import {
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { Button } from "@/components/ui/button";
 import { HUES, HUE_VAR_CLASSES, hueVars } from "@/components/ui/hue";
-import { StreakCelebration } from "@/components/vocab/streak-celebration";
 import { completeLesson } from "@/lib/actions/lesson-learn";
 import { setAudioSession } from "@/lib/audio-session";
 import { useStudyTime } from "@/lib/study-time";
@@ -832,7 +831,6 @@ function LessonFinished({
           )}
         </div>
       )}
-      {!preview && courseSlug && result.firstTime && <StreakCelebration courseSlug={courseSlug} />}
     </motion.div>
   );
 }

@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getAdminLessonPreview, requireProfile } from "@/lib/dal";
+import { getAdminLessonPreview, getAdminReviewPreview, requireProfile } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
 import { buildDeckCoverImageKey, buildWordAudioKey, buildWordImageKey, uploadImage } from "@/lib/bunny";
@@ -2024,4 +2024,10 @@ export async function deleteWordCategory(categoryId: string): Promise<void> {
 // A word's learn card, for the deck page's Preview button (see LessonButton).
 export async function previewWordLesson(wordId: string) {
   return getAdminLessonPreview(wordId);
+}
+
+// The ways a word can be asked in review, for the deck page's "Preview
+// review" (see getAdminReviewPreview) — admins only, nothing recorded.
+export async function previewWordReview(wordId: string) {
+  return getAdminReviewPreview(wordId);
 }

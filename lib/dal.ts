@@ -3195,6 +3195,63 @@ export const getReviewQueue = cache(
   },
 );
 
+// Admins' "Preview review" on the deck page: the ways this word can come
+// up in the review queue — buildTypedQuestion picks one at random each
+// time, so it's asked a handful of times and the different ones kept (a
+// lesson's review card is only ever asked as written). Each carries its
+// answerSpec, so the preview grades in the browser without recording
+// anything. Shown in the course's default (UK) spelling.
+const REVIEW_PREVIEW_TRIES = 24;
+const REVIEW_PREVIEW_MAX = 6;
+
+export async function getAdminReviewPreview(wordId: string): Promise<QuizQuestion[]> {
+  const profile = await requireAdminProfile();
+
+  const word = await prisma.word.findUnique({
+    where: { id: wordId },
+    include: {
+      forms: { orderBy: { position: "asc" } },
+      examples: { orderBy: { position: "asc" } },
+      alternateAnswers: { select: { value: true } },
+      lesson: { select: { id: true, title: true, titleSource: true } },
+      languageDeck: {
+        select: { course: { select: { id: true, targetLanguage: true, sourceLanguage: true } } },
+      },
+    },
+  });
+  if (!word) return [];
+
+  const card = lessonCardQuestion(word);
+  if (card) return [card];
+
+  const course = word.languageDeck.course;
+  const grammarPool = word.path === "grammar" ? await loadGrammarPool(course, profile) : null;
+  const questionWord = { ...word, path: word.path as "vocab" | "grammar" };
+
+  const seen = new Set<string>();
+  const questions: QuizQuestion[] = [];
+  for (let i = 0; i < REVIEW_PREVIEW_TRIES && questions.length < REVIEW_PREVIEW_MAX; i += 1) {
+    const question = buildTypedQuestion(questionWord, course, grammarPool);
+    // The same way of asking, whatever order its options came in.
+    const key = JSON.stringify({
+      kind: question.kind,
+      direction: "direction" in question ? question.direction : null,
+      formId: "formId" in question ? question.formId : null,
+      cloze: "clozeExampleId" in question ? question.clozeExampleId : null,
+      prompt: "prompt" in question ? question.prompt : null,
+    });
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const answerSpec = reviewAnswerSpec(
+      question,
+      { ...word, targetLanguage: course.targetLanguage },
+      false,
+    );
+    questions.push(answerSpec ? { ...question, answerSpec } : question);
+  }
+  return withInlineSvgs(questions);
+}
+
 // A lesson review card's word (see syncReviewCards in lib/lessons.ts) as
 // its question: the card as the lesson builder wrote it, its options
 // shuffled. Null for any other word, or a card that can't be asked.

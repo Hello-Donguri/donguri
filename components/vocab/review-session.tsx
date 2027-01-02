@@ -38,7 +38,6 @@ import { XpGainToast, type XpGain } from "@/components/xp/xp-gain-toast";
 import { LiveScore } from "@/components/vocab/live-score";
 import { announceReviewQueueChanged } from "@/lib/review-sync";
 import { LevelUpModal } from "@/components/donguri/level-up-modal";
-import { StreakCelebration } from "@/components/vocab/streak-celebration";
 import { markLevelUpSeen } from "@/lib/actions/donguri";
 import { Button } from "@/components/ui/button";
 import { useLocale, useTranslations } from "@/components/i18n/locale-provider";
@@ -58,6 +57,11 @@ type ReviewSessionProps = {
   quiz: QuizQuestion[];
   courseSlug: string;
   initialXp: number;
+  // An admin's preview of one word's review (see PreviewReviewButton):
+  // graded in the browser, nothing recorded — no progress, XP, study time
+  // or flags — and finishing calls `onClose` instead of the results screen.
+  preview?: boolean;
+  onClose?: () => void;
   // Words already flagged to revisit (see FlagButton), so each question
   // shows its flag as it stands.
   flaggedWordIds: string[];
@@ -105,7 +109,7 @@ function BackToCourse({ courseSlug }: { courseSlug: string }) {
 // way it goes is decided once, on arrival — that later empty queue must
 // not turn a finished session into a redirect.
 export const ReviewSession = (props: ReviewSessionProps) => {
-  const [nothingDue] = useState(props.quiz.length === 0);
+  const [nothingDue] = useState(props.quiz.length === 0 && !props.preview);
   return nothingDue ? (
     <BackToCourse courseSlug={props.courseSlug} />
   ) : (
@@ -118,6 +122,8 @@ const ReviewSessionQuestions = ({
   courseSlug,
   initialXp,
   flaggedWordIds,
+  preview = false,
+  onClose,
 }: ReviewSessionProps) => {
   // Fixed for the whole session — see the same note in TestSession.
   const [quiz] = useState(initialQuiz);
@@ -150,7 +156,7 @@ const ReviewSessionQuestions = ({
 
   const question = quiz[quizIndex];
   // Time on each question (and its feedback) counts towards its word's deck.
-  useStudyTime("review", finished ? null : question?.wordId);
+  useStudyTime("review", finished || preview ? null : question?.wordId);
 
   // `getReviewQueue` (lib/dal.ts) only ever builds these four kinds via
   // `buildTypedQuestion`, plus lessons' review cards — narrowing here
@@ -188,10 +194,13 @@ const ReviewSessionQuestions = ({
 
   // Answers graded here and recorded in the background (see
   // useBackgroundSaves); each rise in XP pops up as it lands.
-  const { save, settled, syncXp } = useBackgroundSaves(initialXp, (newXp, previous) => {
+  const backgroundSaves = useBackgroundSaves(initialXp, (newXp, previous) => {
     if (newXp > previous) setXpGain({ from: previous, to: newXp, id: Date.now() });
     setXp(newXp);
   });
+  const { settled, syncXp } = backgroundSaves;
+  // A preview records nothing.
+  const save: typeof backgroundSaves.save = preview ? () => {} : backgroundSaves.save;
   // The older path, for a question without a spec.
   const updateXp = (newXp: number) => {
     if (newXp > xp) setXpGain({ from: xp, to: newXp, id: Date.now() });
@@ -210,7 +219,7 @@ const ReviewSessionQuestions = ({
     }));
     // The answer moved this word's next review — let other open tabs'
     // "words due" counts catch up (see ReviewCard).
-    announceReviewQueueChanged(courseSlug);
+    if (!preview) announceReviewQueueChanged(courseSlug);
   };
 
   // `skip` is the retry note's Skip: sent as an empty answer, which is
@@ -281,6 +290,17 @@ const ReviewSessionQuestions = ({
         }
         return;
       }
+    }
+
+    // A preview can't ask the server (that would record the answer):
+    // say so, rather than grade it.
+    if (preview) {
+      setFeedback({
+        selected: typedAnswer,
+        correct: false,
+        correctAnswer: t("review_session.preview_cant_check", "Can't be checked in a preview"),
+      });
+      return;
     }
 
     setPending(true);
@@ -398,6 +418,16 @@ const ReviewSessionQuestions = ({
       return;
     }
 
+    // A preview can't ask the server (that would record the answer).
+    if (preview) {
+      setFeedback({
+        selected: option,
+        correct: false,
+        correctAnswer: t("review_session.preview_cant_check", "Can't be checked in a preview"),
+      });
+      return;
+    }
+
     setPending(true);
 
     try {
@@ -442,6 +472,8 @@ const ReviewSessionQuestions = ({
 
     if (quizIndex + 1 < quiz.length) {
       setQuizIndex((current) => current + 1);
+    } else if (preview) {
+      onClose?.();
     } else {
       setFinished(true);
       // Once every answer has been recorded (see save).
@@ -524,8 +556,6 @@ const ReviewSessionQuestions = ({
         backHref={`/dashboard/courses/${courseSlug}`}
         backLabel={t("test_session.back_to_course", "Back to course")}
       >
-        {/* The streak going up today, if this was the first thing done. */}
-        <StreakCelebration courseSlug={courseSlug} />
         {levelUpInfo && (
           <LevelUpModal
             newLevel={levelUpInfo.newLevel}
@@ -595,7 +625,7 @@ const ReviewSessionQuestions = ({
             </div>
           </div>
 
-          <div className={`mb-2 flex w-full justify-end ${isLessonCard ? "hidden" : ""}`}>
+          <div className={`mb-2 flex w-full justify-end ${isLessonCard || preview ? "hidden" : ""}`}>
             <FlagButton
               courseSlug={courseSlug}
               wordId={question.wordId}

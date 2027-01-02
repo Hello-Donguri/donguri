@@ -10,12 +10,15 @@ export function Logo({
   className = "",
   wordmarkClassName = "",
   pro = false,
+  admin = false,
 }: {
   href?: string;
   className?: string;
   wordmarkClassName?: string;
   // A paying member: a gold "PRO" sticker after the wordmark.
   pro?: boolean;
+  // An admin: a raspberry "ADMIN" sticker (after PRO, if both).
+  admin?: boolean;
 }) {
   return (
     <Link
@@ -34,7 +37,12 @@ export function Logo({
       {/* Light mode sits on the sage header, where the red would be too
           faint, so the wordmark is ink; dark mode keeps the red. */}
       <span className={`text-xl text-sumi dark:text-shu ${wordmarkClassName}`}>Hello Donguri</span>
-      {pro && <ProBadge className="-ml-1 -translate-y-1.5" />}
+      {(pro || admin) && (
+        <span className="-ml-1 flex -translate-y-1.5 items-center gap-1">
+          {pro && <ProBadge />}
+          {admin && <ProBadge kind="admin" className="rotate-3" />}
+        </span>
+      )}
     </Link>
   );
 }

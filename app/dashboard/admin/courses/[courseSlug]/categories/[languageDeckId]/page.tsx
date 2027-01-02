@@ -25,6 +25,7 @@ import {
 } from "@/lib/dal";
 import { previewWordLesson, setWordActive } from "@/lib/actions/admin-content";
 import { LessonButton } from "@/components/vocab/word-lesson";
+import { PreviewReviewButton } from "@/components/admin/preview-review-button";
 import { PatternChart } from "@/components/vocab/pattern-chart";
 import { parsePattern } from "@/lib/grammar-pattern";
 import { plainTerm } from "@/lib/grammar-marks";
@@ -636,6 +637,13 @@ export default async function AdminCategoryWordsPage({
                       {t("admin_category_words.preview", "Preview")}
                     </span>
                   </LessonButton>
+                  {/* How it's asked in review, answered without saving. */}
+                  <PreviewReviewButton
+                    wordId={word.id}
+                    term={plainTerm(word.term)}
+                    courseSlug={courseSlug}
+                    className={SMALL_PILL}
+                  />
                   {/* The shareable lesson page — only live words in live,
                       non-test decks have one (see getPublicLesson). */}
                   {lessonSlugs.has(word.id) ? (

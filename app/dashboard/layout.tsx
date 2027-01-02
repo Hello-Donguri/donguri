@@ -92,6 +92,7 @@ async function DashboardLogo() {
       href={profile.isGuest ? "/" : DEFAULT_COURSE_HREF}
       wordmarkClassName="sr-only md:not-sr-only"
       pro={isPro}
+      admin={profile.role === "admin"}
     />
   );
 }

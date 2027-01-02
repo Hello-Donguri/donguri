@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { Check, Flame } from "lucide-react";
+import { Check, Flame, Share2 } from "lucide-react";
 import {
   claimStreakCelebration,
   devCurrentStreak,
@@ -11,9 +11,10 @@ import {
 } from "@/lib/actions/streak";
 import { useDevMode } from "@/components/dashboard/dev-mode-context";
 import { useTranslations } from "@/components/i18n/locale-provider";
-import { HUES, hueVars } from "@/components/ui/hue";
+import { hueVars } from "@/components/ui/hue";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
+import { streakMessage, streakTier } from "@/lib/streak-messages";
 
 // How long the celebration stays up before it goes by itself (a tap, or
 // Escape, closes it sooner).
@@ -30,160 +31,29 @@ const SPARKS = [0, 45, 90, 135, 180, 225, 270, 315].map((angle, index) => ({
   gold: index % 2 === 1,
 }));
 
-// The streak's colour, by how long it's run: tangerine for the first week,
-// then a new colour as it reaches a week, four weeks, three months, six
-// months — and gold for a year or more, the most special of all.
-const STREAK_TIERS = [
-  { from: 365, hue: HUES.goldenOchre, spark: HUES.tangerine },
-  { from: 180, hue: HUES.jadeGreen, spark: HUES.goldenOchre },
-  { from: 90, hue: HUES.oceanBlue, spark: HUES.goldenOchre },
-  { from: 28, hue: HUES.lavender, spark: HUES.goldenOchre },
-  { from: 7, hue: HUES.raspberry, spark: HUES.goldenOchre },
-  { from: 0, hue: HUES.tangerine, spark: HUES.goldenOchre },
-] as const;
-
-function streakTier(streak: number) {
-  return STREAK_TIERS.find((tier) => streak >= tier.from)!;
-}
-
-type Translate = ReturnType<typeof useTranslations>;
-
-// What to say: day one starts it, a week is a big deal (and every week
-// after), and so are four weeks, a month, three, six and nine months and a
-// year; any other day keeps it going.
-function streakMessage(
-  streak: number,
-  t: Translate,
-): { title: string; body: string } {
-  if (streak === 1) {
-    return {
-      title: t("streak_celebration.first_title", "Your streak has started!"),
-      body: t(
-        "streak_celebration.first_body",
-        "Day one done, come back tomorrow to make it two.",
-      ),
-    };
-  }
-  // The first week, day by day, counting down to a full week.
-  const firstWeek: Record<number, { title: string; body: string }> = {
-    2: {
-      title: t("streak_celebration.day2_title", "Two days in a row!"),
-      body: t("streak_celebration.day2_body", "You're on your way. Five more days to a full week streak!"),
-    },
-    3: {
-      title: t("streak_celebration.day3_title", "Three days in a row!"),
-      body: t("streak_celebration.day3_body", "Nearly halfway to a week. Keep it going!"),
-    },
-    4: {
-      title: t("streak_celebration.day4_title", "Four days in a row!"),
-      body: t("streak_celebration.day4_body", "Over halfway to a week streak. Don't stop now!"),
-    },
-    5: {
-      title: t("streak_celebration.day5_title", "Five days in a row!"),
-      body: t("streak_celebration.day5_body", "Just two more days to a full week. You've got this!"),
-    },
-    6: {
-      title: t("streak_celebration.day6_title", "Six days in a row!"),
-      body: t("streak_celebration.day6_body", "One more day and you'll have a whole week. See you tomorrow!"),
-    },
-  };
-  if (firstWeek[streak]) return firstWeek[streak];
-  if (streak === 7) {
-    return {
-      title: t("streak_celebration.week_title", "One whole week!"),
-      body: t(
-        "streak_celebration.week_body",
-        "Well done for learning every day for a week. Keep going!",
-      ),
-    };
-  }
-  if (streak === 28) {
-    return {
-      title: t("streak_celebration.four_weeks_title", "Four weeks strong!"),
-      body: t(
-        "streak_celebration.four_weeks_body",
-        "Four weeks of learning every day. It's a real habit now, keep going!",
-      ),
-    };
-  }
-  if (streak === 90) {
-    return {
-      title: t("streak_celebration.three_months_title", "Three months!"),
-      body: t(
-        "streak_celebration.three_months_body",
-        "90 days in a row. Think how far you've come since day one!",
-      ),
-    };
-  }
-  if (streak === 180) {
-    return {
-      title: t("streak_celebration.six_months_title", "Half a year!"),
-      body: t(
-        "streak_celebration.six_months_body",
-        "Six months of learning every single day. Incredible dedication!",
-      ),
-    };
-  }
-  if (streak === 270) {
-    return {
-      title: t("streak_celebration.nine_months_title", "Nine months!"),
-      body: t(
-        "streak_celebration.nine_months_body",
-        "270 days in a row. A whole year is in sight!",
-      ),
-    };
-  }
-  if (streak === 365) {
-    return {
-      title: t("streak_celebration.year_title", "One whole year!"),
-      body: t(
-        "streak_celebration.year_body",
-        "365 days of learning in a row. You're a Donguri legend, thank you for learning with us!",
-      ),
-    };
-  }
-  if (streak === 30) {
-    return {
-      title: t("streak_celebration.month_title", "A whole month!"),
-      body: t(
-        "streak_celebration.month_body",
-        "30 days of learning in a row. Amazing work, keep it up!",
-      ),
-    };
-  }
-  if (streak % 7 === 0) {
-    return {
-      title: t("streak_celebration.weeks_title", "{{count}} weeks in a row!", {
-        count: streak / 7,
-      }),
-      body: t(
-        "streak_celebration.weeks_body",
-        "That's real dedication, keep it going!",
-      ),
-    };
-  }
-  return {
-    title: t("streak_celebration.days_title", "{{count}} days in a row!", {
-      count: streak,
-    }),
-    body: t("streak_celebration.days_body", "Keep it going, see you tomorrow!"),
-  };
-}
-
 // The celebration: a tangerine sticker card that springs in, the flame
 // bursting with sparks as the count ticks over from yesterday's to
 // today's, this week's seven days with today's popping in, and a bar
 // running down until it goes by itself, about three seconds on.
 export function StreakCelebrationModal({
   streak,
+  courseSlug,
+  preview = false,
   onDone,
 }: {
   streak: number;
+  courseSlug: string;
+  // A dev preview: the share picture is drawn at this count, not the real one.
+  preview?: boolean;
   onDone: () => void;
 }) {
   const t = useTranslations();
   const [count, setCount] = useState(Math.max(streak - 1, 0));
   const [open, setOpen] = useState(true);
+  // Touched, hovered or focused: it stays until closed, so there's time
+  // to share it.
+  const [held, setHeld] = useState(false);
+  const share = useShareCard(courseSlug, preview ? streak : null);
   const { title, body } = streakMessage(streak, t);
   // Where today falls in this week's run of seven (7 on each full week).
   const weekDay = ((streak - 1) % 7) + 1;
@@ -192,17 +62,21 @@ export function StreakCelebrationModal({
 
   useEffect(() => {
     const flip = setTimeout(() => setCount(streak), FLIP_MS);
-    const close = setTimeout(() => setOpen(false), DURATION_MS);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" || event.key === "Enter") setOpen(false);
+      if (event.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => {
       clearTimeout(flip);
-      clearTimeout(close);
       window.removeEventListener("keydown", onKey);
     };
   }, [streak]);
+
+  useEffect(() => {
+    if (held) return;
+    const close = setTimeout(() => setOpen(false), DURATION_MS);
+    return () => clearTimeout(close);
+  }, [held]);
 
   return createPortal(
     <MotionConfig reducedMotion="user">
@@ -226,7 +100,11 @@ export function StreakCelebrationModal({
               exit={{ scale: 0.85, y: 20, opacity: 0 }}
               transition={{ type: "spring", stiffness: 320, damping: 18 }}
               style={hueVars(tier.hue)}
-              className="relative w-full max-w-sm overflow-hidden rounded-4xl border-2 border-(--sticker-line-strong) bg-raised px-6 pt-8 pb-6 text-center shadow-[4px_6px_0_0_var(--sticker-line-strong)]"
+              onClick={(event) => event.stopPropagation()}
+              onPointerEnter={() => setHeld(true)}
+              onPointerDown={() => setHeld(true)}
+              onFocus={() => setHeld(true)}
+              className="relative w-full max-w-sm cursor-default overflow-hidden rounded-4xl border-2 border-(--sticker-line-strong) bg-raised px-6 pt-8 pb-6 text-center shadow-[4px_6px_0_0_var(--sticker-line-strong)]"
             >
               {/* The flame, with sparks bursting out as the count ticks. */}
               <div className="relative mx-auto flex h-28 w-28 items-center justify-center">
@@ -358,15 +236,46 @@ export function StreakCelebrationModal({
                 })}
               </ol>
 
-              {/* Time left before it goes by itself. */}
-              <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-(--sticker-wash)">
-                <motion.div
-                  initial={{ width: "100%" }}
-                  animate={{ width: "0%" }}
-                  transition={{ duration: DURATION_MS / 1000, ease: "linear" }}
-                  className="h-full rounded-full bg-(--sticker)"
-                />
+              {/* Share it (a story-sized picture), or carry on. */}
+              <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+                <button
+                  type="button"
+                  onClick={share.share}
+                  disabled={!share.ready}
+                  className="sticker inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 font-nunito text-sm font-extrabold transition hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0"
+                >
+                  <Share2 aria-hidden className="h-4 w-4" strokeWidth={2.5} />
+                  {share.failed
+                    ? t("streak_celebration.share_failed", "Couldn't make the picture")
+                    : share.ready
+                      ? t("streak_celebration.share", "Share to Instagram")
+                      : t("streak_celebration.share_preparing", "Getting it ready…")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="inline-flex h-11 items-center justify-center rounded-full border-2 border-(--sticker-line) bg-(--sticker-wash) px-5 font-nunito text-sm font-extrabold text-(--sticker-ink) transition hover:-translate-y-0.5 dark:text-(--sticker)"
+                >
+                  {t("streak_celebration.keep_going", "Keep going")}
+                </button>
               </div>
+              {share.note && (
+                <Text variant="caption" className="mt-2 text-pretty">
+                  {share.note}
+                </Text>
+              )}
+
+              {/* Time left before it goes by itself — gone once it's held. */}
+              {!held && (
+                <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-(--sticker-wash)">
+                  <motion.div
+                    initial={{ width: "100%" }}
+                    animate={{ width: "0%" }}
+                    transition={{ duration: DURATION_MS / 1000, ease: "linear" }}
+                    className="h-full rounded-full bg-(--sticker)"
+                  />
+                </div>
+              )}
             </motion.div>
           </motion.div>
         )}
@@ -376,23 +285,81 @@ export function StreakCelebrationModal({
   );
 }
 
+// The streak's story-sized picture (app/api/streak-card), fetched as the
+// celebration opens so sharing can happen straight from the tap (iOS only
+// opens the share sheet from a tap, not after a wait). Shared as a file
+// where the browser can — Instagram is in the sheet on phones — otherwise
+// saved, to add to a story from the photos.
+function useShareCard(courseSlug: string, previewDays: number | null) {
+  const t = useTranslations();
+  const [file, setFile] = useState<File | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const query = new URLSearchParams({ course: courseSlug });
+    if (previewDays !== null) query.set("days", String(previewDays));
+    fetch(`/api/streak-card?${query}`, { cache: "no-store" })
+      .then((response) => {
+        // A redirect (to sign in, say) lands on a page, not the picture.
+        if (!response.ok || !response.headers.get("content-type")?.startsWith("image/")) {
+          throw new Error(String(response.status));
+        }
+        return response.blob();
+      })
+      .then((blob) => {
+        if (active) setFile(new File([blob], "donguri-streak.png", { type: "image/png" }));
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [courseSlug, previewDays]);
+
+  const save = (toSave: File) => {
+    const url = URL.createObjectURL(toSave);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = toSave.name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    setNote(
+      t(
+        "streak_celebration.share_saved",
+        "Saved! Add it to your Instagram story from your photos.",
+      ),
+    );
+  };
+
+  const share = async () => {
+    if (!file) return;
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+      } catch (error) {
+        // Closing the share sheet isn't a failure.
+        if (!(error instanceof DOMException && error.name === "AbortError")) save(file);
+      }
+      return;
+    }
+    save(file);
+  };
+
+  return { ready: file !== null, failed, note, share };
+}
+
 // Asks once whether the streak has gone up today and not been celebrated
-// yet (see claimStreakCelebration), and if so shows it. On the course page
-// and each activity's finished screen — learn, test, review and the daily
-// challenge's report — so it comes up right after the activity that put the
-// day on the streak, and at most once a day wherever it's asked. `ready`
-// holds the check back until the activity's answers have saved.
-export function StreakCelebration({
-  courseSlug,
-  ready = true,
-}: {
-  courseSlug: string;
-  ready?: boolean;
-}) {
+// yet (see claimStreakCelebration), and if so shows it. Only on the course
+// page — so it greets the learner back on the dashboard after the activity
+// that put the day on the streak, rather than interrupting its results —
+// and at most once a day.
+export function StreakCelebration({ courseSlug }: { courseSlug: string }) {
   const [streak, setStreak] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!ready) return;
     let active = true;
     claimStreakCelebration(courseSlug)
       .then((result) => {
@@ -402,11 +369,15 @@ export function StreakCelebration({
     return () => {
       active = false;
     };
-  }, [courseSlug, ready]);
+  }, [courseSlug]);
 
   if (streak === null) return null;
   return (
-    <StreakCelebrationModal streak={streak} onDone={() => setStreak(null)} />
+    <StreakCelebrationModal
+      streak={streak}
+      courseSlug={courseSlug}
+      onDone={() => setStreak(null)}
+    />
   );
 }
 
@@ -458,7 +429,7 @@ export function StreakDevTools({ courseSlug }: { courseSlug: string }) {
           startTransition(async () => {
             await devResetStreakCelebration(courseSlug);
             setNote(
-              "Reset. It'll show again on the next page or finished activity.",
+              "Reset. It'll show again next time the course page loads.",
             );
           })
         }
@@ -469,6 +440,8 @@ export function StreakDevTools({ courseSlug }: { courseSlug: string }) {
       {preview !== null && (
         <StreakCelebrationModal
           streak={preview}
+          courseSlug={courseSlug}
+          preview
           onDone={() => setPreview(null)}
         />
       )}

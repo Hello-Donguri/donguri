@@ -21,7 +21,6 @@ import { LearnComplete } from "@/components/vocab/learn-complete";
 import { useTranslations } from "@/components/i18n/locale-provider";
 import { useStudyTime } from "@/lib/study-time";
 import { Text } from "@/components/ui/text";
-import { StreakCelebration } from "@/components/vocab/streak-celebration";
 
 type LearnSessionProps = {
   // Pooled from every active deck, vocab and grammar together (see
@@ -114,8 +113,6 @@ export const LearnSession = ({ words, courseSlug }: LearnSessionProps) => {
   if (done) {
     return (
       <>
-        {/* The streak going up today — once the words have saved. */}
-        <StreakCelebration courseSlug={courseSlug} ready={started} />
       <LearnComplete
         words={words}
         skippedIds={skippedIds}
