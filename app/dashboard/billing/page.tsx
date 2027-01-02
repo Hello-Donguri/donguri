@@ -113,7 +113,7 @@ export default async function BillingPage({ searchParams }: PageProps) {
   const pastDue = status === "past_due";
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
       {profile.hasAccess && !subscription && (
         <div>
           <PageTitle>{t("billing.heading", "Membership")}</PageTitle>
@@ -137,7 +137,7 @@ export default async function BillingPage({ searchParams }: PageProps) {
       {profile.hasAccess && subscription ? (
         <section
           style={hueVars(pastDue ? HUES.raspberry : HUES.jadeGreen)}
-          className="w-full max-w-4xl overflow-hidden rounded-4xl border-2 border-(--sticker-line) bg-raised shadow-[4px_6px_0_0_var(--sticker-line)]"
+          className="w-full overflow-hidden rounded-4xl border-2 border-(--sticker-line) bg-raised shadow-[4px_6px_0_0_var(--sticker-line)]"
         >
           {/* The band: Donguri with a big PRO sticker, the plan and its state. */}
           <div className="relative border-b-2 border-(--sticker-line) bg-(--sticker-wash) px-6 py-8 sm:px-10">
@@ -308,7 +308,7 @@ export default async function BillingPage({ searchParams }: PageProps) {
       ) : profile.hasAccess ? (
         <div
           style={hueVars(HUES.goldenOchre)}
-          className="flex max-w-2xl items-center gap-4 rounded-4xl border-2 border-(--sticker-line) bg-(--sticker-wash) px-5 py-4 shadow-[3px_4px_0_0_var(--sticker-line)]"
+          className="flex items-center gap-4 rounded-4xl border-2 border-(--sticker-line) bg-(--sticker-wash) px-5 py-4 shadow-[3px_4px_0_0_var(--sticker-line)]"
         >
           <span className="sticker flex h-10 w-10 shrink-0 -rotate-6 items-center justify-center rounded-xl">
             <Sparkles aria-hidden className="h-5 w-5" strokeWidth={2.5} />
@@ -328,7 +328,7 @@ export default async function BillingPage({ searchParams }: PageProps) {
       ) : (
         <section
           style={hueVars(HUES.goldenOchre)}
-          className="mx-auto w-full max-w-4xl overflow-hidden rounded-4xl border-2 border-(--sticker-line) bg-raised shadow-[4px_6px_0_0_var(--sticker-line)]"
+          className="w-full overflow-hidden rounded-4xl border-2 border-(--sticker-line) bg-raised shadow-[4px_6px_0_0_var(--sticker-line)]"
         >
           <div className="relative border-b-2 border-(--sticker-line) bg-(--sticker-wash) px-6 pt-10 pb-10 sm:px-10">
             <div className="relative z-10 mx-auto flex max-w-xl flex-col items-center text-center">
@@ -502,7 +502,7 @@ async function CheckoutNotice({
       {justStarted && (
         <div
           style={hueVars(HUES.goldenOchre)}
-          className="relative flex max-w-4xl flex-col gap-4 overflow-hidden rounded-4xl border-2 border-(--sticker-line) bg-(--sticker-wash) p-5 shadow-[3px_4px_0_0_var(--sticker-line)] sm:flex-row sm:items-center sm:p-6"
+          className="relative flex flex-col gap-4 overflow-hidden rounded-4xl border-2 border-(--sticker-line) bg-(--sticker-wash) p-5 shadow-[3px_4px_0_0_var(--sticker-line)] sm:flex-row sm:items-center sm:p-6"
         >
           <WelcomeConfetti />
           <span className="relative shrink-0 self-start sm:self-center">
@@ -540,7 +540,7 @@ async function CheckoutNotice({
         <Text
           variant="small"
           style={hueVars(HUES.oceanBlue)}
-          className="max-w-2xl rounded-2xl border-2 border-dashed border-(--sticker-line) bg-(--sticker-wash) px-5 py-3 font-semibold"
+          className="rounded-2xl border-2 border-dashed border-(--sticker-line) bg-(--sticker-wash) px-5 py-3 font-semibold"
         >
           {t(
             "billing.checkout_cancelled",
