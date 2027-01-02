@@ -23,7 +23,14 @@ import { getTranslator } from "@/lib/i18n/server";
 import { getCompletedLessons, getNextLesson } from "@/lib/lessons";
 import { lessonTitleFor } from "@/lib/lesson-types";
 import { LessonDevTools } from "@/components/lessons/lesson-dev-tools";
-import { ArrowLeft, BookMarked, Globe, Layers, Sparkles, Sun } from "lucide-react";
+import {
+  ArrowLeft,
+  BookMarked,
+  Globe,
+  Layers,
+  Sparkles,
+  Sun,
+} from "lucide-react";
 import { HUES } from "@/components/ui/hue";
 import {
   TodayCardBody,
@@ -38,7 +45,11 @@ import { Greeting } from "@/components/dashboard/greeting";
 import { ProfileSnapshot } from "@/components/dashboard/profile-snapshot";
 import { FollowCounts } from "@/components/social/follow-counts";
 import { TodaySummary } from "@/components/dashboard/today-summary";
-import { TODAY_TODO_ICONS, TodayTodo, type TodayTodoItem } from "@/components/dashboard/today-todo";
+import {
+  TODAY_TODO_ICONS,
+  TodayTodo,
+  type TodayTodoItem,
+} from "@/components/dashboard/today-todo";
 import { AppTour } from "@/components/tour/app-tour";
 import { TourButton } from "@/components/tour/tour-button";
 import { formatXp } from "@/lib/levels";
@@ -134,14 +145,15 @@ async function loadCourseHome(slug: string) {
   // The prefecture leaderboard is admin-only while it's tried out: their
   // own prefecture first (Tokyo if they haven't said).
   const boardPrefecture = profile.prefecture ?? "tokyo";
-  const [reviewQueueDebug, badges, roomItemCount, prefectureEntries] = await Promise.all([
-    isAdmin ? getReviewQueueDebug(slug) : null,
-    // This course's badges plus the every-course ones.
-    badgeShelf(profile.id, course.id),
-    // The world map is admin-only while it's being built (see lib/world.ts).
-    isAdmin ? getRoomItemCount() : 0,
-    isAdmin ? getPrefectureLeaderboard(boardPrefecture) : null,
-  ]);
+  const [reviewQueueDebug, badges, roomItemCount, prefectureEntries] =
+    await Promise.all([
+      isAdmin ? getReviewQueueDebug(slug) : null,
+      // This course's badges plus the every-course ones.
+      badgeShelf(profile.id, course.id),
+      // The world map is admin-only while it's being built (see lib/world.ts).
+      isAdmin ? getRoomItemCount() : 0,
+      isAdmin ? getPrefectureLeaderboard(boardPrefecture) : null,
+    ]);
   const badgeWeekStart = startOfBadgeWeek();
 
   return {
@@ -166,7 +178,9 @@ async function loadCourseHome(slug: string) {
     roomItemCount,
     isAdmin,
     reviewQueueDebug,
-    prefectureBoard: prefectureEntries ? { prefecture: boardPrefecture, entries: prefectureEntries } : null,
+    prefectureBoard: prefectureEntries
+      ? { prefecture: boardPrefecture, entries: prefectureEntries }
+      : null,
     badges,
     weeklyBadges: badges.earned.filter(
       (badge) => badge.awardedAt >= badgeWeekStart,
@@ -262,6 +276,7 @@ export default async function CourseHomePage({ params }: PageProps) {
     (allowance.remaining.vocab === 0 && allowance.remaining.grammar === 0);
 
   // Beside the greeting: the learner's Donguri and profile stats.
+
   const [outfit, level] = await Promise.all([
     getOutfit(profile.id),
     getLevelForXp(profile.xp),
@@ -381,7 +396,8 @@ export default async function CourseHomePage({ params }: PageProps) {
 
   // Today's to-do (see TodayTodo): three words (or a lesson) learnt, the
   // review queue cleared, and the daily challenge done.
-  const learntToday = (todayActivity?.vocab ?? 0) + (todayActivity?.grammar ?? 0);
+  const learntToday =
+    (todayActivity?.vocab ?? 0) + (todayActivity?.grammar ?? 0);
   const lessonHref = nextLesson
     ? `/dashboard/courses/${slug}/decks/${nextLesson.deckId}/lessons/${nextLesson.id}`
     : null;
@@ -392,7 +408,10 @@ export default async function CourseHomePage({ params }: PageProps) {
       hue: HUES.jadeGreen,
       label: t("today_todo.learn", "Learn 3 words or a lesson"),
       done: learntToday >= 3 || (todayActivity?.lesson ?? 0) > 0,
-      href: hasNewWords && !learnLocked ? `/dashboard/courses/${slug}/learn` : lessonHref,
+      href:
+        hasNewWords && !learnLocked
+          ? `/dashboard/courses/${slug}/learn`
+          : lessonHref,
     },
     {
       key: "review",
@@ -408,8 +427,13 @@ export default async function CourseHomePage({ params }: PageProps) {
       icon: TODAY_TODO_ICONS.challenge,
       hue: HUES.lavender,
       label: t("today_todo.challenge", "Do the daily challenge"),
-      done: !challengeLocked && ((todayActivity?.challenge ?? 0) > 0 || challengeStatus.attemptsToday > 0),
-      href: challengeLocked ? challengeLockedHref : `/dashboard/courses/${slug}/daily-challenge`,
+      done:
+        !challengeLocked &&
+        ((todayActivity?.challenge ?? 0) > 0 ||
+          challengeStatus.attemptsToday > 0),
+      href: challengeLocked
+        ? challengeLockedHref
+        : `/dashboard/courses/${slug}/daily-challenge`,
       locked: challengeLocked,
     },
   ];
@@ -773,10 +797,18 @@ export default async function CourseHomePage({ params }: PageProps) {
                     <TodayCardBody
                       glyph="課"
                       label={t("course_home.lesson_label", "Next lesson")}
-                      title={lessonTitleFor(nextLesson, locale, course.sourceLanguage)}
+                      title={lessonTitleFor(
+                        nextLesson,
+                        locale,
+                        course.sourceLanguage,
+                      )}
                       tag={
                         <span className="sticker inline-flex shrink-0 -rotate-2 items-center gap-1 rounded-full px-2.5 py-0.5 font-nunito text-xs font-black">
-                          <Layers aria-hidden className="h-3 w-3" strokeWidth={2.5} />
+                          <Layers
+                            aria-hidden
+                            className="h-3 w-3"
+                            strokeWidth={2.5}
+                          />
                           {t("course_home.lesson_deeper", "Deeper topic")}
                         </span>
                       }
@@ -815,8 +847,14 @@ export default async function CourseHomePage({ params }: PageProps) {
                       label={t("course_home.lesson_label_empty", "Lessons")}
                       title={
                         completedLessons.length > 0
-                          ? t("course_home.lesson_done_title", "All lessons done")
-                          : t("course_home.lesson_none_title", "Lessons coming soon")
+                          ? t(
+                              "course_home.lesson_done_title",
+                              "All lessons done",
+                            )
+                          : t(
+                              "course_home.lesson_none_title",
+                              "Lessons coming soon",
+                            )
                       }
                       subtitle={t(
                         "course_home.lesson_explain",
