@@ -515,8 +515,8 @@ async function CheckoutNotice({
           <div className="relative flex-1">
             <Text variant="h3" as="p" className="font-nunito font-black">
               {isTrial
-                ? t("billing.welcome_trial", "Your free trial has started 🎉")
-                : t("billing.welcome_pro", "Welcome to Donguri Pro 🎉")}
+                ? t("billing.welcome_trial", "Your free trial has started")
+                : t("billing.welcome_pro", "Welcome to Donguri Pro")}
             </Text>
             <Text variant="small">
               {t(
